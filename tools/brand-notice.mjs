@@ -1,8 +1,9 @@
-// The line that marks Ever's brand assets: they are not under the code's licence (see TRADEMARKS.md).
+// The line that marks Ever's brand assets: they are not under the code's licence (see TRADEMARKS.md). It names
+// no licence: the marked files are copied into sites whose own repositories carry other licences.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export const BRAND_NOTICE = 'Ever brand assets — not licensed under Apache-2.0, see TRADEMARKS.md';
+export const BRAND_NOTICE = 'Ever brand assets — not covered by the code licence, see TRADEMARKS.md';
 
 export const BRAND_NOTICE_FILE = 'BRAND-ASSETS.txt';
 

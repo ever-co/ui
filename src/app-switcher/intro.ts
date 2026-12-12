@@ -42,9 +42,12 @@ export const INTRO_STORAGE_KEY = 'ever-switcher-intro-seen';
 
 /**
  * What may cover the place where the list opens: a consent box, a dialog. While one is on screen there, the
- * sequence waits. A site marks any other layer with `data-ever-sw-defer`, or names it in `introDeferWhile`.
+ * sequence waits. A site marks any other layer with `data-ever-sw-defer`, or names it in `introDeferWhile`. A
+ * box with `position: fixed` over that place counts without a mark; `data-ever-sw-defer="false"` on a fixed bar
+ * of the site's own says that it is no reason to wait.
  */
-export const INTRO_DEFER_SELECTOR = '[data-ever-sw-defer],[role=dialog],[role=alertdialog],[aria-modal=true],dialog[open]';
+export const INTRO_DEFER_SELECTOR =
+	'[data-ever-sw-defer]:not([data-ever-sw-defer=false]),[role=dialog],[role=alertdialog],[aria-modal=true],dialog[open]';
 
 /** How often a waiting sequence looks whether the layer has gone, and how long it keeps looking. */
 export const INTRO_DEFER_POLL_MS = 400;

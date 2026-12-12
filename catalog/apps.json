@@ -1,6 +1,6 @@
 {
   "$comment": "The Ever app catalog. Order = display order: the 'main' group, then the 'more' group, which the switcher draws under a divider. 'slot' names a figure and 'tile' a tile background in tokens/palette.json. 'draft' lists the fields that still wait for the owner's yes. A 'soon' entry is listed with a chip and is a link where it has a host. An entry without 'siteEnv' has one website for every environment: Ever Pinler has no stage or dev website, so its row leads to pinler.com everywhere, and that is right as long as it has none. Ever Zero is never listed. Run `pnpm gen` after an edit.",
-  "$notice": "Ever brand assets — not licensed under Apache-2.0, see TRADEMARKS.md",
+  "$notice": "Ever brand assets — not covered by the code licence, see TRADEMARKS.md",
   "apps": [
     {
       "id": "si",

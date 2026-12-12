@@ -178,11 +178,73 @@ export function startIntro(host: IntroHost): IntroHandle {
 	};
 }
 
+/** The area around the figure: its header, or what the host names. A mouse that moves in it ends the sequence. */
+function zoneOf(host: IntroHost): Element | null {
+	const { trigger } = host;
+	const given = host.cancelZone;
+	if (given instanceof Element) {
+		return given;
+	}
+	if (typeof given === 'string' && given.trim() !== '') {
+		try {
+			const found = trigger.closest(given) ?? document.querySelector(given);
+			if (found) {
+				return found;
+			}
+		} catch {
+			// Not a selector: the default applies.
+		}
+	}
+	return (
+		trigger.closest('[data-ever-sw-cancel-zone]') ??
+		trigger.closest('header, [role="banner"]') ??
+		trigger.closest('nav') ??
+		trigger.parentElement
+	);
+}
+
 const ACTS = ['pointerdown', 'keydown', 'wheel'] as const;
+
+/**
+ * A layer over the place where the list is about to open that nothing marks as one: a box with `position:
+ * fixed` (a cookie box, a sheet), found by looking at what is on top at twelve points of that place. Two points
+ * make a layer, so a chat button or a "to top" button is none. Not a layer: the header the figure is in, this
+ * package's own list, a sticky part of the page, and anything inside `data-ever-sw-defer="false"` or
+ * `aria-hidden="true"`.
+ */
+function fixedLayer(host: IntroHost, left: number, top: number): Element | undefined {
+	const width = Math.min(INTRO_PANEL_ROOM.width, window.innerWidth - left);
+	const height = Math.min(INTRO_PANEL_ROOM.height, window.innerHeight - top);
+	const zone = zoneOf(host);
+	const seen = new Set<Element>();
+	for (const row of [0.08, 0.38, 0.68, 0.97]) {
+		for (const column of [0.1, 0.5, 0.9]) {
+			let node = document.elementFromPoint(left + column * width, top + row * height);
+			for (; node && !node.contains(host.trigger) && !zone?.contains(node); node = node.parentElement) {
+				if (getComputedStyle(node).position === 'fixed') {
+					// The drawn pointer takes no clicks, so it is never what is found at a point.
+					if (node.closest('.ever-sw-panel,[data-ever-sw-defer=false],[aria-hidden=true]')) {
+						break;
+					}
+					if (seen.has(node)) {
+						return node;
+					}
+					seen.add(node);
+					break;
+				}
+			}
+		}
+	}
+	return undefined;
+}
 
 /** A consent box or a dialog that is on screen where the list is about to open. */
 function layerInTheWay(host: IntroHost): Element | undefined {
 	const box = host.trigger.getBoundingClientRect();
+	// A figure that is not shown (the copy for the other screen size) has no place to look at.
+	if (!box.width) {
+		return undefined;
+	}
 	const left = Math.max(0, Math.min(box.left, window.innerWidth - INTRO_PANEL_ROOM.width));
 	const find = (selector: string): Element | undefined =>
 		Array.from(document.querySelectorAll(selector)).find((element) => {
@@ -199,12 +261,14 @@ function layerInTheWay(host: IntroHost): Element | undefined {
 				element.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) !== false
 			);
 		});
+	let marked: Element | undefined;
 	try {
-		return find(host.deferWhile ? `${INTRO_DEFER_SELECTOR},${host.deferWhile}` : INTRO_DEFER_SELECTOR);
+		marked = find(host.deferWhile ? `${INTRO_DEFER_SELECTOR},${host.deferWhile}` : INTRO_DEFER_SELECTOR);
 	} catch {
 		// Not a selector: the built-in ones apply.
-		return find(INTRO_DEFER_SELECTOR);
+		marked = find(INTRO_DEFER_SELECTOR);
 	}
+	return marked ?? fixedLayer(host, left, box.bottom);
 }
 
 function run(host: IntroHost, onLayer: () => void): IntroHandle {
@@ -326,31 +390,9 @@ function run(host: IntroHost, onLayer: () => void): IntroHandle {
 	});
 
 	const cancel = (reason: IntroCancelReason) => machine.cancel(reason);
-	const zone = (): Element | null => {
-		const given = host.cancelZone;
-		if (given instanceof Element) {
-			return given;
-		}
-		if (typeof given === 'string' && given.trim() !== '') {
-			try {
-				const found = trigger.closest(given) ?? document.querySelector(given);
-				if (found) {
-					return found;
-				}
-			} catch {
-				// Not a selector: the default applies.
-			}
-		}
-		return (
-			trigger.closest('[data-ever-sw-cancel-zone]') ??
-			trigger.closest('header, [role="banner"]') ??
-			trigger.closest('nav') ??
-			trigger.parentElement
-		);
-	};
 
 	const onPointerMove = (event: PointerEvent) => {
-		const isMouseInZone = event.pointerType === 'mouse' && event.target instanceof Node && zone()?.contains(event.target);
+		const isMouseInZone = event.pointerType === 'mouse' && event.target instanceof Node && zoneOf(host)?.contains(event.target);
 		if (isMouseInZone) {
 			cancel('pointer');
 		}

@@ -185,3 +185,38 @@ html.pg-body-scroll body {
 	padding: 8px 16px;
 	font: inherit;
 }
+
+/* Found by its mark only: not a fixed layer. */
+.pg-consent-abs {
+	position: absolute;
+}
+
+/* A cookie box as many sites have it: at the bottom left, over the place where the list opens. */
+.pg-consent-region {
+	right: auto;
+	bottom: 16px;
+	left: 16px;
+	flex-direction: column;
+	align-items: flex-start;
+	width: 384px;
+	min-height: 377px;
+	border: 1px solid #d4d4d8;
+}
+
+/* Part of the page: it scrolls with it until it sticks. */
+.pg-consent-sticky {
+	position: sticky;
+}
+
+/* A button that floats under the list: too small to be a layer. */
+.pg-consent-chat {
+	right: auto;
+	bottom: 10px;
+	left: 60px;
+	justify-content: center;
+	width: 120px;
+	min-height: 120px;
+	padding: 0;
+	border: 1px solid #d4d4d8;
+	border-radius: 50%;
+}

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 const root = new URL('../../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
 const manifest = JSON.parse(read('package.json'));
-const NOTICE = 'Ever brand assets — not licensed under Apache-2.0, see TRADEMARKS.md';
+const NOTICE = 'Ever brand assets — not covered by the code licence, see TRADEMARKS.md';
 
 test('LICENSE is the Apache License 2.0 text, unedited, so that it is detected as Apache-2.0', () => {
 	const text = read('LICENSE');
@@ -77,6 +77,44 @@ test('every folder that holds only brand assets says so, in the sources and in t
 	assert.equal(JSON.parse(read('dist/tokens/palette.json')).$notice, NOTICE);
 	for (const file of ['src/catalog/apps.generated.ts', 'src/catalog/about.generated.ts', 'src/tokens/palette.generated.ts']) {
 		assert.ok(read(file).split('\n', 2)[1] === `// ${NOTICE}`, file);
+	}
+});
+
+test('what a site copies into its own pages names no licence: the notice says "the code licence"', async () => {
+	// The files are served by product sites whose repositories carry other licences.
+	assert.doesNotMatch(NOTICE, /\b(apache|mit|gpl|bsd)\b|\d/i);
+	const walk = (dir) =>
+		readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+			entry.isDirectory() ? walk(new URL(`${entry.name}/`, dir)) : [new URL(entry.name, dir)]
+		);
+	// The whole built package: the icons (when they are built), the still figures, the data files, the modules.
+	const files = walk(new URL('dist/', root));
+	assert.ok(files.length > 150, `${files.length} files`);
+	for (const file of files) {
+		assert.doesNotMatch(readFileSync(file).toString('latin1'), /apache/i, file.pathname);
+	}
+	for (const dir of ['dist/mark/svg/', 'dist/icons/']) {
+		if (existsSync(new URL(dir, root))) {
+			assert.ok(
+				walk(new URL(dir, root)).some((file) => file.pathname.endsWith('.svg')),
+				dir
+			);
+		}
+	}
+	// And what the SVG builders hand back, for a site that writes its own files.
+	const { markHtml, markSvg, tileSvg } = await import(new URL('dist/esm/mark/index.js', root).href);
+	const { EVER_APPS } = await import(new URL('dist/esm/catalog/index.js', root).href);
+	for (const app of EVER_APPS) {
+		const drawn = [
+			markSvg({ app: app.id }),
+			markSvg({ app: app.id, adaptive: true, title: app.name }),
+			markSvg({ app: app.id, theme: 'dark' }),
+			markHtml({ app: app.id }),
+			tileSvg({ tile: app.tile, size: 48, title: app.name })
+		];
+		for (const text of drawn) {
+			assert.doesNotMatch(text, /apache|licen[cs]e/i, app.id);
+		}
 	}
 });
 

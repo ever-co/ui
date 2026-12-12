@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.2 (2026-12-12)
+
+A site on 0.2.1 changes nothing in its code to take this version.
+
+- **The first-visit sequence finds a cookie box by itself.** 0.2.1 waited for dialogs and for layers a site
+  marked or named. A cookie box is often neither (a fixed box with `role="region"`), so every site had to pass
+  `introDeferWhile`. Now a box with `position: fixed` that lies over the place where the list opens counts
+  without any setup: the package looks at what is on top at twelve points of that place, and a fixed box that
+  is on top at two or more is a layer. A small floating button is none, nor the header the figure is in, a
+  sticky part of the page, or anything inside `aria-hidden="true"`. `introDeferWhile` and `data-ever-sw-defer`
+  stay for what this does not find; **a site that passed `introDeferWhile` for its cookie box can drop it.**
+  New: `data-ever-sw-defer="false"` on a fixed bar of the site's own that stays under the figure for good (a
+  navigation bar along the bottom of a phone), which would otherwise hold the sequence back on every load.
+- **The mark on brand assets names no licence.** The first line of every generated SVG, the
+  `BRAND-ASSETS.txt` files and `$notice` in the data files now read "Ever brand assets — not covered by the
+  code licence, see TRADEMARKS.md". These files are copied into sites whose own repositories carry other
+  licences. The licence of this package has not changed. **A site that copied icons or figures from an earlier
+  tag into its own files copies them again.**
+- **Size.** Finding the box costs 0.2 kB gzip. What a React site ships is 14.4 kB (budget 15). The
+  custom-element site entry is 15.66 kB, and its budget went from 15.5 to 15.75 kB for it.
+
 ## 0.2.1 (2026-12-12)
 
 A site on 0.2.0 changes nothing in its code to take this version.

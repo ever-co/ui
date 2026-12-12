@@ -36,17 +36,21 @@ export interface PageOptions {
 	/** A selector for the area whose mouse movement ends the first-visit sequence. */
 	zone?: string;
 	/**
-	 * A consent box on the page: `dialog` (a bar across the bottom with `role="dialog"`), `hook` (the same bar,
-	 * marked `data-ever-sw-defer`), `named` (the bar with a class only: the site names it in `introDeferWhile`),
-	 * `plain` (the bar with nothing that says what it is) or `aside` (a small dialog in the far corner).
+	 * A layer on the page, for the first-visit sequence's wait. Marked ones: `dialog` (a bar across the bottom
+	 * with `role="dialog"`), `hook` (a bar marked `data-ever-sw-defer`), `named` (a bar with a class only: the site
+	 * names it in `introDeferWhile`); the last two are not `position: fixed`, so only the mark finds them. Unmarked
+	 * ones with `position: fixed`: `region` (a box at the bottom left with `role="region"`, as a cookie box often
+	 * is) and `plain` (a bar with nothing that says what it is). And what is no reason to wait: `aside` (a small
+	 * dialog in the far corner), `sticky` (a sticky bar: part of the page), `chat` (a small fixed button under the
+	 * list) and `off` (a fixed bar marked `data-ever-sw-defer="false"`).
 	 */
-	consent?: 'dialog' | 'hook' | 'named' | 'plain' | 'aside';
+	consent?: 'dialog' | 'hook' | 'named' | 'region' | 'plain' | 'aside' | 'sticky' | 'chat' | 'off';
 	/** The box comes up this many milliseconds after the page, as one that waits for its script does. */
 	consentAfter: number;
 }
 
 type Consent = NonNullable<PageOptions['consent']>;
-const CONSENTS: ReadonlyArray<Consent> = ['dialog', 'hook', 'named', 'plain', 'aside'];
+const CONSENTS: ReadonlyArray<Consent> = ['dialog', 'hook', 'named', 'region', 'plain', 'aside', 'sticky', 'chat', 'off'];
 
 export function readOptions(search: string): PageOptions {
 	const query = new URLSearchParams(search);
@@ -176,17 +180,23 @@ function ConsentBox({ kind, after }: { kind: Consent; after: number }) {
 	if (!isShown) {
 		return null;
 	}
-	// Only two of the kinds say what they are.
-	const said = kind === 'dialog' || kind === 'aside' ? { role: 'dialog', 'aria-label': 'Cookies' } : {};
+	// Some of the kinds say what they are.
+	const said =
+		kind === 'dialog' || kind === 'aside'
+			? { role: 'dialog', 'aria-label': 'Cookies' }
+			: kind === 'region'
+				? { role: 'region', 'aria-label': 'Cookies' }
+				: {};
+	const shape = { aside: 'aside', hook: 'abs', named: 'abs', region: 'region', sticky: 'sticky', chat: 'chat' }[kind as string];
 	return (
 		<div
-			className={kind === 'aside' ? 'pg-consent pg-consent-aside' : 'pg-consent'}
-			data-ever-sw-defer={kind === 'hook' ? '' : undefined}
+			className={shape ? `pg-consent pg-consent-${shape}` : 'pg-consent'}
+			data-ever-sw-defer={kind === 'hook' ? '' : kind === 'off' ? 'false' : undefined}
 			{...said}
 		>
-			<p>This site uses cookies.</p>
+			{kind === 'chat' ? null : <p>This site uses cookies.</p>}
 			<button type="button" onClick={() => setShown(false)}>
-				Accept
+				{kind === 'chat' ? 'Chat' : 'Accept'}
 			</button>
 		</div>
 	);

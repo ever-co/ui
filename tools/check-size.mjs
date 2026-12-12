@@ -20,10 +20,11 @@ export const BUDGETS = {
 	'app-switcher/element + catalog (a site without React: figure + switcher)': {
 		entry: ['app-switcher/element.js', 'catalog/index.js'],
 		names: [['defineEverAppSwitcher', 'defineEverMark'], ['EVER_APPS']],
-		// Half a kilobyte over the plan's 15: this entry carries its own renderer, where the React one leans on
-		// React, and the first-visit sequence's wait for a consent box took what room there was. No Ever site ships
-		// this entry today (they are React sites, on the line above).
-		limit: 15.5 * 1024
+		// Three quarters of a kilobyte over the plan's 15: this entry carries its own renderer, where the React one
+		// leans on React. The first-visit sequence's wait for a consent box took what room there was (0.5 kB in
+		// 0.2.1), and finding a cookie box that nothing marks took 0.2 kB more (0.2.2). No Ever site ships this
+		// entry today (they are React sites, on the line above).
+		limit: 15.75 * 1024
 	},
 	// An app's shell without React: the figure, the switcher and the rail. The plan's budget is for sites; this
 	// one and the next two keep the apps honest.
