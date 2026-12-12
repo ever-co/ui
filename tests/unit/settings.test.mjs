@@ -35,8 +35,19 @@ test('every entry is a row, hidden ones too; the app the person is in cannot be 
 	assert.equal(row(rows, 'gauzy').isHidden, false);
 	assert.equal(row(rows, 'gauzy').canHide, false);
 	assert.equal(row(rows, 'teams').isPinned, true);
-	assert.deepEqual([row(rows, 'platform').position, row(rows, 'platform').groupSize, row(rows, 'platform').canMoveUp], [1, 19, false]);
-	assert.deepEqual([row(rows, 'jobs').position, row(rows, 'jobs').canMoveDown], [19, false]);
+	// Three lists, each with its own positions: Ever's main list, its second list, the person's own apps.
+	assert.deepEqual(
+		[row(rows, 'si').list, row(rows, 'si').position, row(rows, 'si').groupSize, row(rows, 'si').canMoveUp],
+		['ever', 1, 15, false]
+	);
+	assert.deepEqual([row(rows, 'platform').position, row(rows, 'platform').canMoveUp], [2, true]);
+	assert.deepEqual([row(rows, 'hust').position, row(rows, 'hust').canMoveDown], [15, false]);
+	assert.deepEqual(
+		[row(rows, 'now').list, row(rows, 'now').position, row(rows, 'now').groupSize, row(rows, 'now').canMoveUp],
+		['more', 1, 4, false]
+	);
+	assert.deepEqual([row(rows, 'open').position, row(rows, 'open').canMoveDown], [4, false]);
+	assert.equal(row(rows, 'shop').list, 'yours');
 	assert.deepEqual([row(rows, 'shop').position, row(rows, 'shop').groupSize, row(rows, 'shop').canMoveUp], [1, 2, false]);
 	assert.deepEqual([row(rows, 'wiki').position, row(rows, 'wiki').canMoveDown], [2, false]);
 });
@@ -75,21 +86,29 @@ test(`pin and unpin: pins follow the order of the list, and ${PIN_LIMIT} is the 
 test('move: inside its own group, clamped at the ends; the pins follow', () => {
 	let prefs = set({ pinned: ['platform', 'teams'] });
 	prefs = moveEntry(prefs, 'teams', 1, entries);
-	assert.deepEqual(ids(settingsRows(entries, prefs)).slice(0, 4), ['teams', 'platform', 'works', 'gauzy']);
+	assert.deepEqual(ids(settingsRows(entries, prefs)).slice(0, 4), ['teams', 'si', 'platform', 'works']);
 	assert.deepEqual(prefs.pinned, ['teams', 'platform']);
 	assert.equal(prefs.order.length, 21, 'the whole order is written, so a later catalog entry lands at the end');
 
 	prefs = moveEntryBy(prefs, 'teams', +1, entries);
-	assert.deepEqual(ids(settingsRows(entries, prefs)).slice(0, 3), ['platform', 'teams', 'works']);
-	assert.equal(moveEntryBy(prefs, 'platform', -1, entries), prefs, 'already first');
+	assert.deepEqual(ids(settingsRows(entries, prefs)).slice(0, 3), ['si', 'teams', 'platform']);
+	assert.equal(moveEntryBy(prefs, 'si', -1, entries), prefs, 'already first');
 
 	const last = moveEntry(prefs, 'platform', 99, entries);
-	assert.equal(ids(settingsRows(entries, last))[18], 'platform', "the end of the Ever group, not past the person's own apps");
-	assert.deepEqual(ids(settingsRows(entries, last)).slice(19), ['shop', 'wiki']);
+	assert.equal(ids(settingsRows(entries, last))[14], 'platform', 'the end of its own list, not into the second list');
+	assert.deepEqual(ids(settingsRows(entries, last)).slice(15), ['now', 'tech', 'labs', 'open', 'shop', 'wiki']);
+
+	const more = moveEntry(prefs, 'now', 99, entries);
+	assert.deepEqual(
+		ids(settingsRows(entries, more)).slice(15),
+		['tech', 'labs', 'open', 'now', 'shop', 'wiki'],
+		"not past the person's own apps"
+	);
+	assert.equal(moveEntryBy(prefs, 'now', -1, entries), prefs, 'it does not climb into the main list');
 
 	const own = moveEntryBy(prefs, 'wiki', -1, entries);
 	assert.deepEqual(ids(settingsRows(entries, own)).slice(19), ['wiki', 'shop']);
-	assert.equal(moveEntryBy(own, 'wiki', -1, entries), own, 'it does not climb into the Ever group');
+	assert.equal(moveEntryBy(own, 'wiki', -1, entries), own, 'it does not climb into the Ever lists');
 	assert.equal(moveEntry(prefs, 'ghost', 1, entries), prefs);
 });
 
@@ -97,11 +116,11 @@ test('what the popup draws follows the settings', () => {
 	let prefs = set();
 	prefs = setPinned(prefs, 'works', true, entries);
 	prefs = setHidden(prefs, 'rec', true, entries);
-	prefs = moveEntry(prefs, 'jobs', 1, entries);
+	prefs = moveEntry(prefs, 'hust', 1, entries);
 	const sections = resolveSections({ entries, context: 'app', prefs });
 	assert.deepEqual(
 		sections.map((section) => section.id),
-		['pinned', 'ever', 'yours']
+		['pinned', 'ever', 'more', 'yours']
 	);
 	assert.deepEqual(
 		sections[0].entries.map((entry) => entry.id),
@@ -109,7 +128,7 @@ test('what the popup draws follows the settings', () => {
 	);
 	assert.deepEqual(
 		sections[1].entries.slice(0, 3).map((entry) => entry.id),
-		['jobs', 'platform', 'teams']
+		['hust', 'si', 'platform']
 	);
 	assert.ok(!sections[1].entries.some((entry) => entry.id === 'rec'));
 });

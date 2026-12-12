@@ -3,7 +3,7 @@
  * `mount…` function draws into an element the host gives it and returns a handle with `update` and `destroy`.
  * The custom elements in `@ever-co/ui/app-switcher/element` and the React rail are thin wrappers around these.
  */
-export { esc, firstLetter, ICON, tilePicture } from './html.js';
+export { esc, firstLetter, ICON, SETTINGS_ICON, type TileContent, tileContent, tileHtml } from './html.js';
 export { mountSwitcher, type SwitcherHandle, type SwitcherOptions, triggerHtml } from './popup.js';
 export { mountRail, type NavigateDetail, RAIL_MARK_SIZE, type RailHandle, type RailOptions, railHtml } from './rail.js';
 export {

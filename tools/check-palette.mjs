@@ -1,7 +1,8 @@
-// Checks the figure palette (tokens/palette.json) and its use by the catalog (catalog/apps.json).
-// Run: `pnpm check:palette` (add --json for the data the palette sheet prints). Also a unit test.
+// Checks the figure palette and the tile palette (tokens/palette.json) and their use by the catalog
+// (catalog/apps.json). Run: `pnpm check:palette` (add --json for the data the palette sheet prints). Also a unit
+// test.
 //
-// The rules (PLAN §2.2), all of them errors:
+// The figure rules (PLAN §2.2), all of them errors:
 //   1. Platform is exactly #FF1CF7 → #00F0FF, and it is the only figure with cyan in it.
 //   2. No stop in the blue band. PLAN says OKLCH hue 195°–262°; sRGB blue itself sits at 264° and colours up to
 //      about 285° still read as blue, so the band here is 195°–285°.
@@ -11,12 +12,24 @@
 //   5. Every catalog entry has its own slot; a slot is never shared; an entry without a slot fails.
 //   6. On a dark header the figures (the `onDark` pairs and the ones that need none) still differ from each
 //      other: ΔE2000 ≥ 5.5 between mid-colours and ≥ 4.5 between `from` stops. Softer on purpose: on a dark
-//      header a figure stands alone; the switcher lists every figure on a light tile.
+//      header a figure stands alone; in the lists each figure is white on its product's tile.
+//
+// The tile rules, all of them errors. A tile is the rounded square a figure sits on in the lists; it is the same in
+// a light and a dark theme:
+//   T1. Ever Platform's tile is exactly #000000 and carries its gradient figure. Nobody else has a black tile.
+//   T2. Every other tile is a near-black tint: OKLCH lightness 0.14–0.25, chroma ≤ 0.09, and never red (hue
+//       outside 330°–40°; a tint with almost no chroma has no hue to judge).
+//   T3. Every catalog entry names a tile; a tile is never shared; the tile a host's own entries fall back to exists.
+//   T4. Any two tile backgrounds, black included, differ by ΔE2000 ≥ 5.5.
+//   T5. The white figure has ≥ 12:1 contrast on every tile.
+//   T6. The hairline is white at 14–20% alpha. Drawn over its tile it has ≥ 1.4:1 against the tile and ≥ 1.3:1
+//       against the dark panel, where it is what separates a near-black tile from a near-black surface. On the
+//       light panel the tile itself does that: ≥ 12:1 against white.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { contrast, deltaE2000, hexToOklch, mixHex } from '../src/tokens/color.ts';
+import { contrast, deltaE2000, hexToOklch, hexToRgb, mixHex, rgbToHex } from '../src/tokens/color.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -33,6 +46,150 @@ export const RULES = {
 	lightBackground: '#FFFFFF',
 	darkBackground: '#000000'
 };
+
+export const TILE_RULES = {
+	platform: '#000000',
+	lightness: [0.14, 0.25],
+	maxChroma: 0.09,
+	/** Hues from 330° through 0° to 40°: red, wine, rose, brown-red. */
+	redBand: [330, 40],
+	deltaE: 5.5,
+	figure: '#FFFFFF',
+	figureContrast: 12,
+	borderAlpha: [0.14, 0.2],
+	hairlineOnTile: 1.4,
+	hairlineOnDarkPanel: 1.3,
+	tileOnLightPanel: 12,
+	/** The switcher's own surfaces (styles.css). */
+	lightPanel: '#FFFFFF',
+	darkPanel: '#0D0D11'
+};
+
+const BORDER = /^rgba\(\s*255\s*,\s*255\s*,\s*255\s*,\s*(0?\.\d+)\s*\)$/;
+
+/** White at `alpha` over a colour, as a browser paints it: a plain mix of the sRGB channels. */
+export function whiteOver(hex, alpha) {
+	const { r, g, b } = hexToRgb(hex);
+	const over = (channel) => channel * (1 - alpha) + alpha;
+	return rgbToHex({ r: over(r), g: over(g), b: over(b) });
+}
+
+function isRed(hex) {
+	const { c, h } = hexToOklch(hex);
+	return c >= RULES.hueChromaFloor && (h >= TILE_RULES.redBand[0] || h <= TILE_RULES.redBand[1]);
+}
+
+/** The tile rules. Returns { tiles, tilePairs, freeTiles, border }. */
+function checkTiles(catalog, palette, errors) {
+	const source = palette.tiles;
+	if (!source) {
+		errors.push('tokens/palette.json has no tiles');
+		return { tiles: [], tilePairs: [], freeTiles: [], border: undefined };
+	}
+	const alpha = Number(BORDER.exec(source.border ?? '')?.[1]);
+	if (!(alpha >= TILE_RULES.borderAlpha[0] && alpha <= TILE_RULES.borderAlpha[1])) {
+		errors.push(
+			`tiles: the hairline must be white at ${TILE_RULES.borderAlpha[0]}–${TILE_RULES.borderAlpha[1]} alpha (found ${source.border})`
+		);
+	}
+	if (source.platform !== TILE_RULES.platform) {
+		errors.push(`tiles: Ever Platform's tile must stay ${TILE_RULES.platform}`);
+	}
+	if (!source.tints?.[source.fallback]) {
+		errors.push(`tiles: the fallback tile "${source.fallback}" does not exist`);
+	}
+	for (const [name, hex] of Object.entries(source.tints ?? {})) {
+		const { l, c, h } = hexToOklch(hex);
+		if (l < TILE_RULES.lightness[0] || l > TILE_RULES.lightness[1]) {
+			const why = l < TILE_RULES.lightness[0] ? 'reads as black' : 'is not near-black';
+			errors.push(`tile ${name}: ${hex} ${why} (lightness ${l.toFixed(3)}, needs ${TILE_RULES.lightness[0]}–${TILE_RULES.lightness[1]})`);
+		}
+		if (c > TILE_RULES.maxChroma) {
+			errors.push(`tile ${name}: ${hex} is too vivid (chroma ${c.toFixed(3)} > ${TILE_RULES.maxChroma})`);
+		}
+		if (isRed(hex)) {
+			errors.push(`tile ${name}: ${hex} is in the red band (hue ${h.toFixed(0)}°)`);
+		}
+	}
+
+	const used = new Map();
+	const tiles = [];
+	for (const app of catalog.apps) {
+		if (!app.tile) {
+			errors.push(`${app.id} has no tile: name one from tokens/palette.json in catalog/apps.json`);
+			continue;
+		}
+		if (used.has(app.tile)) {
+			errors.push(`${app.id} and ${used.get(app.tile)} share the tile ${app.tile}`);
+			continue;
+		}
+		used.set(app.tile, app.id);
+		const isPlatform = app.tile === 'platform';
+		if (isPlatform !== (app.id === 'platform')) {
+			errors.push(`the black tile belongs to the platform entry only (found on ${app.id})`);
+			continue;
+		}
+		const bg = isPlatform ? source.platform : source.tints?.[app.tile];
+		if (!bg) {
+			errors.push(`${app.id} names the tile ${app.tile}, which the palette does not have`);
+			continue;
+		}
+		const { l, c, h } = hexToOklch(bg);
+		const hairline = Number.isFinite(alpha) ? whiteOver(bg, alpha) : bg;
+		const tile = {
+			id: app.id,
+			tile: app.tile,
+			bg,
+			figure: isPlatform ? 'gradient' : 'white',
+			l,
+			c,
+			h,
+			figureContrast: contrast(TILE_RULES.figure, bg),
+			hairline,
+			hairlineOnTile: contrast(hairline, bg),
+			hairlineOnDarkPanel: contrast(hairline, TILE_RULES.darkPanel),
+			onLightPanel: contrast(bg, TILE_RULES.lightPanel)
+		};
+		tiles.push(tile);
+		if (!isPlatform && tile.figureContrast < TILE_RULES.figureContrast) {
+			errors.push(`${app.id}: a white figure has ${tile.figureContrast.toFixed(1)}:1 on its tile, needs ${TILE_RULES.figureContrast}:1`);
+		}
+		if (tile.hairlineOnTile < TILE_RULES.hairlineOnTile) {
+			errors.push(`${app.id}: the hairline has ${tile.hairlineOnTile.toFixed(2)}:1 on its tile, needs ${TILE_RULES.hairlineOnTile}:1`);
+		}
+		if (tile.hairlineOnDarkPanel < TILE_RULES.hairlineOnDarkPanel) {
+			errors.push(
+				`${app.id}: the hairline has ${tile.hairlineOnDarkPanel.toFixed(2)}:1 on the dark panel, needs ${TILE_RULES.hairlineOnDarkPanel}:1`
+			);
+		}
+		if (tile.onLightPanel < TILE_RULES.tileOnLightPanel) {
+			errors.push(`${app.id}: its tile has ${tile.onLightPanel.toFixed(1)}:1 on the light panel, needs ${TILE_RULES.tileOnLightPanel}:1`);
+		}
+	}
+
+	const tilePairs = [];
+	for (let first = 0; first < tiles.length; first += 1) {
+		for (let second = first + 1; second < tiles.length; second += 1) {
+			const a = tiles[first];
+			const b = tiles[second];
+			const distance = deltaE2000(a.bg, b.bg);
+			tilePairs.push({ a: a.id, b: b.id, deltaE: distance });
+			if (distance < TILE_RULES.deltaE) {
+				errors.push(`tiles: ${a.id} (${a.bg}) and ${b.id} (${b.bg}) are too alike (ΔE ${distance.toFixed(1)} < ${TILE_RULES.deltaE})`);
+			}
+		}
+	}
+	tilePairs.sort((x, y) => x.deltaE - y.deltaE);
+	for (const tile of tiles) {
+		const nearest = tilePairs.find((pair) => pair.a === tile.id || pair.b === tile.id);
+		if (nearest) {
+			tile.nearest = nearest.a === tile.id ? nearest.b : nearest.a;
+			tile.nearestDeltaE = nearest.deltaE;
+		}
+	}
+	const freeTiles = Object.keys(source.tints ?? {}).filter((name) => !used.has(name));
+	return { tiles, tilePairs, freeTiles, border: source.border };
+}
 
 function isBlue(hex) {
 	const { c, h } = hexToOklch(hex);
@@ -59,7 +216,10 @@ function pairs(figures, pick, midFloor, fromFloor, label, errors) {
 	return list.sort((x, y) => x.mid / midFloor - y.mid / midFloor);
 }
 
-/** Returns { errors, figures, lightPairs, darkPairs, freeSlots, reservedSlots }. No errors = the palette may ship. */
+/**
+ * Returns { errors, figures, lightPairs, darkPairs, freeSlots, reservedSlots, tiles, tilePairs, freeTiles, border }.
+ * No errors = the palette may ship.
+ */
 export function checkPalette(sources) {
 	const catalog = sources?.catalog ?? JSON.parse(readFileSync(join(root, 'catalog/apps.json'), 'utf8'));
 	const palette = sources?.palette ?? JSON.parse(readFileSync(join(root, 'tokens/palette.json'), 'utf8'));
@@ -143,7 +303,7 @@ export function checkPalette(sources) {
 	}
 	const freeSlots = Object.keys(palette.slots).filter((slot) => !used.has(slot) && !(slot in reservedSlots));
 
-	return { errors, figures, lightPairs, darkPairs, freeSlots, reservedSlots };
+	return { errors, figures, lightPairs, darkPairs, freeSlots, reservedSlots, ...checkTiles(catalog, palette, errors) };
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
@@ -174,6 +334,21 @@ if (isMain) {
 		if (reserved.length > 0) {
 			console.log(`Reserved slots: ${reserved.join(', ')}`);
 		}
+
+		console.log(`\nTiles (the same in both themes; hairline ${result.border}):`);
+		console.log('id         tile       bg       figure    L      C      hue   figure   hairline  hairline on  nearest tile');
+		console.log('                                                             on tile  on tile   dark panel');
+		for (const tile of result.tiles) {
+			const hue = tile.c >= RULES.hueChromaFloor ? `${tile.h.toFixed(0).padStart(3)}°` : '   –';
+			console.log(
+				`${tile.id.padEnd(10)} ${tile.tile.padEnd(10)} ${tile.bg}  ${tile.figure.padEnd(8)}  ${tile.l.toFixed(3)}  ${tile.c.toFixed(3)}  ${hue}  ${tile.figureContrast.toFixed(1).padStart(5)}:1  ${tile.hairlineOnTile.toFixed(2)}:1    ${tile.hairlineOnDarkPanel.toFixed(2)}:1       ${(tile.nearest ?? '').padEnd(9)} ΔE ${(tile.nearestDeltaE ?? 0).toFixed(1)}`
+			);
+		}
+		console.log(`Most alike tiles (needs ΔE ≥ ${TILE_RULES.deltaE}):`);
+		for (const pair of result.tilePairs.slice(0, 10)) {
+			console.log(`  ${pair.a}/${pair.b} ΔE ${pair.deltaE.toFixed(2)}`);
+		}
+		console.log(`Free tiles: ${result.freeTiles.length === 0 ? 'none (a new app needs a new tile first)' : result.freeTiles.join(', ')}`);
 	}
 	if (result.errors.length > 0) {
 		console.error(`\n${result.errors.length} palette error(s):`);
@@ -183,6 +358,6 @@ if (isMain) {
 		process.exit(1);
 	}
 	if (!process.argv.includes('--json')) {
-		console.log(`\nPalette OK: ${result.figures.length} figures.`);
+		console.log(`\nPalette OK: ${result.figures.length} figures, ${result.tiles.length} tiles.`);
 	}
 }

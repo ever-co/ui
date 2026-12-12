@@ -150,9 +150,20 @@
 	justify-content: center;
 	width: 32px;
 	height: 32px;
+	box-sizing: border-box;
 	overflow: hidden;
 	border-radius: 8px;
-	background: var(--ever-sw-tile-bg, var(--_tile));
+}
+
+/* A person's own app without a picture: its first letter in white on the neutral near-black tile. */
+.ever-set .ever-set-tile[data-tile='letter'] {
+	border: 1px solid var(--ever-sw-tile-border, rgb(255 255 255 / 18%));
+	background: var(--ever-sw-tile-bg, #1f1f21);
+}
+
+/* A person's own picture: on white in both themes, so any picture reads on it. */
+.ever-set .ever-set-tile[data-tile='picture'] {
+	background: #fff;
 	box-shadow: 0 0 0 var(--_hairline) var(--_tile-ring);
 }
 
@@ -164,7 +175,7 @@
 }
 
 .ever-set .ever-set-tile .ever-sw-letter {
-	color: #0b0b0f;
+	color: #fff;
 	font-size: 13px;
 	font-weight: 600;
 	line-height: 1;

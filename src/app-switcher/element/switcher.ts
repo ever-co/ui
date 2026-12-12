@@ -20,6 +20,8 @@ export const EVER_APP_SWITCHER_TAG = 'ever-app-switcher';
 const SWITCHER: ReadonlyArray<Setting> = [
 	...SHARED,
 	attribute('context'),
+	// `browse-href="false"` leaves the link out.
+	attribute('browseHref', (value) => (value.trim().toLowerCase() === 'false' ? false : value)),
 	attribute('intro', flag),
 	attribute('cancelZone'),
 	attribute('markSize', number),
@@ -52,7 +54,7 @@ export function defineEverAppSwitcher(): boolean {
 export interface EverAppSwitcherElement
 	extends HTMLElement,
 		SharedSettings,
-		Pick<SwitcherOptions, 'context' | 'intro' | 'cancelZone' | 'markSize' | 'mark' | 'panelStyle'> {
+		Pick<SwitcherOptions, 'context' | 'browseHref' | 'intro' | 'cancelZone' | 'markSize' | 'mark' | 'panelStyle'> {
 	triggerClass?: string;
 	panelClass?: string;
 	/** Opens and pins the list, as a press on the figure does. */

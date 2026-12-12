@@ -40,6 +40,12 @@ export const INTRO_SCROLL_CANCEL_PX = 40;
 
 export const INTRO_STORAGE_KEY = 'ever-switcher-intro-seen';
 
+/**
+ * A page address with `?ever-intro=1` shows the sequence on that load whether or not the visitor has seen it,
+ * and writes nothing: a way to look at it again on any site.
+ */
+export const INTRO_REPLAY_PARAM = 'ever-intro';
+
 export type IntroPhase = 'idle' | 'approach' | 'press' | 'open' | 'hold' | 'close' | 'ring' | 'done' | 'cancelled';
 
 /** `pointer`: mouse devices. `touch`: a tap dot on the figure instead of an arrow. `ring`: reduced motion. */
@@ -250,8 +256,9 @@ export function browserIntroStorage(key: string = INTRO_STORAGE_KEY): IntroStora
 
 export interface IntroGate {
 	/**
-	 * Asked by every figure on the page when it mounts. True on a visitor's first page load only; the flag is
-	 * written at that moment, so a later load never runs the sequence, whatever happened to this one.
+	 * Asked by every figure on the page once the page can be seen (a page loaded in a background tab is asked
+	 * when its tab is first looked at). True on a visitor's first page load only; the flag is written at that
+	 * moment, so a later load never runs the sequence, whatever happened to this one.
 	 */
 	isFirstLoad(): boolean;
 	/** The first figure that is on screen takes the sequence; a second copy (phone bar, menu) never runs it. */
@@ -282,9 +289,20 @@ export function createIntroGate(storage: IntroStorage): IntroGate {
 
 let pageGate: IntroGate | undefined;
 
-/** The gate of this page load, backed by `localStorage`. */
+/** A flag that is never set and never written: every load is a first load, and none leaves a trace. */
+const REPLAY_STORAGE: IntroStorage = { get: () => false, set: () => true };
+
+function isReplayAsked(): boolean {
+	try {
+		return new URLSearchParams(window.location.search).get(INTRO_REPLAY_PARAM) === '1';
+	} catch {
+		return false;
+	}
+}
+
+/** The gate of this page load, backed by `localStorage`; with `?ever-intro=1` in the address, by nothing. */
 export function pageIntroGate(): IntroGate {
-	pageGate ??= createIntroGate(browserIntroStorage());
+	pageGate ??= createIntroGate(isReplayAsked() ? REPLAY_STORAGE : browserIntroStorage());
 	return pageGate;
 }
 

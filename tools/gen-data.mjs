@@ -28,11 +28,24 @@ function slotFigure(palette, slot) {
 	return figure;
 }
 
-/** The catalog as consumers get it: every entry with its figure resolved, without the longer text. */
+/** A tile by its name in tokens/palette.json: "platform" (black, gradient figure) or a tint (white figure). */
+export function tileOf(palette, name) {
+	const border = palette.tiles.border.replace(/\s+/g, '');
+	if (name === 'platform') {
+		return { bg: palette.tiles.platform, border, figure: 'gradient' };
+	}
+	const bg = palette.tiles.tints[name];
+	if (!bg) {
+		throw new Error(`catalog/apps.json names the tile "${name}", which tokens/palette.json does not have`);
+	}
+	return { bg, border, figure: 'white' };
+}
+
+/** The catalog as consumers get it: every entry with its figure and its tile resolved, without the longer text. */
 export function resolveCatalog({ catalog, palette }) {
 	return catalog.apps.map((app) => {
-		const { slot, about: _about, ...rest } = app;
-		return { ...rest, figure: slotFigure(palette, slot) };
+		const { slot, tile, about: _about, draft: _draft, ...rest } = app;
+		return { ...rest, figure: slotFigure(palette, slot), tile: tileOf(palette, tile) };
 	});
 }
 
@@ -49,7 +62,14 @@ function build() {
 	const apps = resolveCatalog(sources);
 	const ids = apps.map((app) => `'${app.id}'`).join(' | ');
 
-	const appsModule = `${HEADER}import type { EverAppEntry } from './types.js';\n\nexport type EverAppId = ${ids};\n\n/** Every Ever product, in display order. */\nexport const EVER_APPS: ReadonlyArray<EverAppEntry & { id: EverAppId }> = ${literal(apps)};\n`;
+	const groups = ['main', 'more'].map((id) => ({ id, apps: apps.filter((app) => app.group === id).map((app) => app.id) }));
+	for (const app of apps) {
+		if (app.group !== 'main' && app.group !== 'more') {
+			throw new Error(`${app.id}: group must be "main" or "more"`);
+		}
+	}
+	const drafts = Object.fromEntries(sources.catalog.apps.filter((app) => app.draft?.length).map((app) => [app.id, app.draft]));
+	const appsModule = `${HEADER}import type { EverAppEntry, EverAppGroup } from './types.js';\n\nexport type EverAppId = ${ids};\n\n/** Every Ever product, in display order. */\nexport const EVER_APPS: ReadonlyArray<EverAppEntry & { id: EverAppId }> = ${literal(apps)};\n\n/** The same ids by group, in display order: the main list, then the entries drawn under a divider. */\nexport const EVER_APP_GROUPS: ReadonlyArray<{ id: EverAppGroup; apps: ReadonlyArray<EverAppId> }> = ${literal(groups)};\n\n/** The fields of an entry that still wait for the owner's yes. Not part of the entries: no page needs it. */\nexport const EVER_APP_DRAFTS: Readonly<Partial<Record<EverAppId, ReadonlyArray<'line' | 'about' | 'status'>>>> = ${literal(drafts)};\n`;
 
 	const about = Object.fromEntries(sources.catalog.apps.map((app) => [app.id, app.about]));
 	const aboutModule = `${HEADER}import type { EverAppId } from './apps.generated.js';\n\nexport const EVER_APP_ABOUT: Readonly<Record<EverAppId, string>> = ${literal(about)};\n`;
@@ -65,7 +85,13 @@ function build() {
 		.map((id) => `'${id}'`)
 		.join(' | ');
 	const figures = Object.fromEntries(apps.map((app) => [app.id, app.figure]));
-	const paletteModule = `${HEADER}import type { EverFigure, FigureSlot } from './types.js';\n\nexport type FigureSlotId = ${slotIds};\n\nexport const PLATFORM_FIGURE: EverFigure = ${literal(slotFigure(sources.palette, 'platform'))};\n\nexport const FIGURE_SLOTS: Readonly<Record<FigureSlotId, FigureSlot>> = ${literal(slots)};\n\n/** App id → figure. Colours only: no hostnames, so any host may bundle it. */\nexport const APP_FIGURES: Readonly<Record<string, EverFigure>> = ${literal(figures)};\n`;
+	const tiles = sources.palette.tiles;
+	const tintIds = Object.keys(tiles.tints)
+		.map((id) => `'${id}'`)
+		.join(' | ');
+	const appTiles = Object.fromEntries(apps.map((app) => [app.id, app.tile]));
+	const tilesPart = `\n/** The hairline around every tile. */\nexport const TILE_BORDER = '${tileOf(sources.palette, 'platform').border}';\n\nexport type TileTintId = ${tintIds};\n\n/** The near-black tile backgrounds by name. */\nexport const TILE_TINTS: Readonly<Record<TileTintId, string>> = ${literal(tiles.tints)};\n\n/** Ever Platform's tile: pure black, with its gradient figure. */\nexport const PLATFORM_TILE: EverTile = ${literal(tileOf(sources.palette, 'platform'))};\n\n/** The tile of an entry that has none of its own. */\nexport const DEFAULT_TILE: EverTile = ${literal(tileOf(sources.palette, tiles.fallback))};\n\n/** App id → tile. Colours only: no hostnames, so any host may bundle it. */\nexport const APP_TILES: Readonly<Record<string, EverTile>> = ${literal(appTiles)};\n`;
+	const paletteModule = `${HEADER}import type { EverFigure, EverTile, FigureSlot } from './types.js';\n\nexport type FigureSlotId = ${slotIds};\n\nexport const PLATFORM_FIGURE: EverFigure = ${literal(slotFigure(sources.palette, 'platform'))};\n\nexport const FIGURE_SLOTS: Readonly<Record<FigureSlotId, FigureSlot>> = ${literal(slots)};\n\n/** App id → figure. Colours only: no hostnames, so any host may bundle it. */\nexport const APP_FIGURES: Readonly<Record<string, EverFigure>> = ${literal(figures)};\n${tilesPart}`;
 
 	return {
 		'src/catalog/apps.generated.ts': appsModule,

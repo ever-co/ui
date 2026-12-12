@@ -10,7 +10,7 @@
  *   --ever-sw-muted     lines, chips, the check         --ever-sw-title    the title (a site's accent)
  *   --ever-sw-border    hairlines                       --ever-sw-hover    the tint under the pointer
  *   --ever-sw-ring      the focus ring                  --ever-sw-radius   the surface's corner
- *   --ever-sw-shadow    the surface's shadow            --ever-sw-tile-bg  the tile behind each figure
+ *   --ever-sw-shadow    the surface's shadow            --ever-sw-tile-bg  the tile behind a letter
  *   --ever-sw-font      the typeface (inherits)         --ever-sw-z        the stacking level (1000)
  *
  * Every rule sets what a site's global stylesheet might otherwise change (margins, list styles, underlines).
@@ -205,6 +205,19 @@
 	padding-top: 2px;
 }
 
+/* The second list of Ever products: under a hairline, with no heading. */
+.ever-sw-panel .ever-sw-section[data-section='more'] {
+	margin-top: 6px;
+	padding-top: 6px;
+	border-top: var(--_hairline) solid var(--ever-sw-border, var(--_border));
+}
+
+/* A product's tile is one picture (the near-black square, the hairline, the white figure): it fills its box. */
+.ever-tile {
+	display: block;
+	flex: none;
+}
+
 /* A person's own app on the tile: its picture, or its first letter. */
 .ever-sw-picture {
 	display: block;
@@ -213,7 +226,7 @@
 }
 
 .ever-sw-letter {
-	color: #3f3f46;
+	color: #fff;
 	font-size: 14px;
 	font-weight: 600;
 	line-height: 1;
@@ -281,21 +294,33 @@
 
 .ever-sw-panel .ever-sw-cell:focus-visible,
 .ever-sw-panel .ever-sw-add:focus-visible,
+.ever-sw-panel .ever-sw-browse:focus-visible,
 .ever-sw-panel .ever-sw-gear:focus-visible {
 	box-shadow: inset 0 0 0 2px var(--ever-sw-ring, var(--_ring));
 }
 
-/* The white tile ever.co puts behind every app's picture, in both themes: each figure reads the same on it. */
+/* The box of a row's tile. An Ever product's tile is a picture that fills it, the same in both themes. */
 .ever-sw-panel .ever-sw-tile {
 	display: flex;
 	flex: none;
 	align-items: center;
 	justify-content: center;
+	box-sizing: border-box;
 	width: 32px;
 	height: 32px;
 	border-radius: 8px;
-	background: var(--ever-sw-tile-bg, var(--_tile));
-	box-shadow: 0 0 0 var(--_hairline) var(--_tile-ring);
+}
+
+/* A person's own app without a picture: its first letter in white on the neutral near-black tile. */
+.ever-sw-tile[data-tile='letter'] {
+	border: 1px solid var(--ever-sw-tile-border, rgb(255 255 255 / 18%));
+	background: var(--ever-sw-tile-bg, #1f1f21);
+}
+
+/* A person's own picture: on white in both themes, so any picture reads on it. */
+.ever-sw-tile[data-tile='picture'] {
+	background: #fff;
+	box-shadow: 0 0 0 var(--_hairline, 1px) var(--_tile-ring, rgb(0 0 0 / 10%));
 }
 
 /* Name and chip on one row, the line under both: a chip never narrows the line. */
@@ -320,8 +345,8 @@
 	white-space: nowrap;
 }
 
+/* One line, whatever its length: every row is the same height. The whole line is in its title. */
 .ever-sw-panel .ever-sw-line {
-	display: -webkit-box;
 	grid-row: 2;
 	grid-column: 1 / -1;
 	overflow: hidden;
@@ -329,9 +354,8 @@
 	font-size: 12px;
 	font-weight: 400;
 	line-height: 16px;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
-	line-clamp: 2;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .ever-sw-panel .ever-sw-chip {
@@ -352,7 +376,8 @@
 	color: var(--ever-sw-muted, var(--_muted));
 }
 
-/* The footer row never scrolls away: the add item on the left, the gear (apps only) on the right. */
+/* The footer row never scrolls away: the add item on the left; on the right "Browse All Apps" (sites) or the
+   gear (apps). */
 .ever-sw-panel .ever-sw-footer {
 	display: flex;
 	flex: none;
@@ -365,6 +390,7 @@
 }
 
 .ever-sw-panel .ever-sw-add,
+.ever-sw-panel .ever-sw-browse,
 .ever-sw-panel .ever-sw-gear {
 	display: inline-flex;
 	align-items: center;
@@ -390,9 +416,24 @@
 	color: var(--ever-sw-muted, var(--_muted));
 }
 
+/* A quieter link than the add item beside it, with a small arrow after its words. */
+.ever-sw-panel .ever-sw-browse {
+	gap: 4px;
+	color: var(--ever-sw-muted, var(--_muted));
+	font-size: 13px;
+	white-space: nowrap;
+}
+
+.ever-sw-panel .ever-sw-browse:hover,
+.ever-sw-panel .ever-sw-browse:focus-visible {
+	color: var(--ever-sw-fg, var(--_fg));
+}
+
 .ever-sw-panel .ever-sw-add:hover,
+.ever-sw-panel .ever-sw-browse:hover,
 .ever-sw-panel .ever-sw-gear:hover,
 .ever-sw-panel .ever-sw-add:focus-visible,
+.ever-sw-panel .ever-sw-browse:focus-visible,
 .ever-sw-panel .ever-sw-gear:focus-visible {
 	background: var(--ever-sw-hover, var(--_hover));
 	text-decoration: none;
@@ -415,6 +456,7 @@
 	.ever-sw-panel .ever-sw-cue,
 	.ever-sw-panel .ever-sw-cell,
 	.ever-sw-panel .ever-sw-add,
+	.ever-sw-panel .ever-sw-browse,
 	.ever-sw-panel .ever-sw-gear {
 		transition: none;
 	}

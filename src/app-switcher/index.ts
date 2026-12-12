@@ -9,6 +9,7 @@ export {
 	createIntroMachine,
 	INTRO_DRIFT_PX,
 	INTRO_POINTER_START,
+	INTRO_REPLAY_PARAM,
 	INTRO_RIPPLE_SIZE,
 	INTRO_SCROLL_CANCEL_PX,
 	INTRO_STORAGE_KEY,
@@ -27,6 +28,7 @@ export { type IntroHandle, type IntroHost, startIntro } from './intro-dom.js';
 export { countColumns, type GridKey, isGridKey, isTypeaheadKey, moveInGrid, moveInSections, typeaheadIndex } from './keyboard.js';
 export {
 	type AddItem,
+	type BrowseItem,
 	DEFAULT_SETTINGS_PATH,
 	type LinkOverrides,
 	normalizeLinks,
@@ -34,16 +36,20 @@ export {
 	PLATFORM_START_PATH,
 	parseAppLinks,
 	type ResolveAddItemOptions,
+	type ResolveBrowseItemOptions,
 	type ResolveEntriesOptions,
 	resolveAddItem,
+	resolveBrowseItem,
 	resolveEntries,
 	resolveYourApps,
 	SETTINGS_ADD_ANCHOR,
+	SITE_APPS_PATH,
 	type SwitcherApp,
 	type SwitcherContext,
 	type SwitcherEntry,
 	type SwitcherEnvironment,
 	safeAddress,
+	siteLink,
 	type YourApp
 } from './links.js';
 export {
@@ -93,6 +99,7 @@ export {
 } from './prefs-session.js';
 export {
 	arrangeEntries,
+	listOf,
 	type RailZones,
 	type ResolveSectionsOptions,
 	resolveRailZones,

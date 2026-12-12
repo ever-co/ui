@@ -10,19 +10,21 @@ import {
 	type YourApp
 } from '../links.js';
 import type { LauncherPrefs } from '../prefs.js';
-import { resolveRailZones } from '../sections.js';
+import { listOf, resolveRailZones } from '../sections.js';
 import { SWITCHER_STRINGS_EN, type SwitcherStrings } from '../strings.js';
-import { attrs, esc, ICON, nextBlockId, tilePicture } from './html.js';
+import { attrs, esc, ICON, nextBlockId, tileContent } from './html.js';
 import { attachTooltips, type TooltipsHandle } from './tooltip.js';
 
 /** The figure on a rail tile (PLAN §2.5: 40 px tiles, 24 px figure) and the line weight that suits that size. */
+/** A rail tile, the line weight of the figure on it, and a person's own picture on its tile. */
+export const RAIL_TILE_SIZE = 40;
+const RAIL_MARK_WEIGHT = 0.5;
 export const RAIL_MARK_SIZE = 24;
-const RAIL_MARK_WEIGHT = 0.7;
 
 /** What a pick in the rail, the popup or the settings blocks leads to. */
 export interface NavigateDetail {
-	/** `app`: an entry. `add`: the add item. `settings`: the gear. */
-	kind: 'app' | 'add' | 'settings';
+	/** `app`: an entry. `add`: the add item. `settings`: the gear. `browse`: "Browse All Apps" (sites). */
+	kind: 'app' | 'add' | 'settings' | 'browse';
 	href: string;
 	/** The entry's id, for `app`. */
 	id?: string;
@@ -76,8 +78,10 @@ function tile(entry: SwitcherEntry, { index, isTabStop, isGroupStart, prefix, cu
 	if (entry.isCurrent) {
 		label += `, ${currentWord}`;
 	}
+	const tile = tileContent(entry, RAIL_TILE_SIZE, RAIL_MARK_WEIGHT, RAIL_MARK_SIZE, `${prefix}-m-${entry.id}`);
 	const link = attrs({
 		class: 'ever-rail-tile',
+		'data-tile': tile.kind,
 		href: entry.href,
 		role: entry.href ? null : 'link',
 		'aria-disabled': entry.href ? null : 'true',
@@ -93,7 +97,7 @@ function tile(entry: SwitcherEntry, { index, isTabStop, isGroupStart, prefix, cu
 		'data-tip-chip': entry.chipLabel ?? null
 	});
 	const description = describedBy ? `<span hidden id="${esc(describedBy)}">${esc(entry.line)}</span>` : '';
-	return `<li class="ever-rail-item"${isGroupStart ? ' data-group-start' : ''}><a${link}>${tilePicture(entry, RAIL_MARK_SIZE, RAIL_MARK_WEIGHT, `${prefix}-m-${entry.id}`)}</a>${description}</li>`;
+	return `<li class="ever-rail-item"${isGroupStart ? ' data-group-start' : ''}><a${link}>${tile.html}</a>${description}</li>`;
 }
 
 interface RailModel {
@@ -129,7 +133,8 @@ function build(options: RailOptions, prefix: string): RailModel {
 		strings
 	});
 	const addHref = options.addHref || add.href;
-	const firstOwn = rest.findIndex((entry) => entry.group === 'yours');
+	// A divider where a list starts: Ever's second list, and the person's own apps.
+	const startsList = (index: number) => index > 0 && listOf(rest[index] as SwitcherEntry) !== listOf(rest[index - 1] as SwitcherEntry);
 	const place = (index: number, isGroupStart: boolean): TilePlace => ({
 		index,
 		// One tab stop for each zone: its first tile, until the person moves in it.
@@ -141,7 +146,7 @@ function build(options: RailOptions, prefix: string): RailModel {
 	const topHtml = top.length
 		? `<ul class="ever-rail-top">${top.map((entry, index) => tile(entry, place(index, false))).join('')}</ul>`
 		: '';
-	const restHtml = rest.map((entry, index) => tile(entry, place(top.length + index, index === firstOwn && index > 0))).join('');
+	const restHtml = rest.map((entry, index) => tile(entry, place(top.length + index, startsList(index)))).join('');
 	const gear = options.settingsHref
 		? `<a${attrs({ class: 'ever-rail-tile ever-rail-gear', href: options.settingsHref, 'aria-label': strings.settings, 'data-tip-title': strings.settings, 'data-ever-rail-kind': 'settings' })}>${ICON.gear}</a>`
 		: '';

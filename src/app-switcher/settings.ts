@@ -1,5 +1,6 @@
 import type { SwitcherEntry } from './links.js';
 import { EMPTY_PREFS, type LauncherPlacement, type LauncherPrefs } from './prefs.js';
+import { listOf } from './sections.js';
 
 /** The most entries a person can pin: the rail's top zone and the popup's first grid stay short. */
 export const PIN_LIMIT = 6;
@@ -15,21 +16,24 @@ export interface SettingsRow {
 	canPin: boolean;
 	canMoveUp: boolean;
 	canMoveDown: boolean;
-	/** Its place among the rows of its group, from 1, and how many rows the group has. */
+	/** The list it is in: Ever's main list, Ever's second list (under the divider), or the person's own apps. */
+	list: 'ever' | 'more' | 'yours';
+	/** Its place among the rows of its list, from 1, and how many rows the list has. */
 	position: number;
 	groupSize: number;
 }
 
 /**
- * Every entry in the person's order, hidden ones included: Ever's first, then the person's own. An id the
- * person's order does not name keeps its place after the ones it does.
+ * Every entry in the person's order, hidden ones included: Ever's main list, Ever's second list, then the
+ * person's own. An entry moves inside its own list only. An id the person's order does not name keeps its place
+ * after the ones it does.
  */
 function arrangeAll(entries: ReadonlyArray<SwitcherEntry>, prefs: LauncherPrefs | null | undefined): SwitcherEntry[] {
 	const rank = new Map((prefs?.order ?? []).map((id, index) => [id, index] as const));
 	const place = new Map(entries.map((entry, index) => [entry.id, index] as const));
 	const rankOf = (entry: SwitcherEntry) => rank.get(entry.id) ?? rank.size + (place.get(entry.id) ?? 0);
-	const groupOf = (entry: SwitcherEntry) => (entry.group === 'ever' ? 0 : 1);
-	return [...entries].sort((a, b) => groupOf(a) - groupOf(b) || rankOf(a) - rankOf(b));
+	const lists = ['ever', 'more', 'yours'];
+	return [...entries].sort((a, b) => lists.indexOf(listOf(a)) - lists.indexOf(listOf(b)) || rankOf(a) - rankOf(b));
 }
 
 /** The rows to draw: every entry (resolved without preferences), with what the person set on it. */
@@ -39,15 +43,16 @@ export function settingsRows(entries: ReadonlyArray<SwitcherEntry>, prefs: Launc
 	const arranged = arrangeAll(entries, prefs);
 	const known = new Set(arranged.map((entry) => entry.id));
 	const pinnedCount = [...pinned].filter((id) => known.has(id)).length;
-	const sizes = { ever: 0, yours: 0 };
+	const sizes = { ever: 0, more: 0, yours: 0 };
 	for (const entry of arranged) {
-		sizes[entry.group] += 1;
+		sizes[listOf(entry)] += 1;
 	}
-	const seen = { ever: 0, yours: 0 };
+	const seen = { ever: 0, more: 0, yours: 0 };
 	return arranged.map((entry) => {
-		seen[entry.group] += 1;
-		const position = seen[entry.group];
-		const groupSize = sizes[entry.group];
+		const list = listOf(entry);
+		seen[list] += 1;
+		const position = seen[list];
+		const groupSize = sizes[list];
 		const isHidden = !entry.isCurrent && hidden.has(entry.id);
 		const isPinned = pinned.has(entry.id);
 		return {
@@ -58,6 +63,7 @@ export function settingsRows(entries: ReadonlyArray<SwitcherEntry>, prefs: Launc
 			canPin: isPinned || (!isHidden && pinnedCount < PIN_LIMIT),
 			canMoveUp: position > 1,
 			canMoveDown: position < groupSize,
+			list,
 			position,
 			groupSize
 		};
@@ -98,14 +104,14 @@ export function setPinned(prefs: LauncherPrefs, id: string, isPinned: boolean, e
 	return { ...prefs, pinned: [...arranged.filter((item) => wanted.has(item)), ...unknownIds(prefs.pinned, known)] };
 }
 
-/** Moves an entry to a place among the rows of its own group (from 1). Out-of-range places are clamped. */
+/** Moves an entry to a place among the rows of its own list (from 1). Out-of-range places are clamped. */
 export function moveEntry(prefs: LauncherPrefs, id: string, toPosition: number, entries: ReadonlyArray<SwitcherEntry>): LauncherPrefs {
 	const arranged = arrangeAll(entries, prefs);
 	const moving = arranged.find((entry) => entry.id === id);
 	if (!moving) {
 		return prefs;
 	}
-	const group = arranged.filter((entry) => entry.group === moving.group);
+	const group = arranged.filter((entry) => listOf(entry) === listOf(moving));
 	const from = group.indexOf(moving);
 	const to = Math.min(Math.max(Math.round(toPosition), 1), group.length) - 1;
 	if (from === to) {
@@ -113,9 +119,9 @@ export function moveEntry(prefs: LauncherPrefs, id: string, toPosition: number, 
 	}
 	group.splice(from, 1);
 	group.splice(to, 0, moving);
-	const ever = moving.group === 'ever' ? group : arranged.filter((entry) => entry.group === 'ever');
-	const yours = moving.group === 'yours' ? group : arranged.filter((entry) => entry.group === 'yours');
-	const order = [...ever, ...yours].map((entry) => entry.id);
+	const order = (['ever', 'more', 'yours'] as const)
+		.flatMap((list) => (list === listOf(moving) ? group : arranged.filter((entry) => listOf(entry) === list)))
+		.map((entry) => entry.id);
 	const known = new Set(order);
 	const pinnedNow = new Set(prefs.pinned);
 	return {
@@ -125,7 +131,7 @@ export function moveEntry(prefs: LauncherPrefs, id: string, toPosition: number, 
 	};
 }
 
-/** Moves an entry up (`-1`) or down (`+1`) among the rows of its group. */
+/** Moves an entry up (`-1`) or down (`+1`) among the rows of its list. */
 export function moveEntryBy(prefs: LauncherPrefs, id: string, delta: number, entries: ReadonlyArray<SwitcherEntry>): LauncherPrefs {
 	const row = settingsRows(entries, prefs).find((candidate) => candidate.entry.id === id);
 	return row ? moveEntry(prefs, id, row.position + delta, entries) : prefs;

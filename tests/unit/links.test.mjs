@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { normalizeLinks, parseAppLinks, resolveAddItem, resolveEntries } from '../../dist/esm/app-switcher/index.js';
+import { normalizeLinks, parseAppLinks, resolveAddItem, resolveBrowseItem, resolveEntries } from '../../dist/esm/app-switcher/index.js';
 import { EVER_APPS } from '../../dist/esm/catalog/index.js';
 
 const byId = (entries) => Object.fromEntries(entries.map((entry) => [entry.id, entry]));
@@ -41,12 +41,25 @@ test('site, production: every listed product, websites as links, the current one
 	assert.equal(cells.gauzy.href, 'https://gauzy.co');
 	assert.equal(cells.gauzy.shortName, 'Gauzy');
 	assert.equal(cells.gauzy.ariaLabel, 'Ever Gauzy: ERP, CRM and HR in one app');
+	// "Soon" is a chip, not a dead row: the product has a host, so its row is a link.
 	assert.equal(cells.one.href, 'https://one.ever.co');
-	assert.equal(cells.one.chip, 'beta');
-	assert.equal(cells.one.ariaLabel, 'Ever One: The open platform under Ever apps, Beta');
-	assert.equal(cells.jobs.href, undefined);
-	assert.equal(cells.jobs.chip, 'soon');
-	assert.match(cells.jobs.ariaLabel, /^Ever Jobs: .+, Soon$/);
+	assert.equal(cells.one.chip, 'soon');
+	assert.equal(cells.one.chipLabel, 'Soon');
+	assert.equal(cells.one.ariaLabel, 'Ever One: The open platform under Ever apps, Soon');
+	assert.equal(cells.si.href, 'https://ever.si');
+	assert.equal(cells.si.chip, 'soon');
+	assert.equal(cells.si.ariaLabel, 'Ever SI: Shared intelligence for every company, Soon');
+	assert.equal(entries[0].id, 'si');
+	assert.equal(entries[1].id, 'platform');
+	assert.ok(!entries.some((entry) => entry.chip === 'beta'), 'no "Beta" chip is left');
+	assert.equal(cells.jobs, undefined);
+	// The second list, and each product's tile.
+	assert.deepEqual(
+		entries.filter((entry) => entry.more).map((entry) => entry.id),
+		['now', 'tech', 'labs', 'open']
+	);
+	assert.deepEqual(cells.gauzy.tile, { bg: '#001F41', border: 'rgba(255,255,255,0.18)', figure: 'white' });
+	assert.deepEqual(cells.platform.tile, { bg: '#000000', border: 'rgba(255,255,255,0.18)', figure: 'gradient' });
 });
 
 test('site, dev and stage: each website on its own host for the environment', () => {
@@ -56,19 +69,27 @@ test('site, dev and stage: each website on its own host for the environment', ()
 	assert.equal(dev.one.href, 'https://one-dev.ever.co');
 	assert.equal(dev.pinler.href, 'https://pinler.com', 'no dev site: production');
 	assert.equal(dev.works.href, undefined);
-	assert.equal(dev.jobs.href, undefined, '"Soon" stays without a link');
+	assert.equal(dev.si.href, 'https://ever.si', 'one domain in every environment');
+	assert.equal(dev.pay.href, 'https://pay-dev.ever.co', '"Soon", and a link');
 	const stage = byId(resolveEntries({ apps: EVER_APPS, context: 'site', environment: 'stage' }));
 	assert.equal(stage.teams.href, 'https://website-stage.ever.team');
 	assert.equal(stage.hust.href, 'https://stage.hust.so');
 });
 
-test('a host link wins, and gives a "Soon" product its link', () => {
+test('a host link wins; the chip follows the status, whoever gave the link', () => {
 	const cells = byId(
-		resolveEntries({ apps: EVER_APPS, context: 'site', links: 'works=http://localhost:3001,jobs=https://jobs.example.com' })
+		resolveEntries({ apps: EVER_APPS, context: 'site', links: 'works=http://localhost:3001,pay=https://pay.example.com' })
 	);
 	assert.equal(cells.works.href, 'http://localhost:3001/');
-	assert.equal(cells.jobs.href, 'https://jobs.example.com/');
-	assert.equal(cells.jobs.chip, undefined);
+	assert.equal(cells.works.chip, undefined);
+	assert.equal(cells.pay.href, 'https://pay.example.com/');
+	assert.equal(cells.pay.chip, 'soon');
+	// A host that runs the product passes its own entry, and says so.
+	const own = EVER_APPS.map((app) => (app.id === 'pay' ? { ...app, status: 'live' } : app));
+	assert.equal(byId(resolveEntries({ apps: own, context: 'site' })).pay.chip, undefined);
+	// A host's own entry may still say "beta".
+	const beta = EVER_APPS.map((app) => (app.id === 'pay' ? { ...app, status: 'beta' } : app));
+	assert.equal(byId(resolveEntries({ apps: beta, context: 'site' })).pay.chipLabel, 'Beta');
 });
 
 test('exclude: a site that must not name a product does not list it', () => {
@@ -77,7 +98,7 @@ test('exclude: a site that must not name a product does not list it', () => {
 	assert.ok(!entries.some((entry) => entry.id === 'one' || entry.id === 'ops'));
 });
 
-test('in an app: the app for the environment, else the website; "Soon" has no link', () => {
+test('in an app: the app for the environment, else the website; "Soon" is a link too', () => {
 	const cells = byId(resolveEntries({ apps: EVER_APPS, context: 'app', current: 'teams' }));
 	assert.equal(cells.platform.href, 'https://app.ever.co');
 	assert.equal(cells.gauzy.href, 'https://app.gauzy.co');
@@ -85,7 +106,9 @@ test('in an app: the app for the environment, else the website; "Soon" has no li
 	assert.equal(cells.open.href, 'https://open.ever.co');
 	assert.equal(cells.demand.href, 'https://everdemand.co', 'no app host yet');
 	assert.equal(cells.traduora.href, 'https://traduora.co', 'no production app host yet');
-	assert.equal(cells.jobs.chip, 'soon');
+	assert.equal(cells.ops.chip, 'soon');
+	assert.equal(cells.ops.href, 'https://ops-app.ever.co');
+	assert.equal(cells.si.href, 'https://ever.si');
 	assert.equal(cells.teams.isCurrent, true);
 	const dev = byId(resolveEntries({ apps: EVER_APPS, context: 'app', environment: 'dev' }));
 	assert.equal(dev.teams.href, 'https://demo.ever.team');
@@ -93,7 +116,7 @@ test('in an app: the app for the environment, else the website; "Soon" has no li
 });
 
 test('a self-hosted app passes its own entries: only configured links exist, and unlinked ones can be left out', () => {
-	const own = EVER_APPS.slice(0, 4).map(({ site: _site, siteEnv: _siteEnv, app: _app, ...rest }) => rest);
+	const own = EVER_APPS.slice(1, 5).map(({ site: _site, siteEnv: _siteEnv, app: _app, ...rest }) => rest);
 	const listed = resolveEntries({ apps: own, context: 'app', current: 'gauzy', links: 'teams=https://teams.example.org' });
 	assert.deepEqual(
 		listed.map((entry) => [entry.id, entry.href, entry.chip]),
@@ -132,7 +155,28 @@ test('translated lines and strings reach the cells', () => {
 	assert.equal(cells.works.line, 'Agents IA pour votre entreprise');
 	assert.equal(cells.works.ariaLabel, 'Ever Works: Agents IA pour votre entreprise');
 	assert.match(cells.gauzy.ariaLabel, /, actuel$/);
-	assert.match(cells.jobs.ariaLabel, /, Bientôt$/);
+	assert.match(cells.pay.ariaLabel, /, Bientôt$/);
+	assert.equal(cells.pay.chipLabel, 'Bientôt');
+});
+
+test('"Browse All Apps" on a site: the ever.co site of the environment + /apps; a host may name its own address or leave it out', () => {
+	assert.deepEqual(resolveBrowseItem({ apps: EVER_APPS, context: 'site' }), { label: 'Browse All Apps', href: 'https://ever.co/apps' });
+	assert.equal(resolveBrowseItem({ apps: EVER_APPS, context: 'site', environment: 'stage' }).href, 'https://website-stage.ever.co/apps');
+	assert.equal(resolveBrowseItem({ apps: EVER_APPS, context: 'site', environment: 'dev' }).href, 'https://website-dev.ever.co/apps');
+	assert.equal(resolveBrowseItem({ apps: EVER_APPS }).href, 'https://ever.co/apps', 'a site is the default context');
+	// ever.co itself links inside its own pages.
+	assert.equal(resolveBrowseItem({ apps: EVER_APPS, context: 'site', browseHref: '/apps' }).href, '/apps');
+	assert.equal(resolveBrowseItem({ apps: EVER_APPS, context: 'site', strings: { browseAll: 'Toutes les apps' } }).label, 'Toutes les apps');
+	assert.equal(resolveBrowseItem({ apps: EVER_APPS, context: 'site', browseHref: false }), null);
+	assert.equal(
+		resolveBrowseItem({ apps: EVER_APPS, context: 'site', browseHref: 'javascript:alert(1)' }).href,
+		'https://ever.co/apps',
+		'an unsafe address is not used'
+	);
+	assert.equal(resolveBrowseItem({ apps: [], context: 'site' }), null, 'no Ever Platform entry and no address: nothing to link to');
+	// An app has its Apps settings there instead.
+	assert.equal(resolveBrowseItem({ apps: EVER_APPS, context: 'app' }), null);
+	assert.equal(resolveBrowseItem({ apps: EVER_APPS, context: 'app', browseHref: '/apps' }), null);
 });
 
 test('the add item on a site: "Create your App" → Ever Platform\'s add page for the environment', () => {

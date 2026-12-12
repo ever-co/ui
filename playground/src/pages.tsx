@@ -68,7 +68,11 @@ function SiteHeader({ options }: { options: PageOptions }) {
 	const Header = options.header;
 	const Links = options.header === 'nav' ? 'div' : 'nav';
 	return (
-		<Header className="pg-header" aria-label={options.header === 'nav' ? 'Site' : undefined}>
+		<Header
+			className="pg-header"
+			aria-label={options.header === 'nav' ? 'Site' : undefined}
+			data-ever-sw-cancel-zone={options.zone === 'attribute' ? '' : undefined}
+		>
 			<div className="pg-bar">
 				<div className="pg-brand">
 					<EverAppSwitcher
@@ -77,7 +81,7 @@ function SiteHeader({ options }: { options: PageOptions }) {
 						context="site"
 						environment={options.environment}
 						intro={options.intro}
-						cancelZone={options.zone}
+						cancelZone={options.zone === 'attribute' ? undefined : options.zone}
 						exclude={options.exclude}
 						addHref={options.add}
 					/>

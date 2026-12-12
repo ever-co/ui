@@ -34,8 +34,9 @@ export interface IntroHost {
 	hasShown(): boolean;
 	/**
 	 * The area whose mouse movement cancels the sequence: an element, or a selector (the figure's closest ancestor
-	 * that matches, else the first match in the page). Default: the header the figure is in (`<header>` or
-	 * `role="banner"`, else the closest `<nav>`), else the figure's parent.
+	 * that matches, else the first match in the page). Default: the closest ancestor marked
+	 * `data-ever-sw-cancel-zone`, else the header the figure is in (`<header>` or `role="banner"`, else the closest
+	 * `<nav>`), else the figure's parent.
 	 */
 	cancelZone?: Element | string | null | undefined;
 	gate?: IntroGate;
@@ -101,6 +102,29 @@ export function startIntro(host: IntroHost): IntroHandle {
 	if (typeof window === 'undefined' || typeof document === 'undefined') {
 		return NO_INTRO;
 	}
+	if (isPageVisible()) {
+		return run(host);
+	}
+	// Loaded in a background tab: nothing is decided, and the once-per-visitor flag is not written, until the
+	// tab is looked at. A tab that is closed unseen has not spent the visitor's one showing.
+	let started: IntroHandle | null = null;
+	const onFirstVisible = () => {
+		if (isPageVisible()) {
+			document.removeEventListener('visibilitychange', onFirstVisible);
+			started = run(host);
+		}
+	};
+	document.addEventListener('visibilitychange', onFirstVisible);
+	return {
+		taken: () => started?.taken(),
+		dispose() {
+			document.removeEventListener('visibilitychange', onFirstVisible);
+			started?.dispose();
+		}
+	};
+}
+
+function run(host: IntroHost): IntroHandle {
 	const gate = host.gate ?? pageIntroGate();
 	if (!gate.isFirstLoad()) {
 		return NO_INTRO;
@@ -230,7 +254,12 @@ export function startIntro(host: IntroHost): IntroHandle {
 				// Not a selector: the default applies.
 			}
 		}
-		return trigger.closest('header, [role="banner"]') ?? trigger.closest('nav') ?? trigger.parentElement;
+		return (
+			trigger.closest('[data-ever-sw-cancel-zone]') ??
+			trigger.closest('header, [role="banner"]') ??
+			trigger.closest('nav') ??
+			trigger.parentElement
+		);
 	};
 
 	const onPointerMove = (event: PointerEvent) => {

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import {
 	arrangeEntries,
+	listOf,
 	moveInGrid,
 	moveInSections,
 	resolveEntries,
@@ -67,26 +68,47 @@ test('safeAddress: http(s) and paths on this host pass; scripts, other schemes a
 test('Ever entries carry their group and the chip text', () => {
 	const entries = everEntries();
 	assert.ok(entries.every((entry) => entry.group === 'ever' && entry.figure));
-	assert.equal(entries.find((entry) => entry.id === 'one').chipLabel, 'Beta');
-	assert.equal(entries.find((entry) => entry.id === 'jobs').chipLabel, 'Soon');
+	assert.equal(entries.find((entry) => entry.id === 'one').chipLabel, 'Soon');
+	assert.equal(entries.find((entry) => entry.id === 'si').chipLabel, 'Soon');
 	assert.equal(entries.find((entry) => entry.id === 'works').chipLabel, undefined);
+	assert.deepEqual(
+		entries.map((entry) => listOf(entry)),
+		[...Array(15).fill('ever'), ...Array(4).fill('more')]
+	);
+	assert.equal(listOf(allEntries().at(-1)), 'yours');
 });
 
-test('on a site there is one grid without a heading, and preferences play no part', () => {
+test('on a site: the main list, then the second list under a divider; no headings, and preferences play no part', () => {
 	const entries = resolveEntries({ apps: EVER_APPS, context: 'site', current: 'platform' });
 	const sections = resolveSections({ entries, context: 'site', prefs: set({ hidden: ['works'], pinned: ['gauzy'] }) });
-	assert.equal(sections.length, 1);
-	assert.equal(sections[0].id, 'all');
-	assert.equal(sections[0].title, undefined);
-	assert.deepEqual(ids(sections[0].entries), ids(entries));
+	assert.deepEqual(
+		sections.map((section) => [section.id, section.title, section.label]),
+		[
+			['all', undefined, undefined],
+			['more', undefined, 'More from Ever']
+		]
+	);
+	assert.deepEqual(ids(sections[0].entries), ids(entries).slice(0, 15));
+	assert.equal(sections[0].entries[0].id, 'si');
+	assert.deepEqual(ids(sections[1].entries), ['now', 'tech', 'labs', 'open']);
+	// A site that leaves the whole second list out has one grid, as before.
+	const short = resolveSections({ entries: entries.filter((entry) => !entry.more), context: 'site' });
+	assert.deepEqual(
+		short.map((section) => section.id),
+		['all']
+	);
+	assert.equal(resolveSections({ entries, context: 'site', strings: { moreApps: 'Encore' } })[1].label, 'Encore');
 });
 
-test('in an app without pins or own apps the one grid stands alone, as in 0.1', () => {
+test('in an app without pins or own apps: the main list and the second list, without headings', () => {
 	const sections = resolveSections({ entries: everEntries(), context: 'app' });
-	assert.equal(sections.length, 1);
-	assert.equal(sections[0].id, 'ever');
-	assert.equal(sections[0].title, undefined);
-	assert.equal(sections[0].entries.length, 19);
+	assert.deepEqual(
+		sections.map((section) => [section.id, section.title, section.entries.length]),
+		[
+			['ever', undefined, 15],
+			['more', undefined, 4]
+		]
+	);
 });
 
 test('in an app: Pinned, Ever apps, Your apps, each with its heading; an empty one is not drawn', () => {
@@ -97,13 +119,15 @@ test('in an app: Pinned, Ever apps, Your apps, each with its heading; an empty o
 		[
 			['pinned', 'Pinned'],
 			['ever', 'Ever apps'],
+			['more', undefined],
 			['yours', 'Your apps']
 		]
 	);
 	assert.deepEqual(ids(sections[0].entries), ['wiki', 'teams'], 'in the order they were pinned');
 	assert.ok(!ids(sections[1].entries).includes('teams') && !ids(sections[1].entries).includes('rec'));
-	assert.equal(sections[1].entries.length, 17);
-	assert.deepEqual(ids(sections[2].entries), ['draft']);
+	assert.equal(sections[1].entries.length, 13);
+	assert.deepEqual(ids(sections[2].entries), ['now', 'tech', 'labs', 'open'], 'the second list sits under Ever apps, before the own apps');
+	assert.deepEqual(ids(sections[3].entries), ['draft']);
 
 	const noOwn = resolveSections({
 		entries: everEntries(),
@@ -115,8 +139,15 @@ test('in an app: Pinned, Ever apps, Your apps, each with its heading; an empty o
 		noOwn.map((section) => [section.id, section.title]),
 		[
 			['pinned', 'Angeheftet'],
-			['ever', 'Ever apps']
+			['ever', 'Ever apps'],
+			['more', undefined]
 		]
+	);
+	// Pinned from the second list: it leaves that list; an emptied list is not drawn.
+	const pinnedMore = resolveSections({ entries: everEntries(), context: 'app', prefs: set({ pinned: ['now', 'tech', 'labs', 'open'] }) });
+	assert.deepEqual(
+		pinnedMore.map((section) => section.id),
+		['pinned', 'ever']
 	);
 });
 
@@ -125,7 +156,7 @@ test('what a person hid is left out, but never the app they are in; what they mo
 	const arranged = arrangeEntries(entries, set({ hidden: ['gauzy', 'works', 'nope'], order: ['teams', 'platform', 'gone'] }));
 	assert.ok(ids(arranged).includes('gauzy'), 'the current app stays');
 	assert.ok(!ids(arranged).includes('works'));
-	assert.deepEqual(ids(arranged).slice(0, 4), ['teams', 'platform', 'gauzy', 'demand']);
+	assert.deepEqual(ids(arranged).slice(0, 5), ['teams', 'platform', 'si', 'gauzy', 'demand']);
 	assert.deepEqual(ids(arrangeEntries(entries, null)), ids(entries));
 	assert.deepEqual(ids(arrangeEntries(entries, set())), ids(entries));
 });
@@ -144,6 +175,11 @@ test('the rail: on top the app the person is in and what they pinned; under it t
 	assert.deepEqual(ids(zones.top), ['gauzy', 'works', 'wiki']);
 	assert.ok(!ids(zones.rest).includes('gauzy') && !ids(zones.rest).includes('works') && !ids(zones.rest).includes('rec'));
 	assert.equal(zones.rest.length, 19 + 3 - 3 - 1);
+	// Ever's main list, then its second list, then the person's own.
+	assert.deepEqual(
+		zones.rest.map((entry) => listOf(entry)),
+		[...Array(12).fill('ever'), ...Array(4).fill('more'), ...Array(2).fill('yours')]
+	);
 	// The current app pinned: it sits where the person pinned it, once.
 	assert.deepEqual(ids(resolveRailZones(allEntries('gauzy'), set({ pinned: ['works', 'gauzy'] })).top), ['works', 'gauzy']);
 	// No current app (a host that is not in the list): only the pins.

@@ -119,6 +119,15 @@ test.describe('first-visit sequence', () => {
 		await page.waitForTimeout(3500);
 		expect(await introLog(page)).toEqual(['pointer:on', 'pointer:off']);
 
+		// The same area named in the markup: `data-ever-sw-cancel-zone` on an ancestor of the figure.
+		await page.evaluate(() => localStorage.clear());
+		await page.goto('/index.html?header=div&zone=attribute');
+		await expect(page.locator('.pg-header[data-ever-sw-cancel-zone]')).toHaveCount(1);
+		await expect(page.locator('.ever-sw-intro')).toBeAttached({ timeout: 3000 });
+		await page.mouse.move(700, 30);
+		await page.mouse.move(720, 34);
+		await expect(page.locator('.ever-sw-intro')).toHaveCount(0);
+
 		await page.evaluate(() => localStorage.clear());
 		await page.goto('/index.html?header=div');
 		await expect(page.locator('.ever-sw-intro')).toBeAttached({ timeout: 3000 });

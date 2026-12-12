@@ -5,9 +5,10 @@
 import { EVER_APPS } from './apps.generated.js';
 import type { EverAppEntry, EverEnvironment } from './types.js';
 
+export type { EverTile } from '../tokens/types.js';
 export type { EverAppId } from './apps.generated.js';
-export { EVER_APPS } from './apps.generated.js';
-export type { EverAppEntry, EverAppStatus, EverEnvironment } from './types.js';
+export { EVER_APP_DRAFTS, EVER_APP_GROUPS, EVER_APPS } from './apps.generated.js';
+export type { EverAppEntry, EverAppGroup, EverAppStatus, EverEnvironment } from './types.js';
 
 /** A line may be at most this long, so it never needs a third row in the switcher. */
 export const LINE_MAX_LENGTH = 42;
@@ -37,15 +38,12 @@ export function englishLines(): Record<string, string> {
 
 /**
  * The link of every Ever app on Ever's own hosting, for an environment: its app, or its website when it has no
- * app there (Ever Fire, Ever Open and Ever Labs have none by nature). "Soon" entries have no link. This is what
+ * app there (Ever Fire, Ever Open and Ever Labs have none by nature). This is what
  * Ever's own deployments give the switcher inside an app; a self-hosted deployment gives its own links, or none.
  */
 export function everAppLinks(environment: EverEnvironment = 'prod'): Record<string, string> {
 	const links: Record<string, string> = {};
 	for (const app of EVER_APPS) {
-		if (app.status === 'soon') {
-			continue;
-		}
 		const site = environment === 'prod' ? app.site : (app.siteEnv?.[environment] ?? app.site);
 		const link = app.app?.[environment] ?? site;
 		if (link) {

@@ -170,7 +170,7 @@ renderer is built from. A custom element that wraps them (`@ever-co/ui/app-switc
 - `line` is plain and at most 42 characters, without a full stop.
 - `slot` names a figure in `tokens/palette.json`. No two entries share a slot, and an entry without one fails:
   a new product needs a free slot first (`pnpm check:palette` lists them).
-- `draft` lists the fields that still wait for the owner's yes.
+- `EVER_APP_DRAFTS` lists, by id, the fields that still wait for the owner's yes.
 - Ever Zero is never listed.
 
 ## The palette

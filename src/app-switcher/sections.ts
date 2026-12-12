@@ -2,10 +2,14 @@ import type { SwitcherContext, SwitcherEntry } from './links.js';
 import type { LauncherPrefs } from './prefs.js';
 import { SWITCHER_STRINGS_EN, type SwitcherStrings } from './strings.js';
 
-/** One grid of the popup. Without a title the grid stands alone and needs no heading. */
+/**
+ * One grid of the popup. Without a title the grid needs no heading. `more` is the second list of Ever products:
+ * it is drawn under a divider, with no heading, and `label` is its accessible name.
+ */
 export interface SwitcherSection {
-	id: 'all' | 'pinned' | 'ever' | 'yours';
+	id: 'all' | 'pinned' | 'ever' | 'more' | 'yours';
 	title?: string;
+	label?: string;
 	entries: SwitcherEntry[];
 }
 
@@ -49,27 +53,39 @@ export interface ResolveSectionsOptions {
 	strings?: Partial<SwitcherStrings>;
 }
 
+/** Which list an entry belongs to: Ever's main list, Ever's second list (under the divider), or the person's own. */
+export function listOf(entry: SwitcherEntry): 'ever' | 'more' | 'yours' {
+	return entry.group === 'yours' ? 'yours' : entry.more ? 'more' : 'ever';
+}
+
 /**
- * The popup's grids (PLAN §2.4). A site has one grid. An app has up to three: Pinned, Ever apps, Your apps;
- * an empty one is not drawn, and a grid that is the only one carries no heading.
+ * The popup's grids (PLAN §2.4). A site has the main list and, under a divider, the second one. An app has
+ * Pinned, Ever apps (the main list, then the second one under its divider) and Your apps. An empty grid is not
+ * drawn, and headings are only there when more than one of Pinned, Ever apps and Your apps is.
  */
 export function resolveSections(options: ResolveSectionsOptions): SwitcherSection[] {
-	if ((options.context ?? 'site') === 'site') {
-		return [{ id: 'all', entries: [...options.entries] }];
-	}
 	const strings = { ...SWITCHER_STRINGS_EN, ...options.strings };
-	const { pinned, rest } = splitPinned(arrangeEntries(options.entries, options.prefs), options.prefs);
-	const sections: SwitcherSection[] = [
-		{ id: 'pinned', title: strings.pinned, entries: pinned },
-		{ id: 'ever', title: strings.everApps, entries: rest.filter((entry) => entry.group === 'ever') },
-		{ id: 'yours', title: strings.yourApps, entries: rest.filter((entry) => entry.group === 'yours') }
-	];
-	const filled = sections.filter((section) => section.entries.length > 0);
-	const only = filled.length === 1 ? filled[0] : undefined;
-	if (only) {
-		return [{ id: only.id, entries: only.entries }];
+	const isSite = (options.context ?? 'site') === 'site';
+	const arranged = isSite
+		? { pinned: [], rest: [...options.entries] }
+		: splitPinned(arrangeEntries(options.entries, options.prefs), options.prefs);
+	const of = (list: ReturnType<typeof listOf>) => arranged.rest.filter((entry) => listOf(entry) === list);
+	const titled: SwitcherSection[] = [
+		{ id: 'pinned', title: strings.pinned, entries: arranged.pinned },
+		{ id: 'ever', title: strings.everApps, entries: of('ever') },
+		{ id: 'yours', title: strings.yourApps, entries: of('yours') }
+	].filter((section) => section.entries.length > 0) as SwitcherSection[];
+	const hasHeadings = titled.length > 1;
+	const sections = titled.map((section) =>
+		hasHeadings ? section : { id: isSite ? ('all' as const) : section.id, entries: section.entries }
+	);
+	const more = of('more');
+	if (more.length > 0) {
+		// After the main list; before the person's own apps.
+		const at = sections.findIndex((section) => section.id === 'yours');
+		sections.splice(at < 0 ? sections.length : at, 0, { id: 'more', label: strings.moreApps, entries: more });
 	}
-	return filled;
+	return sections;
 }
 
 /** The rail's zones (PLAN §2.5): on top the app the person is in and what they pinned; under it, the rest. */
@@ -81,8 +97,11 @@ export interface RailZones {
 export function resolveRailZones(entries: ReadonlyArray<SwitcherEntry>, prefs?: PrefsLike): RailZones {
 	const { pinned, rest } = splitPinned(arrangeEntries(entries, prefs), prefs);
 	const current = rest.find((entry) => entry.isCurrent);
+	const others = rest.filter((entry) => entry !== current);
+	// Ever's main list, then its second list, then the person's own: the rail draws a divider where one ends.
+	const of = (list: ReturnType<typeof listOf>) => others.filter((entry) => listOf(entry) === list);
 	return {
 		top: current ? [current, ...pinned] : pinned,
-		rest: rest.filter((entry) => entry !== current)
+		rest: [...of('ever'), ...of('more'), ...of('yours')]
 	};
 }

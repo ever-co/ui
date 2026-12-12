@@ -16,12 +16,15 @@ import {
 import { createPortal } from 'react-dom';
 
 import type { MarkColorInput } from '../mark/index.js';
-import { EverMark } from '../mark/react.js';
+import { EverMark, EverTilePicture } from '../mark/react.js';
+import { DEFAULT_TILE } from '../tokens/palette.generated.js';
 import { type IntroHandle, startIntro } from './intro-dom.js';
 import { isGridKey, isTypeaheadKey, moveInSections, typeaheadIndex } from './keyboard.js';
 import {
+	type BrowseItem,
 	type LinkOverrides,
 	resolveAddItem,
+	resolveBrowseItem,
 	resolveEntries,
 	resolveYourApps,
 	type SwitcherApp,
@@ -59,6 +62,11 @@ export interface EverAppSwitcherProps {
 	settingsHref?: string | null;
 	/** Replaces where the add item leads. */
 	addHref?: string;
+	/**
+	 * On a site: where "Browse All Apps" leads. Default: `/apps` on Ever's website for the environment. A path on
+	 * this host (`/apps`) or an http(s) address replaces it; `false` leaves the link out.
+	 */
+	browseHref?: string | false | null;
 	/** In an app, an entry the deployment gives no link: listed as "Soon" (default) or left out. */
 	unlinked?: 'soon' | 'hide';
 	/** Ids this host never lists. */
@@ -91,9 +99,10 @@ export interface EverAppSwitcherProps {
 
 const CLOSE_ANIMATION_MS = 160;
 
-/** The figure in a row's tile, and the line weight that keeps its colour readable at that size. */
-const TILE_MARK_SIZE = 22;
+/** A row's tile, the line weight that keeps the figure on it readable at that size, and a person's own picture. */
+const TILE_SIZE = 32;
 const TILE_MARK_WEIGHT = 0.8;
+const TILE_PICTURE_SIZE = 22;
 
 // useLayoutEffect warns on the server in React 18; the popup only exists in a browser.
 const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -131,38 +140,38 @@ function GearIcon() {
 	);
 }
 
-/** What sits on a row's tile: an Ever product's figure; for a person's own app its picture, or its first letter. */
-function TilePicture({ entry }: { entry: SwitcherEntry }) {
-	if (entry.figure) {
+/**
+ * A row's tile. An Ever product: its near-black tile with the figure in white, the same in both themes. A
+ * person's own app: its picture on a white tile, or its first letter on the neutral one.
+ */
+function Tile({ entry }: { entry: SwitcherEntry }) {
+	if (entry.tile || entry.figure) {
 		return (
-			<EverMark
-				from={entry.figure.from}
-				to={entry.figure.to}
-				via={entry.figure.via}
-				onDark={entry.figure.onDark}
-				size={TILE_MARK_SIZE}
-				weight={TILE_MARK_WEIGHT}
-				spin={false}
-				theme="light"
-			/>
+			<span className="ever-sw-tile">
+				<EverTilePicture tile={entry.tile ?? DEFAULT_TILE} size={TILE_SIZE} weight={TILE_MARK_WEIGHT} />
+			</span>
 		);
 	}
 	if (entry.icon) {
 		return (
-			<img
-				className="ever-sw-picture"
-				src={entry.icon}
-				alt=""
-				width={TILE_MARK_SIZE}
-				height={TILE_MARK_SIZE}
-				loading="lazy"
-				decoding="async"
-			/>
+			<span className="ever-sw-tile" data-tile="picture">
+				<img
+					className="ever-sw-picture"
+					src={entry.icon}
+					alt=""
+					width={TILE_PICTURE_SIZE}
+					height={TILE_PICTURE_SIZE}
+					loading="lazy"
+					decoding="async"
+				/>
+			</span>
 		);
 	}
 	return (
-		<span className="ever-sw-letter" aria-hidden="true">
-			{Array.from(entry.shortName.trim())[0]?.toLocaleUpperCase() ?? ''}
+		<span className="ever-sw-tile" data-tile="letter">
+			<span className="ever-sw-letter" aria-hidden="true">
+				{Array.from(entry.shortName.trim())[0]?.toLocaleUpperCase() ?? ''}
+			</span>
 		</span>
 	);
 }
@@ -181,11 +190,13 @@ function Cell({ entry, index, isActive, onPick, onFocusCell }: CellProps) {
 	// in that text; a grid draws none of them.
 	const content = (
 		<>
-			<span className="ever-sw-tile">
-				<TilePicture entry={entry} />
-			</span>
+			<Tile entry={entry} />
 			<span className="ever-sw-text">
-				<span className="ever-sw-name">{entry.shortName}</span> <span className="ever-sw-line">{entry.line}</span>{' '}
+				<span className="ever-sw-name">{entry.shortName}</span>{' '}
+				{/* One line, whatever its length: every row is the same height. The whole line is in the title. */}
+				<span className="ever-sw-line" title={entry.line || undefined}>
+					{entry.line}
+				</span>{' '}
 				{entry.chipLabel ? <span className="ever-sw-chip">{entry.chipLabel}</span> : null}
 			</span>
 			{entry.isCurrent ? <CheckIcon /> : null}
@@ -227,6 +238,7 @@ interface PanelProps {
 	strings: SwitcherStrings;
 	context: SwitcherContext;
 	add: { label: string; ariaLabel: string; href: string };
+	browse: BrowseItem | null;
 	settingsHref: string | null | undefined;
 	theme: 'light' | 'dark' | undefined;
 	className: string | undefined;
@@ -245,6 +257,7 @@ function Panel({
 	strings,
 	context,
 	add,
+	browse,
 	settingsHref,
 	theme,
 	className,
@@ -433,7 +446,7 @@ function Panel({
 										{section.title}
 									</div>
 								) : null}
-								<ul className="ever-sw-grid" aria-labelledby={headingId}>
+								<ul className="ever-sw-grid" aria-labelledby={headingId} aria-label={headingId ? undefined : section.label}>
 									{section.entries.map((entry, offset) => (
 										<li key={entry.id} className="ever-sw-item">
 											<Cell
@@ -467,6 +480,14 @@ function Panel({
 					<PlusIcon />
 					<span>{add.label}</span>
 				</a>
+				{browse ? (
+					<a className="ever-sw-browse" href={browse.href} onClick={() => onClose(false)}>
+						<span>{browse.label}</span>
+						<svg className="ever-sw-icon" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+							<path d="m4.5 2.5 3.5 3.5-3.5 3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+						</svg>
+					</a>
+				) : null}
 				{context === 'app' && settingsHref ? (
 					<a
 						className="ever-sw-gear"
@@ -507,6 +528,7 @@ export function EverAppSwitcher({
 	organizationHandle,
 	settingsHref,
 	addHref,
+	browseHref,
 	unlinked,
 	exclude,
 	yourApps,
@@ -547,6 +569,10 @@ export function EverAppSwitcher({
 		const item = resolveAddItem({ apps, context, environment, platformUrl, organizationHandle, settingsHref, strings });
 		return addHref ? { ...item, href: addHref } : item;
 	}, [apps, context, environment, platformUrl, organizationHandle, settingsHref, strings, addHref]);
+	const browse = useMemo(
+		() => resolveBrowseItem({ apps, context, environment, browseHref, strings }),
+		[apps, context, environment, browseHref, strings]
+	);
 
 	useEffect(() => () => controller.dispose(), [controller]);
 
@@ -708,6 +734,7 @@ export function EverAppSwitcher({
 							strings={strings}
 							context={context}
 							add={add}
+							browse={browse}
 							settingsHref={settingsHref}
 							theme={theme}
 							className={panelClassName}

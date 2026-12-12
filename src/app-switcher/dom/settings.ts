@@ -26,11 +26,11 @@ import {
 } from '../settings.js';
 import { fillString, SETTINGS_STRINGS_EN, type SettingsStrings } from '../settings-strings.js';
 import { SWITCHER_STRINGS_EN, type SwitcherStrings } from '../strings.js';
-import { attrs, esc, ICON, nextBlockId, tilePicture } from './html.js';
+import { attrs, esc, SETTINGS_ICON as ICON, ICON as LIST_ICON, nextBlockId, tileHtml } from './html.js';
 import type { NavigateDetail } from './rail.js';
 
-const ROW_MARK_SIZE = 22;
-const DRAWER_MARK_SIZE = 28;
+const ROW_TILE_SIZE = 32;
+const DRAWER_TILE_SIZE = 40;
 const MARK_WEIGHT = 0.8;
 const EDGE_SCROLL_ZONE = 48;
 const EDGE_SCROLL_STEP = 12;
@@ -213,7 +213,7 @@ function rowHtml(row: SettingsRow, model: Model, prefix: string): string {
 	return (
 		`<li${attrs({ class: 'ever-set-row', 'data-id': entry.id, 'data-hidden': row.isHidden })}>` +
 		`<button${grip}>${ICON.grip}</button>` +
-		`<span class="ever-set-tile">${tilePicture(entry, ROW_MARK_SIZE, MARK_WEIGHT, `${prefix}-m-${entry.id}`)}</span>` +
+		tileHtml('ever-set-tile', entry, ROW_TILE_SIZE, MARK_WEIGHT, ROW_TILE_SIZE, `${prefix}-m-${entry.id}`) +
 		`<span class="ever-set-text"><span class="ever-set-name">${esc(entry.name)}</span> ${note} <span class="ever-set-line">${esc(entry.line)}</span></span>` +
 		'<span class="ever-set-controls">' +
 		`<button${pin}>${ICON.pin}<span>${esc(text.pin)}</span></button>` +
@@ -226,16 +226,21 @@ function rowHtml(row: SettingsRow, model: Model, prefix: string): string {
 
 function listHtml(model: Model, options: SettingsOptions, prefix: string): string {
 	const { text, strings, level } = model;
-	const groups = (['ever', 'yours'] as const)
-		.map((group) => ({ group, rows: model.rows.filter((row) => row.entry.group === group) }))
+	const groups = (['ever', 'more', 'yours'] as const)
+		.map((group) => ({ group, rows: model.rows.filter((row) => row.list === group) }))
 		.filter(({ rows }) => rows.length > 0);
+	// Ever's second list sits under the first one, behind a divider: it has no heading of its own.
+	const titled = groups.filter(({ group }) => group !== 'more');
 	const lists = groups
 		.map(({ group, rows }) => {
 			const titleId = `${prefix}-g-${group}`;
 			// One group needs no heading of its own: the block's title names the list.
+			if (group === 'more') {
+				return `<ul${attrs({ class: 'ever-set-list', 'data-group': group, 'aria-label': strings.moreApps })}>${rows.map((row) => rowHtml(row, model, prefix)).join('')}</ul>`;
+			}
 			const title =
-				groups.length > 1 ? heading(level + 1, titleId, 'ever-set-group', group === 'ever' ? strings.everApps : strings.yourApps) : '';
-			const label = groups.length > 1 ? titleId : `${prefix}-list-title`;
+				titled.length > 1 ? heading(level + 1, titleId, 'ever-set-group', group === 'ever' ? strings.everApps : strings.yourApps) : '';
+			const label = titled.length > 1 ? titleId : `${prefix}-list-title`;
 			return `${title}<ul${attrs({ class: 'ever-set-list', 'data-group': group, 'aria-labelledby': label })}>${rows.map((row) => rowHtml(row, model, prefix)).join('')}</ul>`;
 		})
 		.join('');
@@ -285,7 +290,7 @@ function placementHtml(model: Model, prefix: string): string {
 
 function addHtml(model: Model, options: SettingsOptions, prefix: string): string {
 	const { text, level } = model;
-	const label = `${ICON.plus}<span>${esc(text.addButton)}</span>`;
+	const label = `${LIST_ICON.plus}<span>${esc(text.addButton)}</span>`;
 	// With an address it is a link; on its own, without one, the host opens its own form when told of the press.
 	const add = model.add.href
 		? `<a${attrs({ class: 'ever-set-button', href: model.add.href, 'data-act': 'add', 'data-key': 'add' })}>${label}</a>`
@@ -344,7 +349,7 @@ function drawerHtml(entry: SwitcherEntry, model: Model, options: SettingsOptions
 	const website = site && site !== entry.href ? `<a${attrs({ class: 'ever-set-link', href: site })}>${esc(text.website)}</a>` : '';
 	return (
 		'<div class="ever-set-drawer-head">' +
-		`<span class="ever-set-tile">${tilePicture(entry, DRAWER_MARK_SIZE, MARK_WEIGHT, `${prefix}-d-${entry.id}`)}</span>` +
+		tileHtml('ever-set-tile', entry, DRAWER_TILE_SIZE, 0.5, DRAWER_TILE_SIZE, `${prefix}-d-${entry.id}`) +
 		`<div class="ever-set-drawer-names"><h2 class="ever-set-drawer-title" id="${prefix}-drawer-title">${esc(entry.name)}</h2><p class="ever-set-line">${esc(entry.line)}</p></div>` +
 		`<button${attrs({ type: 'button', class: 'ever-set-close', 'data-act': 'close', 'aria-label': text.close })}>${ICON.close}</button></div>` +
 		`${about ? `<p class="ever-set-about">${esc(about)}</p>` : ''}` +

@@ -2,8 +2,10 @@ import { type MarkColorInput, markHtml } from '../../mark/index.js';
 import { type IntroHandle, startIntro } from '../intro-dom.js';
 import { isGridKey, isTypeaheadKey, moveInSections, typeaheadIndex } from '../keyboard.js';
 import {
+	type BrowseItem,
 	type LinkOverrides,
 	resolveAddItem,
+	resolveBrowseItem,
 	resolveEntries,
 	resolveYourApps,
 	type SwitcherApp,
@@ -17,12 +19,13 @@ import { placePanel } from '../position.js';
 import type { LauncherPrefs } from '../prefs.js';
 import { resolveSections, type SwitcherSection } from '../sections.js';
 import { SWITCHER_STRINGS_EN, type SwitcherStrings } from '../strings.js';
-import { attrs, esc, ICON, nextBlockId, tilePicture } from './html.js';
+import { attrs, esc, ICON, nextBlockId, tileHtml } from './html.js';
 import type { NavigateDetail } from './rail.js';
 
 const CLOSE_ANIMATION_MS = 160;
-const TILE_MARK_SIZE = 22;
+const TILE_SIZE = 32;
 const TILE_MARK_WEIGHT = 0.8;
+const TILE_PICTURE_SIZE = 22;
 
 export interface SwitcherOptions {
 	/** The apps to list, in order: `EVER_APPS` on Ever's sites and apps, a deployment's own list elsewhere. */
@@ -39,6 +42,8 @@ export interface SwitcherOptions {
 	organizationHandle?: string | null | undefined;
 	settingsHref?: string | null | undefined;
 	addHref?: string | undefined;
+	/** On a site: where "Browse All Apps" leads (default: `/apps` on Ever's website). `false` leaves it out. */
+	browseHref?: string | false | null | undefined;
 	unlinked?: 'soon' | 'hide' | undefined;
 	exclude?: ReadonlyArray<string> | undefined;
 	/** In an app: the person's own apps, and what they hid, pinned and moved. */
@@ -70,6 +75,7 @@ interface Model {
 	sections: SwitcherSection[];
 	entries: SwitcherEntry[];
 	add: { label: string; ariaLabel: string; href: string };
+	browse: BrowseItem | null;
 }
 
 function resolve(options: SwitcherOptions): Model {
@@ -102,7 +108,8 @@ function resolve(options: SwitcherOptions): Model {
 		context,
 		sections,
 		entries: sections.flatMap((section) => section.entries),
-		add: { label: add.label, ariaLabel: add.ariaLabel, href: options.addHref || add.href }
+		add: { label: add.label, ariaLabel: add.ariaLabel, href: options.addHref || add.href },
+		browse: resolveBrowseItem({ apps: options.apps, context, environment: options.environment, browseHref: options.browseHref, strings })
 	};
 }
 
@@ -145,8 +152,9 @@ function cellHtml(entry: SwitcherEntry, index: number, isActive: boolean, prefix
 	// found in it by a voice command. The spaces keep the words apart in that text.
 	return (
 		`<li class="ever-sw-item"><a${link}>` +
-		`<span class="ever-sw-tile">${tilePicture(entry, TILE_MARK_SIZE, TILE_MARK_WEIGHT, `${prefix}-m-${entry.id}`)}</span>` +
-		`<span class="ever-sw-text"><span class="ever-sw-name">${esc(entry.shortName)}</span> <span class="ever-sw-line">${esc(entry.line)}</span> ` +
+		tileHtml('ever-sw-tile', entry, TILE_SIZE, TILE_MARK_WEIGHT, TILE_PICTURE_SIZE, `${prefix}-m-${entry.id}`) +
+		// One line, whatever its length: every row is the same height. The whole line is in the title.
+		`<span class="ever-sw-text"><span class="ever-sw-name">${esc(entry.shortName)}</span> <span${attrs({ class: 'ever-sw-line', title: entry.line || null })}>${esc(entry.line)}</span> ` +
 		`${entry.chipLabel ? `<span class="ever-sw-chip">${esc(entry.chipLabel)}</span>` : ''}</span>` +
 		`${entry.isCurrent ? ICON.check : ''}</a></li>`
 	);
@@ -166,9 +174,12 @@ function panelHtml(model: Model, options: SwitcherOptions, prefix: string, activ
 					return html;
 				})
 				.join('');
-			return `<div class="ever-sw-section" data-section="${section.id}">${heading}<ul${attrs({ class: 'ever-sw-grid', 'aria-labelledby': headingId })}>${cells}</ul></div>`;
+			return `<div class="ever-sw-section" data-section="${section.id}">${heading}<ul${attrs({ class: 'ever-sw-grid', 'aria-labelledby': headingId, 'aria-label': headingId ? null : section.label })}>${cells}</ul></div>`;
 		})
 		.join('');
+	const browse = model.browse
+		? `<a class="ever-sw-browse" href="${esc(model.browse.href)}"><span>${esc(model.browse.label)}</span>${ICON.next}</a>`
+		: '';
 	const gear =
 		model.context === 'app' && options.settingsHref
 			? `<a${attrs({ class: 'ever-sw-gear', href: options.settingsHref, 'aria-label': strings.settings, title: strings.settings })}>${ICON.gear}</a>`
@@ -178,7 +189,7 @@ function panelHtml(model: Model, options: SwitcherOptions, prefix: string, activ
 		`<div class="ever-sw-scroll"><nav class="ever-sw-body" aria-label="${esc(strings.listLabel)}">${grids}</nav>` +
 		'<span class="ever-sw-cue ever-sw-cue-top" aria-hidden="true"></span>' +
 		`<span class="ever-sw-cue ever-sw-cue-bottom" aria-hidden="true">${ICON.more}</span></div>` +
-		`<div class="ever-sw-footer"><a${attrs({ class: 'ever-sw-add', href: model.add.href, 'aria-label': model.add.ariaLabel === model.add.label ? null : model.add.ariaLabel })}>${ICON.plus}<span>${esc(model.add.label)}</span></a>${gear}</div>`
+		`<div class="ever-sw-footer"><a${attrs({ class: 'ever-sw-add', href: model.add.href, 'aria-label': model.add.ariaLabel === model.add.label ? null : model.add.ariaLabel })}>${ICON.plus}<span>${esc(model.add.label)}</span></a>${browse}${gear}</div>`
 	);
 }
 
@@ -399,7 +410,8 @@ export function mountSwitcher(host: HTMLElement, initial: SwitcherOptions): Swit
 			const entry = model.entries.find((candidate) => candidate.id === id);
 			options.onNavigate?.({ kind: 'app', href, id, ...(entry ? { entry } : {}) }, event);
 		} else {
-			options.onNavigate?.({ kind: link.classList.contains('ever-sw-gear') ? 'settings' : 'add', href }, event);
+			const kind = link.classList.contains('ever-sw-gear') ? 'settings' : link.classList.contains('ever-sw-browse') ? 'browse' : 'add';
+			options.onNavigate?.({ kind, href }, event);
 		}
 		controller.dismiss();
 	};

@@ -184,8 +184,7 @@
 	padding: 0;
 	border: 0;
 	border-radius: 10px;
-	background: var(--ever-sw-tile-bg, var(--_tile));
-	box-shadow: 0 0 0 var(--_hairline) var(--_tile-ring);
+	background: none;
 	color: var(--ever-sw-muted, var(--_muted));
 	line-height: 0;
 	text-decoration: none;
@@ -200,6 +199,18 @@
 
 .ever-rail .ever-rail-tile[aria-disabled='true'] {
 	cursor: default;
+}
+
+/* A person's own app without a picture: its first letter in white on the neutral near-black tile. */
+.ever-rail .ever-rail-tile[data-tile='letter'] {
+	border: 1px solid var(--ever-sw-tile-border, rgb(255 255 255 / 18%));
+	background: var(--ever-sw-tile-bg, #1f1f21);
+}
+
+/* A person's own picture: on white in both themes, so any picture reads on it. */
+.ever-rail .ever-rail-tile[data-tile='picture'] {
+	background: #fff;
+	box-shadow: 0 0 0 var(--_hairline) var(--_tile-ring);
 }
 
 .ever-rail a.ever-rail-tile[data-ever-rail-item][href]:hover {
@@ -224,7 +235,7 @@
 		0 0 0 4px var(--ever-sw-ring, var(--_ring));
 }
 
-/* The add tile and the gear carry a sign, not a figure: no white tile, the surface shows through. */
+/* The add tile and the gear carry a sign, not a figure: no tile, the surface shows through. */
 .ever-rail .ever-rail-add,
 .ever-rail .ever-rail-gear {
 	background: none;

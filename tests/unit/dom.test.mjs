@@ -65,6 +65,9 @@ test('the rail has three zones: the current app on top, the rest in the scrollin
 		['add', 'settings']
 	);
 	assert.match(html, /<li class="ever-rail-item" data-group-start><a [^>]*data-id="shop"/, 'the first own app starts a new group');
+	assert.match(html, /<li class="ever-rail-item" data-group-start><a [^>]*data-id="now"/, "and so does Ever's second list");
+	assert.equal(html.match(/data-group-start/g).length, 2);
+	assert.deepEqual(rest.slice(-7, -3), ['now', 'tech', 'labs', 'open']);
 });
 
 test('the rail: pinned apps sit on top after the current one, hidden ones are left out, and the order is the person’s', () => {
@@ -79,7 +82,7 @@ test('the rail: pinned apps sit on top after the current one, hidden ones are le
 	assert.equal(rest.includes('works'), false, 'a pinned app is drawn once');
 });
 
-test('the rail: the current app and a "Soon" one are not links; each zone has one tab stop; the line is the description', () => {
+test('the rail: the current app and one without an address are not links; "Soon" is; each zone has one tab stop; the line is the description', () => {
 	const html = rail();
 	const current = tiles(html, 'ever-rail-top')[0].attributes;
 	assert.match(current, /aria-current="page"/);
@@ -90,12 +93,31 @@ test('the rail: the current app and a "Soon" one are not links; each zone has on
 	const all = [...tiles(html, 'ever-rail-top'), ...tiles(html, 'ever-rail-list')];
 	assert.deepEqual(
 		all.filter((tile) => /tabindex="0"/.test(tile.attributes)).map((tile) => tile.id),
-		['gauzy', 'platform'],
+		['gauzy', 'si'],
 		'the first tile of the top zone and the first of the list'
 	);
-	const jobs = all.find((tile) => tile.id === 'jobs').attributes;
-	assert.doesNotMatch(jobs, / href=/);
-	assert.match(jobs, /data-tip-chip="Soon"/);
+	const pay = all.find((tile) => tile.id === 'pay').attributes;
+	assert.match(pay, /href="https:\/\/pay-app\.ever\.co"/, '"Soon" with an address is a link');
+	assert.match(pay, /data-tip-chip="Soon"/);
+	assert.match(pay, /aria-label="Ever Pay, Soon"/);
+	assert.doesNotMatch(pay, /aria-disabled/);
+	// A deployment that gives a product no address: listed, and not a link.
+	const own = EVER_APPS.map(({ site: _site, siteEnv: _siteEnv, app: _app, ...entry }) => entry);
+	const unlinked = tiles(rail({ apps: own, links: 'teams=https://teams.example.org' }), 'ever-rail-list').find(
+		(tile) => tile.id === 'works'
+	).attributes;
+	assert.doesNotMatch(unlinked, / href=/);
+	assert.match(unlinked, /aria-disabled="true"/);
+	assert.match(unlinked, /data-tip-chip="Soon"/);
+	// Every product's tile: its own near-black square with a hairline and a white figure, the same in both themes.
+	const gauzyTile = /data-id="gauzy"[^>]*>(<svg.*?<\/svg><\/svg>)/.exec(html)?.[1] ?? '';
+	assert.match(gauzyTile, /class="ever-tile"/);
+	assert.match(gauzyTile, /<rect[^>]*fill="#001F41"[^>]*stroke="rgba\(255,255,255,0.18\)"/);
+	assert.match(gauzyTile, /<path[^>]*fill="#fff"/);
+	const platformTile = /data-id="platform"[^>]*>(<svg.*?<\/svg><\/svg>)/.exec(html)?.[1] ?? '';
+	assert.match(platformTile, /<rect[^>]*fill="#000000"/);
+	assert.match(platformTile, /stop-color="#FF1CF7".*stop-color="#00F0FF"/);
+	assert.match(platformTile, /<path[^>]*fill="url\(#/);
 	const teams = all.find((tile) => tile.id === 'teams').attributes;
 	assert.match(teams, /href="https:\/\/app\.ever\.team"/);
 	assert.match(teams, /data-tip-title="Ever Teams"/);

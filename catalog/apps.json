@@ -1,7 +1,20 @@
 {
-  "$comment": "The Ever app catalog. Order = display order. 'slot' names a figure in tokens/palette.json. 'draft' lists the fields that still wait for the owner's yes. Ever Zero is never listed. Run `pnpm gen` after an edit. Hosts: docs/handoffs/switcher-v2/STATUS-P0.md in ever-co/homelab, probed 2026-12-12.",
+  "$comment": "The Ever app catalog. Order = display order: the 'main' group, then the 'more' group, which the switcher draws under a divider. 'slot' names a figure and 'tile' a tile background in tokens/palette.json. 'draft' lists the fields that still wait for the owner's yes. A 'soon' entry is listed with a chip and is a link where it has a host. Ever Zero is never listed. Run `pnpm gen` after an edit.",
   "$notice": "Ever brand assets — not licensed under Apache-2.0, see TRADEMARKS.md",
   "apps": [
+    {
+      "id": "si",
+      "shortName": "SI",
+      "name": "Ever SI",
+      "line": "Shared intelligence for every company",
+      "about": "Ever SI gives a company its own shared intelligence.",
+      "site": "https://ever.si",
+      "status": "soon",
+      "slot": "magenta-4",
+      "tile": "cobalt",
+      "group": "main",
+      "draft": ["line", "about"]
+    },
     {
       "id": "platform",
       "shortName": "Platform",
@@ -13,7 +26,8 @@
       "app": { "prod": "https://app.ever.co", "stage": "https://app-stage.ever.co", "dev": "https://app-dev.ever.co" },
       "status": "live",
       "slot": "platform",
-      "group": "ever",
+      "tile": "platform",
+      "group": "main",
       "draft": ["about"]
     },
     {
@@ -27,7 +41,8 @@
       "app": { "prod": "https://app.ever.works", "stage": "https://app-stage.ever.works", "dev": "https://app-dev.ever.works" },
       "status": "live",
       "slot": "pink-1",
-      "group": "ever",
+      "tile": "plum",
+      "group": "main",
       "draft": ["about"]
     },
     {
@@ -41,7 +56,8 @@
       "app": { "prod": "https://app.ever.team", "stage": "https://stage.ever.team", "dev": "https://demo.ever.team" },
       "status": "live",
       "slot": "violet-1",
-      "group": "ever",
+      "tile": "teal",
+      "group": "main",
       "draft": ["about"]
     },
     {
@@ -55,20 +71,22 @@
       "app": { "prod": "https://app.gauzy.co", "stage": "https://stage.gauzy.co", "dev": "https://demo.gauzy.co" },
       "status": "live",
       "slot": "rose-1",
-      "group": "ever",
+      "tile": "navy",
+      "group": "main",
       "draft": ["about"]
     },
     {
       "id": "demand",
       "shortName": "Demand",
       "name": "Ever Demand",
-      "line": "Commerce and on-demand marketplaces",
+      "line": "Commerce and marketplaces",
       "about": "Ever Demand is for shops and marketplaces that sell and deliver on demand: storefronts, orders, couriers and merchants.",
       "site": "https://everdemand.co",
       "siteEnv": { "stage": "https://website-stage.everdemand.co", "dev": "https://website-dev.everdemand.co" },
       "status": "live",
       "slot": "magenta-1",
-      "group": "ever",
+      "tile": "graphite",
+      "group": "main",
       "draft": ["about"]
     },
     {
@@ -82,7 +100,8 @@
       "app": { "prod": "https://app.rec.so" },
       "status": "live",
       "slot": "rose-2",
-      "group": "ever",
+      "tile": "petrol",
+      "group": "main",
       "draft": ["about"]
     },
     {
@@ -96,21 +115,8 @@
       "app": { "stage": "https://app-stage.traduora.co", "dev": "https://app-dev.traduora.co" },
       "status": "live",
       "slot": "violet-2",
-      "group": "ever",
-      "draft": ["about"]
-    },
-    {
-      "id": "tech",
-      "shortName": "Tech",
-      "name": "Ever Tech",
-      "line": "Engineers and operated agents for hire",
-      "about": "Ever Tech is the services side of Ever: engineers and operated AI agents that build and run software for your company.",
-      "site": "https://ever.tech",
-      "siteEnv": { "stage": "https://website-stage.ever.tech", "dev": "https://website-dev.ever.tech" },
-      "app": { "prod": "https://app.ever.tech", "stage": "https://app-stage.ever.tech", "dev": "https://app-dev.ever.tech" },
-      "status": "live",
-      "slot": "pink-2",
-      "group": "ever",
+      "tile": "forest",
+      "group": "main",
       "draft": ["about"]
     },
     {
@@ -122,37 +128,25 @@
       "site": "https://one.ever.co",
       "siteEnv": { "stage": "https://one-stage.ever.co", "dev": "https://one-dev.ever.co" },
       "app": { "prod": "https://one-app.ever.co", "stage": "https://one-app-stage.ever.co", "dev": "https://one-app-dev.ever.co" },
-      "status": "beta",
+      "status": "soon",
       "slot": "rose-3",
-      "group": "ever",
-      "draft": ["status", "about"]
-    },
-    {
-      "id": "now",
-      "shortName": "Now",
-      "name": "Ever Now",
-      "line": "The open market for time",
-      "about": "Ever Now is an open market for time: people and companies offer hours and book them.",
-      "site": "https://now.ever.co",
-      "siteEnv": { "stage": "https://now-stage.ever.co", "dev": "https://now-dev.ever.co" },
-      "app": { "prod": "https://now.ever.co", "stage": "https://now-stage.ever.co", "dev": "https://now-dev.ever.co" },
-      "status": "beta",
-      "slot": "pink-4",
-      "group": "ever",
+      "tile": "ink",
+      "group": "main",
       "draft": ["status", "about"]
     },
     {
       "id": "ops",
       "shortName": "Ops",
       "name": "Ever Ops",
-      "line": "Mission control for AI agents and teams",
+      "line": "Run AI agents and teams",
       "about": "Ever Ops shows what your AI agents and your teams are doing right now, and lets you steer them from one screen.",
       "site": "https://ops.ever.co",
       "siteEnv": { "stage": "https://ops-stage.ever.co", "dev": "https://ops-dev.ever.co" },
       "app": { "prod": "https://ops-app.ever.co", "stage": "https://ops-app-stage.ever.co", "dev": "https://ops-app-dev.ever.co" },
-      "status": "beta",
+      "status": "soon",
       "slot": "violet-4",
-      "group": "ever",
+      "tile": "twilight",
+      "group": "main",
       "draft": ["status", "about"]
     },
     {
@@ -164,9 +158,10 @@
       "site": "https://pay.ever.co",
       "siteEnv": { "stage": "https://pay-stage.ever.co", "dev": "https://pay-dev.ever.co" },
       "app": { "prod": "https://pay-app.ever.co", "stage": "https://pay-app-stage.ever.co", "dev": "https://pay-app-dev.ever.co" },
-      "status": "beta",
+      "status": "soon",
       "slot": "magenta-3",
-      "group": "ever",
+      "tile": "jade",
+      "group": "main",
       "draft": ["status", "about"]
     },
     {
@@ -177,9 +172,10 @@
       "about": "Ever Fire runs AI models on your own computer and tunes them to the hardware you have.",
       "site": "https://fire.ever.co",
       "siteEnv": { "stage": "https://fire-stage.ever.co", "dev": "https://fire-dev.ever.co" },
-      "status": "beta",
+      "status": "soon",
       "slot": "rose-4",
-      "group": "ever",
+      "tile": "ocean",
+      "group": "main",
       "draft": ["status", "about"]
     },
     {
@@ -192,7 +188,8 @@
       "app": { "prod": "https://app.pinler.com", "stage": "https://app-stage.pinler.com", "dev": "https://app-dev.pinler.com" },
       "status": "live",
       "slot": "magenta-2",
-      "group": "ever",
+      "tile": "lagoon",
+      "group": "main",
       "draft": ["about"]
     },
     {
@@ -203,10 +200,15 @@
       "about": "Ever Async keeps the context of a team's work in one place, so people who were not there can catch up without a meeting.",
       "site": "https://async.ever.co",
       "siteEnv": { "stage": "https://async-stage.ever.co", "dev": "https://async-dev.ever.co" },
-      "app": { "prod": "https://app-async.ever.co", "stage": "https://app-async-stage.ever.co", "dev": "https://app-async-dev.ever.co" },
+      "app": {
+        "prod": "https://app-async.ever.co",
+        "stage": "https://app-async-stage.ever.co",
+        "dev": "https://app-async-dev.ever.co"
+      },
       "status": "live",
       "slot": "pink-3",
-      "group": "ever",
+      "tile": "indigo",
+      "group": "main",
       "draft": ["line", "about"]
     },
     {
@@ -220,7 +222,52 @@
       "app": { "prod": "https://app.hust.so", "stage": "https://appstage.hust.so", "dev": "https://appdev.hust.so" },
       "status": "live",
       "slot": "violet-6",
-      "group": "ever",
+      "tile": "aubergine",
+      "group": "main",
+      "draft": ["line", "about"]
+    },
+    {
+      "id": "now",
+      "shortName": "Now",
+      "name": "Ever Now",
+      "line": "The open market for time",
+      "about": "Ever Now is an open market for time: people and companies offer hours and book them.",
+      "site": "https://now.ever.co",
+      "siteEnv": { "stage": "https://now-stage.ever.co", "dev": "https://now-dev.ever.co" },
+      "app": { "prod": "https://now.ever.co", "stage": "https://now-stage.ever.co", "dev": "https://now-dev.ever.co" },
+      "status": "soon",
+      "slot": "pink-4",
+      "tile": "slate",
+      "group": "more",
+      "draft": ["status", "about"]
+    },
+    {
+      "id": "tech",
+      "shortName": "Tech",
+      "name": "Ever Tech",
+      "line": "Engineers and agents for hire",
+      "about": "Ever Tech is the services side of Ever: engineers and operated AI agents that build and run software for your company.",
+      "site": "https://ever.tech",
+      "siteEnv": { "stage": "https://website-stage.ever.tech", "dev": "https://website-dev.ever.tech" },
+      "app": { "prod": "https://app.ever.tech", "stage": "https://app-stage.ever.tech", "dev": "https://app-dev.ever.tech" },
+      "status": "live",
+      "slot": "pink-2",
+      "tile": "pine",
+      "group": "more",
+      "draft": ["about"]
+    },
+    {
+      "id": "labs",
+      "shortName": "Labs",
+      "name": "Ever Labs",
+      "line": "Where new Ever products are built",
+      "about": "Ever Labs is where new Ever products are tried out and built before they stand on their own.",
+      "site": "https://labs.ever.co",
+      "siteEnv": { "stage": "https://labs-stage.ever.co", "dev": "https://labs-dev.ever.co" },
+      "status": "live",
+      "slot": "rose-5",
+      "tile": "violet",
+      "group": "more",
       "draft": ["line", "about"]
     },
     {
@@ -233,31 +280,8 @@
       "siteEnv": { "stage": "https://open-stage.ever.co", "dev": "https://open-dev.ever.co" },
       "status": "live",
       "slot": "violet-5",
-      "group": "ever",
-      "draft": ["line", "about"]
-    },
-    {
-      "id": "labs",
-      "shortName": "Labs",
-      "name": "Ever Labs",
-      "line": "Where new Ever products are built",
-      "about": "Ever Labs is where new Ever products are tried out and built before they stand on their own.",
-      "site": "https://labs.ever.co",
-      "siteEnv": { "stage": "https://labs-stage.ever.co", "dev": "https://labs-dev.ever.co" },
-      "status": "live",
-      "slot": "rose-5",
-      "group": "ever",
-      "draft": ["line", "about"]
-    },
-    {
-      "id": "jobs",
-      "shortName": "Jobs",
-      "name": "Ever Jobs",
-      "line": "Job and gig posts from many sources",
-      "about": "Ever Jobs collects job and gig posts from many sources into one feed.",
-      "status": "soon",
-      "slot": "pink-5",
-      "group": "ever",
+      "tile": "midnight",
+      "group": "more",
       "draft": ["line", "about"]
     }
   ]
