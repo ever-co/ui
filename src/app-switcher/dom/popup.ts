@@ -46,6 +46,8 @@ export interface SwitcherOptions {
 	prefs?: Pick<LauncherPrefs, 'hidden' | 'pinned' | 'order'> | null | undefined;
 	/** The first-visit sequence. Default: on for `site`, and always off for `app`. */
 	intro?: boolean | undefined;
+	/** The area whose mouse movement ends it: an element or a selector. Default: the header the figure is in. */
+	cancelZone?: Element | string | null | undefined;
 	theme?: 'light' | 'dark' | undefined;
 	/** The header figure's size in pixels. Default 32. */
 	markSize?: number | undefined;
@@ -454,6 +456,11 @@ export function mountSwitcher(host: HTMLElement, initial: SwitcherOptions): Swit
 		element.addEventListener('focusin', onPanelFocusIn);
 		element.addEventListener('click', onPanelClick);
 		panel = element;
+		// Each time the list opens, the app the person is in is where the keyboard starts.
+		activeIndex = Math.max(
+			model.entries.findIndex((entry) => entry.isCurrent),
+			0
+		);
 		drawPanel();
 		document.body.append(element);
 		window.addEventListener('resize', schedulePlace);
@@ -536,7 +543,10 @@ export function mountSwitcher(host: HTMLElement, initial: SwitcherOptions): Swit
 				panel: () => panel,
 				open: () => controller.showIntro(),
 				close: () => controller.endIntro(),
-				hasShown: () => controller.hasShown()
+				hasShown: () => controller.hasShown(),
+				get cancelZone() {
+					return options.cancelZone;
+				}
 			});
 		} else if (!isOn && intro) {
 			intro.dispose();

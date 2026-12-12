@@ -266,10 +266,10 @@ test.describe('reorder', () => {
 		}
 		await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
 		await page.mouse.down();
-		await page.mouse.move(grip.x + grip.width / 2, 70, { steps: 10 });
-		// Held near the top edge, the page scrolls until the list's first row is reached.
+		await page.mouse.move(grip.x + grip.width / 2, 24, { steps: 10 });
+		// Held within 48 px of the top edge of what scrolls, the page scrolls on until the list's first row is reached.
 		await expect.poll(() => page.locator('.pg-shell-page').evaluate((element) => element.scrollTop), { timeout: 15_000 }).toBeLessThan(260);
-		await page.mouse.move(grip.x + grip.width / 2, 72, { steps: 2 });
+		await page.mouse.move(grip.x + grip.width / 2, 26, { steps: 2 });
 		await expect.poll(() => row(page, 'platform').evaluate((element) => element.style.transform)).toMatch(/translateY\(\d/);
 		await page.mouse.up();
 		expect((await ids(rows(page, 'ever'))).slice(0, 2)).toEqual(['jobs', 'platform']);

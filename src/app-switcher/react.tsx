@@ -69,6 +69,11 @@ export interface EverAppSwitcherProps {
 	prefs?: Pick<LauncherPrefs, 'hidden' | 'pinned' | 'order'> | null;
 	/** The first-visit sequence. Default: on for `site`, and always off for `app`. */
 	intro?: boolean;
+	/**
+	 * The area whose mouse movement ends the first-visit sequence: an element or a selector. Default: the header
+	 * the figure is in (`<header>` or `role="banner"`, else the closest `<nav>`).
+	 */
+	cancelZone?: Element | string | null;
 	/** Pins the light or dark look instead of following a `.dark` / `[data-theme="dark"]` ancestor. */
 	theme?: 'light' | 'dark';
 	/** The header figure's size in pixels. Default 32. */
@@ -507,6 +512,7 @@ export function EverAppSwitcher({
 	yourApps,
 	prefs,
 	intro,
+	cancelZone,
 	theme,
 	markSize = 32,
 	mark,
@@ -522,6 +528,8 @@ export function EverAppSwitcher({
 	const panelRef = useRef<HTMLDivElement | null>(null);
 	const controllerRef = useRef<OpenController | null>(null);
 	const introRef = useRef<IntroHandle | null>(null);
+	const cancelZoneRef = useRef(cancelZone);
+	cancelZoneRef.current = cancelZone;
 	const panelId = `ever-sw-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
 	if (controllerRef.current === null) {
@@ -614,7 +622,11 @@ export function EverAppSwitcher({
 			panel: () => panelRef.current,
 			open: () => controller.showIntro(),
 			close: () => controller.endIntro(),
-			hasShown: () => controller.hasShown()
+			hasShown: () => controller.hasShown(),
+			// Read when the mouse moves, so a zone given later is the one that counts.
+			get cancelZone() {
+				return cancelZoneRef.current;
+			}
 		});
 		introRef.current = handle;
 		return () => {

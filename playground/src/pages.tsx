@@ -28,6 +28,10 @@ export interface PageOptions {
 	view: 'tasks' | 'settings';
 	/** The host takes a pick over (a client-side router): the browser does not navigate. */
 	hold: boolean;
+	/** The element the site's header is made of: some sites have a <nav> or a plain <div> and no <header>. */
+	header: 'header' | 'nav' | 'div';
+	/** A selector for the area whose mouse movement ends the first-visit sequence. */
+	zone?: string;
 }
 
 export function readOptions(search: string): PageOptions {
@@ -51,7 +55,9 @@ export function readOptions(search: string): PageOptions {
 		own: Math.max(0, Math.min(6, Number(query.get('own') ?? 0) || 0)),
 		placement: query.get('placement') === 'header' ? 'header' : query.get('placement') === 'sidebar' ? 'sidebar' : 'rail',
 		view: query.get('view') === 'settings' ? 'settings' : 'tasks',
-		hold: query.get('hold') === '1'
+		hold: query.get('hold') === '1',
+		header: query.get('header') === 'nav' ? 'nav' : query.get('header') === 'div' ? 'div' : 'header',
+		...(query.get('zone') ? { zone: query.get('zone') as string } : {})
 	};
 }
 
@@ -59,8 +65,10 @@ const FILLER = Array.from({ length: 14 }, (_, index) => index);
 
 function SiteHeader({ options }: { options: PageOptions }) {
 	const product = EVER_APPS.find((app) => app.id === options.current);
+	const Header = options.header;
+	const Links = options.header === 'nav' ? 'div' : 'nav';
 	return (
-		<header className="pg-header">
+		<Header className="pg-header" aria-label={options.header === 'nav' ? 'Site' : undefined}>
 			<div className="pg-bar">
 				<div className="pg-brand">
 					<EverAppSwitcher
@@ -69,6 +77,7 @@ function SiteHeader({ options }: { options: PageOptions }) {
 						context="site"
 						environment={options.environment}
 						intro={options.intro}
+						cancelZone={options.zone}
 						exclude={options.exclude}
 						addHref={options.add}
 					/>
@@ -76,16 +85,16 @@ function SiteHeader({ options }: { options: PageOptions }) {
 						ever<span>{product && product.id !== 'platform' ? ` ${product.shortName.toLowerCase()}` : ''}</span>
 					</a>
 				</div>
-				<nav className="pg-nav" aria-label="Site">
+				<Links className="pg-nav" aria-label={Links === 'nav' ? 'Site' : undefined}>
 					<a href="#products">Products</a>
 					<a href="#pricing">Pricing</a>
 					<a href="#docs">Docs</a>
 					{options.twin ? (
 						<EverAppSwitcher apps={EVER_APPS} current={options.current} context="site" intro={options.intro} markSize={24} />
 					) : null}
-				</nav>
+				</Links>
 			</div>
-		</header>
+		</Header>
 	);
 }
 

@@ -21,6 +21,7 @@ const SWITCHER: ReadonlyArray<Setting> = [
 	...SHARED,
 	attribute('context'),
 	attribute('intro', flag),
+	attribute('cancelZone'),
 	attribute('markSize', number),
 	property('mark'),
 	attribute('triggerClass'),
@@ -51,7 +52,7 @@ export function defineEverAppSwitcher(): boolean {
 export interface EverAppSwitcherElement
 	extends HTMLElement,
 		SharedSettings,
-		Pick<SwitcherOptions, 'context' | 'intro' | 'markSize' | 'mark' | 'panelStyle'> {
+		Pick<SwitcherOptions, 'context' | 'intro' | 'cancelZone' | 'markSize' | 'mark' | 'panelStyle'> {
 	triggerClass?: string;
 	panelClass?: string;
 	/** Opens and pins the list, as a press on the figure does. */

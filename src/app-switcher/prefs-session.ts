@@ -78,6 +78,7 @@ export function createPrefsSession(options: PrefsSessionOptions = {}): PrefsSess
 		version: base.version
 	});
 	const view = (): LauncherPrefs => pending.reduce((prefs, change) => apply(change, prefs), confirmed);
+	const says = (prefs: LauncherPrefs) => JSON.stringify([prefs.hidden, prefs.pinned, prefs.order, prefs.placement ?? null]);
 	const mode = (): LauncherPrefsStore['mode'] => (backend && status !== 'offline' ? backend.mode : 'browser');
 	const takeSnapshot = (): PrefsSnapshot => ({ prefs: view(), status, mode: mode() });
 	let snapshot = takeSnapshot();
@@ -150,8 +151,13 @@ export function createPrefsSession(options: PrefsSessionOptions = {}): PrefsSess
 		if (backend && isBackendRead) {
 			let base = confirmed;
 			for (let attempt = 0; ; attempt += 1) {
+				const next = apply(change, base);
+				// A change that changes nothing (the first row moved up, a reset of the default) is not a write.
+				if (says(next) === says(base)) {
+					return base;
+				}
 				try {
-					const stored = await backend.write(userId, apply(change, base), base.version);
+					const stored = await backend.write(userId, next, base.version);
 					browser?.put(userId, stored);
 					return stored;
 				} catch (error) {
@@ -165,7 +171,11 @@ export function createPrefsSession(options: PrefsSessionOptions = {}): PrefsSess
 		}
 		// Signed out, no backend, or a backend that could not be read: this browser, under this person's own key.
 		const base = browser?.peek(userId) ?? confirmed;
-		const next = { ...apply(change, base), version: base.version + 1 };
+		const changed = apply(change, base);
+		if (says(changed) === says(base)) {
+			return base;
+		}
+		const next = { ...changed, version: base.version + 1 };
 		browser?.put(userId, next);
 		return next;
 	};

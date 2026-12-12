@@ -264,3 +264,30 @@ test('a standalone store serves the session the same way; the snapshot keeps its
 	await session.update(hide('teams'));
 	assert.equal(calls, counted);
 });
+
+test('a change that changes nothing is not written: not to the backend, not to the browser', async () => {
+	const { storage, server, signIn, signedOut } = world({ ada: set({ version: 4, hidden: ['rec'], placement: 'rail' }) });
+	const ada = signIn('ada');
+	await ada.load();
+	const before = server.writes().length;
+	assert.deepEqual(await ada.update((prefs) => prefs), set({ version: 4, hidden: ['rec'], placement: 'rail' }));
+	assert.deepEqual(
+		await ada.update((prefs) => ({ ...prefs, hidden: ['rec', 'rec'], placement: 'rail' })),
+		set({ version: 4, hidden: ['rec'], placement: 'rail' })
+	);
+	assert.equal(server.writes().length, before, 'no request');
+	assert.equal(server.sets.get('ada').version, 4);
+	// A real change after them is still written once, on the version that stands.
+	assert.equal((await ada.update(hide('teams'))).version, 5);
+	assert.equal(server.writes().length, before + 1);
+	ada.dispose();
+
+	const visitor = signedOut();
+	await visitor.load();
+	await visitor.update((prefs) => prefs);
+	assert.equal(storage.json('ever-launcher:anon'), null, 'nothing was stored for a visitor who changed nothing');
+	await visitor.update(pin('works'));
+	await visitor.update((prefs) => ({ ...prefs }));
+	assert.equal(storage.json('ever-launcher:anon').version, 1);
+	visitor.dispose();
+});

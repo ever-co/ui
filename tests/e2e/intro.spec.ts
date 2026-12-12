@@ -97,6 +97,36 @@ test.describe('first-visit sequence', () => {
 		expect(await introLog(page)).toEqual(['pointer:on', 'pointer:off']);
 	});
 
+	test('a header that is a <nav>, with no <header> around the figure: the mouse over it stops the sequence too', async ({ page }) => {
+		await recordIntro(page);
+		await page.goto('/index.html?header=nav');
+		await expect(page.locator('header')).toHaveCount(0);
+		await expect(page.locator('.ever-sw-intro')).toBeAttached({ timeout: 3000 });
+		await page.mouse.move(700, 30);
+		await page.mouse.move(720, 34);
+		await expect(page.locator('.ever-sw-intro')).toHaveCount(0);
+		await page.waitForTimeout(3500);
+		expect(await introLog(page)).toEqual(['pointer:on', 'pointer:off']);
+	});
+
+	test('a header that is neither: `cancelZone` names the area; without it only the figure’s own box counts', async ({ page }) => {
+		await recordIntro(page);
+		await page.goto('/index.html?header=div&zone=.pg-header');
+		await expect(page.locator('.ever-sw-intro')).toBeAttached({ timeout: 3000 });
+		await page.mouse.move(700, 30);
+		await page.mouse.move(720, 34);
+		await expect(page.locator('.ever-sw-intro')).toHaveCount(0);
+		await page.waitForTimeout(3500);
+		expect(await introLog(page)).toEqual(['pointer:on', 'pointer:off']);
+
+		await page.evaluate(() => localStorage.clear());
+		await page.goto('/index.html?header=div');
+		await expect(page.locator('.ever-sw-intro')).toBeAttached({ timeout: 3000 });
+		await page.mouse.move(700, 30);
+		await page.mouse.move(720, 34);
+		await expect(panel(page)).toBeVisible({ timeout: 3000 });
+	});
+
 	test('a mouse moving over the page body, away from the header, does not stop it', async ({ page }) => {
 		await recordIntro(page);
 		await page.goto('/index.html');

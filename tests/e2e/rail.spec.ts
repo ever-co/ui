@@ -225,8 +225,9 @@ test.describe('rail tooltips', () => {
 		// A tile that has the keyboard's focus keeps its tooltip when it is scrolled into view, and loses it when
 		// the wheel takes it out of sight.
 		await page.mouse.move(700, 400);
-		await page.keyboard.press('Tab');
+		await railTile(page, 'teams').focus();
 		await page.keyboard.press('End');
+		await expect(railTile(page, 'own-ledger')).toBeFocused();
 		await expect(tip(page).locator('.ever-tip-title')).toHaveText('Ledger');
 		const tileBox = await railTile(page, 'own-ledger').boundingBox();
 		const tipBox = await tip(page).boundingBox();

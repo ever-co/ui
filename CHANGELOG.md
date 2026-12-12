@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.2.0 (2026-12-12)
+
+Milestone M2 of the Ever app switcher v2: everything an app needs. Nothing changes for a site that only uses the
+list and the figure, apart from the fix under "First-visit sequence".
+
+- **Rail** (`@ever-co/ui/app-switcher/rail`, `rail.css`): `<EverAppRail>`, a 56 px column with three zones. On
+  top the app the person is in and what they pinned; in the middle the rest, scrolling with a fade on the edge
+  that has more; at the bottom, always in view, the add tile and the gear. Tooltips at the end of `<body>` show
+  the full name and the line after 300 ms of rest and at once on keyboard focus. 25 entries work at 695 px.
+- **Sections in apps**: with `context="app"` the list shows Pinned, Ever apps and Your apps (the host passes
+  `yourApps`), and takes `prefs`. A person's own app shows its picture or its first letter.
+- **Preferences**: `LauncherPrefs` with `placement: 'sidebar' | 'header' | 'rail'`, and three stores:
+  `createAccountPrefsStore(transport)`, `createStandalonePrefsStore(transport)` (the host passes the two
+  functions; the package calls no host) and `createBrowserPrefsStore()` (`ever-launcher:<userId>`,
+  `ever-launcher:anon`). `createPrefsSession` carries the rules: a person's own key for the first paint, no
+  backend write after a failed read, the signed-out set copied once into an account that has none, version
+  conflicts settled by re-reading, optimistic changes with rollback. `connectLater` and `mergeOnConnect` for a
+  standalone install that gets a platform link.
+- **Apps settings blocks** (`@ever-co/ui/app-switcher/settings`, `settings.css`): `<EverAppsSettings>` with
+  "Your switcher" (show, pin, reorder by drag, by buttons and by the arrow keys, a details drawer with `about`),
+  "Where it shows", "Add an app" and "Reset to default"; each block also on its own; `useLauncherPrefs(session)`.
+  The logic without a framework is in the core (`settingsRows`, `setHidden`, `setPinned`, `moveEntry`, …).
+- **Custom elements** (`@ever-co/ui/app-switcher/element`): `<ever-mark>`, `<ever-app-switcher>`,
+  `<ever-app-rail>` and `<ever-apps-settings>` for Angular, SolidJS and plain pages. Attributes for text,
+  properties for lists and objects, the events `ever-navigate` (cancelable), `ever-open-change` and
+  `ever-prefs-change`. Light DOM, so the same CSS and `--ever-sw-*` properties apply. Importing and calling
+  `defineEverElements()` on a server does nothing.
+- **Renderers without a framework** (`@ever-co/ui/app-switcher/dom`): `mountSwitcher`, `mountRail`,
+  `mountSettings`, and `triggerHtml`, `railHtml`, `settingsHtml` for a server.
+- `@ever-co/ui/app.css`: the figure, the list, the rail and the settings blocks in one file.
+- **First-visit sequence**: a mouse over the header now stops it also where the header is a `<nav>` or has
+  `role="banner"` and there is no `<header>` element around the figure (found on ever.co). New `cancelZone`
+  (an element or a selector) names the area on any other markup.
+- `SwitcherApp` and `YourApp` may carry `about`; `siteLink(app, environment)` is exported.
+- Size on a site, gzipped with the catalog: SIZE_SITE_REACT kB for React, SIZE_SITE_ELEMENT kB as custom elements
+  (budget 15). An app's shell with the rail: SIZE_APP_REACT kB. The settings blocks: SIZE_SETTINGS kB, loaded by
+  the settings page only.
+
 ## 0.1.2 (2026-12-12)
 
 - **Licence:** the code is under the Apache License 2.0 (`LICENSE`, `NOTICE`). Ever's brand assets (the figure,

@@ -680,6 +680,11 @@ export function mountSettings(host: HTMLElement, initial: SettingsOptions): Sett
 	host.addEventListener('pointerdown', onPointerDown);
 	drawer.addEventListener('click', onDrawerClick);
 	draw();
+	// A link that ends in #add-an-app (the add tile of a rail) arrives before these blocks are drawn, so the
+	// browser found nothing to scroll to. Now there is.
+	if (location.hash === '#add-an-app') {
+		host.querySelector('#add-an-app')?.scrollIntoView({ block: 'start' });
+	}
 
 	return {
 		update(next) {

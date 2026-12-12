@@ -32,8 +32,12 @@ export interface IntroHost {
 	close(): void;
 	/** True once the list was opened by anything. */
 	hasShown(): boolean;
-	/** The area whose mouse movement cancels the sequence. Default: the closest `<header>`, else the figure's parent. */
-	cancelZone?: Element | null;
+	/**
+	 * The area whose mouse movement cancels the sequence: an element, or a selector (the figure's closest ancestor
+	 * that matches, else the first match in the page). Default: the header the figure is in (`<header>` or
+	 * `role="banner"`, else the closest `<nav>`), else the figure's parent.
+	 */
+	cancelZone?: Element | string | null | undefined;
 	gate?: IntroGate;
 	timers?: TimerApi;
 	onPhase?: (phase: IntroPhase) => void;
@@ -211,7 +215,23 @@ export function startIntro(host: IntroHost): IntroHandle {
 	});
 
 	const cancel = (reason: IntroCancelReason) => machine.cancel(reason);
-	const zone = () => host.cancelZone ?? trigger.closest('header') ?? trigger.parentElement;
+	const zone = (): Element | null => {
+		const given = host.cancelZone;
+		if (given instanceof Element) {
+			return given;
+		}
+		if (typeof given === 'string' && given.trim() !== '') {
+			try {
+				const found = trigger.closest(given) ?? document.querySelector(given);
+				if (found) {
+					return found;
+				}
+			} catch {
+				// Not a selector: the default applies.
+			}
+		}
+		return trigger.closest('header, [role="banner"]') ?? trigger.closest('nav') ?? trigger.parentElement;
+	};
 
 	const onPointerMove = (event: PointerEvent) => {
 		const isMouseInZone = event.pointerType === 'mouse' && event.target instanceof Node && zone()?.contains(event.target);

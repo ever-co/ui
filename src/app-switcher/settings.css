@@ -222,10 +222,18 @@
 	color: inherit;
 }
 
-/* A hidden app stays in the list, set back. */
-.ever-set .ever-set-row[data-hidden] .ever-set-tile,
-.ever-set .ever-set-row[data-hidden] .ever-set-text {
+/* A hidden app stays in the list, set back: its picture faded and grey, its name in the quieter colour. The
+   text keeps a readable contrast (a faded line would not). */
+.ever-set .ever-set-row[data-hidden] .ever-set-tile {
+	filter: grayscale(1);
+}
+
+.ever-set .ever-set-row[data-hidden] .ever-set-tile > :not(.ever-sw-letter) {
 	opacity: 0.5;
+}
+
+.ever-set .ever-set-row[data-hidden] .ever-set-name {
+	color: var(--ever-sw-muted, var(--_muted));
 }
 
 .ever-set .ever-set-controls {
