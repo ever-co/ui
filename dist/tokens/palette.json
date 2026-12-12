@@ -1,0 +1,363 @@
+{
+  "$comment": "Figure palette. Frozen values: tools/check-palette.mjs enforces the rules. One slot per product; platform is today's ever.co figure and is never reassigned.",
+  "families": {
+    "violet": "hue about 297 to 300",
+    "magenta": "hue about 317 to 329",
+    "pink": "hue about 343 to 350",
+    "rose": "hue about 2 to 4"
+  },
+  "platform": {
+    "from": "#FF1CF7",
+    "to": "#00F0FF"
+  },
+  "slots": {
+    "violet-1": {
+      "family": "violet",
+      "depth": 1,
+      "oklch": {
+        "l": 0.71,
+        "h": 297.7,
+        "drop": 0.101
+      },
+      "from": "#AF86FF",
+      "to": "#994FFF"
+    },
+    "violet-2": {
+      "family": "violet",
+      "depth": 2,
+      "oklch": {
+        "l": 0.648,
+        "h": 297,
+        "drop": 0.123
+      },
+      "from": "#9F67FF",
+      "to": "#8400F5"
+    },
+    "violet-3": {
+      "family": "violet",
+      "depth": 3,
+      "oklch": {
+        "l": 0.552,
+        "h": 300.1,
+        "drop": 0.1
+      },
+      "from": "#9300FF",
+      "to": "#6F00C4"
+    },
+    "violet-4": {
+      "family": "violet",
+      "depth": 4,
+      "oklch": {
+        "l": 0.449,
+        "h": 297,
+        "drop": 0.112
+      },
+      "from": "#6A00C8",
+      "to": "#460088",
+      "onDark": {
+        "oklch": {
+          "l": 0.779,
+          "h": 297,
+          "drop": 0.09
+        },
+        "from": "#C0A5FF",
+        "to": "#A97CFF"
+      }
+    },
+    "violet-5": {
+      "family": "violet",
+      "depth": 5,
+      "oklch": {
+        "l": 0.362,
+        "h": 298.1,
+        "drop": 0.16
+      },
+      "from": "#4F0094",
+      "to": "#1F0041",
+      "onDark": {
+        "oklch": {
+          "l": 0.894,
+          "h": 298.1,
+          "drop": 0.09
+        },
+        "from": "#E0D4FF",
+        "to": "#C8AFFF"
+      }
+    },
+    "violet-6": {
+      "family": "violet",
+      "depth": 6,
+      "oklch": {
+        "l": 0.242,
+        "h": 298.1,
+        "drop": 0.132
+      },
+      "from": "#2A0055",
+      "to": "#08001B",
+      "onDark": {
+        "oklch": {
+          "l": 0.94,
+          "h": 298.1,
+          "drop": 0.09
+        },
+        "from": "#EDE7FF",
+        "to": "#D4C2FF"
+      }
+    },
+    "magenta-1": {
+      "family": "magenta",
+      "depth": 1,
+      "oklch": {
+        "l": 0.633,
+        "h": 322.1,
+        "drop": 0.108
+      },
+      "from": "#D700F1",
+      "to": "#A700BC"
+    },
+    "magenta-2": {
+      "family": "magenta",
+      "depth": 2,
+      "oklch": {
+        "l": 0.547,
+        "h": 324.1,
+        "drop": 0.13
+      },
+      "from": "#B300C2",
+      "to": "#7B0086",
+      "onDark": {
+        "oklch": {
+          "l": 0.747,
+          "h": 324.1,
+          "drop": 0.1
+        },
+        "from": "#F26CFF",
+        "to": "#E000F2"
+      }
+    },
+    "magenta-3": {
+      "family": "magenta",
+      "depth": 3,
+      "oklch": {
+        "l": 0.449,
+        "h": 324.5,
+        "drop": 0.15
+      },
+      "from": "#890094",
+      "to": "#4D0054",
+      "onDark": {
+        "oklch": {
+          "l": 0.822,
+          "h": 324.5,
+          "drop": 0.133
+        },
+        "from": "#F89EFF",
+        "to": "#EF2BFF"
+      }
+    },
+    "magenta-4": {
+      "family": "magenta",
+      "depth": 4,
+      "oklch": {
+        "l": 0.351,
+        "h": 329.3,
+        "drop": 0.171
+      },
+      "from": "#640062",
+      "to": "#240024",
+      "onDark": {
+        "oklch": {
+          "l": 0.897,
+          "h": 329.3,
+          "drop": 0.127
+        },
+        "from": "#FFC8FA",
+        "to": "#FF75F9"
+      }
+    },
+    "magenta-5": {
+      "family": "magenta",
+      "depth": 5,
+      "oklch": {
+        "l": 0.19,
+        "h": 316.9,
+        "drop": 0.143
+      },
+      "from": "#240030",
+      "to": "#040009",
+      "onDark": {
+        "oklch": {
+          "l": 0.94,
+          "h": 316.9,
+          "drop": 0.103
+        },
+        "from": "#F7E3FF",
+        "to": "#EAB0FF"
+      }
+    },
+    "pink-1": {
+      "family": "pink",
+      "depth": 1,
+      "oklch": {
+        "l": 0.706,
+        "h": 343.1,
+        "drop": 0.113
+      },
+      "from": "#FF4CC7",
+      "to": "#D900A5"
+    },
+    "pink-2": {
+      "family": "pink",
+      "depth": 2,
+      "oklch": {
+        "l": 0.627,
+        "h": 344.3,
+        "drop": 0.135
+      },
+      "from": "#EB00AE",
+      "to": "#AA007D"
+    },
+    "pink-3": {
+      "family": "pink",
+      "depth": 3,
+      "oklch": {
+        "l": 0.516,
+        "h": 345.1,
+        "drop": 0.109
+      },
+      "from": "#B60083",
+      "to": "#83005E",
+      "onDark": {
+        "oklch": {
+          "l": 0.821,
+          "h": 345.1,
+          "drop": 0.148
+        },
+        "from": "#FFA2D7",
+        "to": "#FF1DBB"
+      }
+    },
+    "pink-4": {
+      "family": "pink",
+      "depth": 4,
+      "oklch": {
+        "l": 0.428,
+        "h": 349.5,
+        "drop": 0.152
+      },
+      "from": "#8F005D",
+      "to": "#4D0030",
+      "onDark": {
+        "oklch": {
+          "l": 0.873,
+          "h": 349.5,
+          "drop": 0.114
+        },
+        "from": "#FFC0DD",
+        "to": "#FF7EC1"
+      }
+    },
+    "pink-5": {
+      "family": "pink",
+      "depth": 5,
+      "oklch": {
+        "l": 0.244,
+        "h": 343.2,
+        "drop": 0.123
+      },
+      "from": "#3F002D",
+      "to": "#14000C",
+      "onDark": {
+        "oklch": {
+          "l": 0.933,
+          "h": 343.2,
+          "drop": 0.143
+        },
+        "from": "#FFDEF0",
+        "to": "#FF8FD5"
+      }
+    },
+    "rose-1": {
+      "family": "rose",
+      "depth": 1,
+      "oklch": {
+        "l": 0.706,
+        "h": 2.5,
+        "drop": 0.105
+      },
+      "from": "#FF5E95",
+      "to": "#E80074"
+    },
+    "rose-2": {
+      "family": "rose",
+      "depth": 2,
+      "oklch": {
+        "l": 0.645,
+        "h": 3.5,
+        "drop": 0.16
+      },
+      "from": "#FF007D",
+      "to": "#AE0053"
+    },
+    "rose-3": {
+      "family": "rose",
+      "depth": 3,
+      "oklch": {
+        "l": 0.521,
+        "h": 4,
+        "drop": 0.164
+      },
+      "from": "#C1005B",
+      "to": "#730034",
+      "onDark": {
+        "oklch": {
+          "l": 0.772,
+          "h": 4,
+          "drop": 0.098
+        },
+        "from": "#FF8CAA",
+        "to": "#FF4186"
+      }
+    },
+    "rose-4": {
+      "family": "rose",
+      "depth": 4,
+      "oklch": {
+        "l": 0.32,
+        "h": 3.9,
+        "drop": 0.11
+      },
+      "from": "#63002B",
+      "to": "#360014",
+      "onDark": {
+        "oklch": {
+          "l": 0.839,
+          "h": 3.9,
+          "drop": 0.133
+        },
+        "from": "#FFB1C3",
+        "to": "#FF5F92"
+      }
+    },
+    "rose-5": {
+      "family": "rose",
+      "depth": 5,
+      "oklch": {
+        "l": 0.197,
+        "h": 3.7,
+        "drop": 0.164
+      },
+      "from": "#300011",
+      "to": "#070000",
+      "onDark": {
+        "oklch": {
+          "l": 0.898,
+          "h": 3.7,
+          "drop": 0.09
+        },
+        "from": "#FFCFD9",
+        "to": "#FFA0B8"
+      }
+    }
+  }
+}

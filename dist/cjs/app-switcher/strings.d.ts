@@ -1,0 +1,25 @@
+/** Every string the switcher prints or announces. English here; a host passes its own for other locales. */
+export interface SwitcherStrings {
+    /** The popup's title on public sites. */
+    title: string;
+    /** The accessible name of the list of apps. */
+    listLabel: string;
+    /** The accessible name of the figure that opens the popup. */
+    triggerLabel: string;
+    /** Chips. */
+    soon: string;
+    beta: string;
+    /** Said after the current app's name. */
+    current: string;
+    /** The add item on public sites (the "+" is drawn, not typed). */
+    createApp: string;
+    /** The add item inside apps. */
+    add: string;
+    /** Its accessible name when it leads to Ever Platform. */
+    addInPlatform: string;
+    /** Its accessible name when it leads to the app's own settings (self-hosted, not connected). */
+    addHere: string;
+    /** The gear, inside apps only. */
+    settings: string;
+}
+export declare const SWITCHER_STRINGS_EN: SwitcherStrings;
