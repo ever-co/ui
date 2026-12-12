@@ -13,7 +13,7 @@ A site on 0.2.0 changes nothing in its code to take this version.
 - **The first-visit sequence waits for a cookie box.** While a consent box or a dialog covers the place where
   the list opens, nothing runs and nothing is stored; the sequence runs when the box has been answered, on the
   same page load. A visitor who goes on with the page instead sees nothing on that load and still has their
-  first showing. `role="dialog"`, `role="alertdialog"`, `aria-modal="true"`, an open `<dialog>` and
+  first showing. A box that comes up after the page counts until the pointer presses the figure, 1.5 s in. `role="dialog"`, `role="alertdialog"`, `aria-modal="true"`, an open `<dialog>` and
   `data-ever-sw-defer` count without setup; the new prop `introDeferWhile` (attribute `intro-defer-while`, a
   selector) names any other layer. A site whose cookie box has none of these marks adds one of the two.
 - **Tiles.** Two tiles moved, to open the three pairs that were closest: Ever One from `#110F17` to `#1E210F`

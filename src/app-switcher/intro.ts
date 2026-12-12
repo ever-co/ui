@@ -72,7 +72,10 @@ export type IntroCancelReason = 'pointer' | 'scroll' | 'key' | 'touch' | 'hidden
 
 /** What the machine asks its host to do. Every call is transform or opacity only: nothing shifts. */
 export interface IntroEffects {
-	/** Asked just before the pointer appears: figure on screen, page visible, list never opened yet. */
+	/**
+	 * Asked just before the pointer appears, and again just before the press: figure on screen, page visible,
+	 * list never opened yet, nothing over the place where it opens.
+	 */
 	canRun(): boolean;
 	showPointer(variant: 'pointer' | 'touch'): void;
 	press(): void;
@@ -288,8 +291,9 @@ export interface IntroGate {
 	/** The first figure that is on screen takes the sequence; a second copy (phone bar, menu) never runs it. */
 	take(): boolean;
 	/**
-	 * Undoes `isFirstLoad` while nobody has taken the sequence: a layer came up over the list's place before it
-	 * could start. The flag is taken away, so this load, or the next one, can still be the first.
+	 * Undoes `isFirstLoad` and `take`: a layer came up over the list's place before the list opened. The flag is
+	 * taken away, so this load, or the next one, can still be the first. For the figure that runs the sequence,
+	 * and only until its list opens.
 	 */
 	giveBack?(): void;
 }
@@ -317,9 +321,10 @@ export function createIntroGate(storage: IntroStorage): IntroGate {
 			return true;
 		},
 		giveBack() {
-			if (decision && !taken) {
+			if (decision) {
 				storage.clear?.();
 				decision = undefined;
+				taken = false;
 			}
 		}
 	};

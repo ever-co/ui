@@ -265,8 +265,13 @@ test('a layer over the list’s place: the flag is given back while nobody took 
 	assert.equal(gate.isOpen(), true);
 	assert.equal(gate.isFirstLoad(), true, 'the same load, once the layer has gone');
 	assert.equal(gate.take(), true);
+	// The box came up while the pointer was on its way: the figure that took the sequence gives it back too.
 	gate.giveBack();
-	assert.equal(seen, true, 'once a figure took the sequence the flag stays');
+	assert.equal(seen, false);
+	assert.equal(gate.take(), false, 'nothing to take until the load is decided again');
+	assert.equal(gate.isFirstLoad(), true);
+	assert.equal(gate.take(), true);
+	assert.equal(gate.take(), false, 'and still one figure only');
 
 	const later = createIntroGate(storage);
 	assert.equal(later.isOpen(), false, 'a visitor who has seen it has nothing to wait for');

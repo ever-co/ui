@@ -223,6 +223,27 @@ test.describe('first-visit sequence', () => {
 		expect(await introLog(page)).toEqual(SEQUENCE);
 	});
 
+	test('a box that comes up while the pointer is on its way: the pointer goes, the list stays shut, and the sequence runs after the answer', async ({
+		page
+	}) => {
+		const seen = () => page.evaluate(() => localStorage.getItem('ever-switcher-intro-seen'));
+		await recordIntro(page);
+		// The pointer shows at 0.9 s and presses at 1.5 s: the box comes up between the two.
+		await page.goto('/index.html?consent=dialog&consentAfter=1150');
+		await expect(page.locator('.ever-sw-intro')).toBeAttached({ timeout: 3000 });
+		await expect(page.locator('.pg-consent')).toBeVisible();
+		await expect(page.locator('.ever-sw-intro')).toHaveCount(0, { timeout: 2000 });
+		await page.waitForTimeout(2000);
+		expect(await introLog(page)).toEqual(['pointer:on', 'pointer:off']);
+		expect(await seen(), 'the list never opened: the showing is not spent').toBeNull();
+		await page.getByRole('button', { name: 'Accept' }).click();
+		await expect(panel(page)).toBeVisible({ timeout: 5000 });
+		expect(await seen()).not.toBeNull();
+		await expect(panel(page)).toHaveCount(0, { timeout: 6000 });
+		expect(await introLog(page)).toEqual(['pointer:on', 'pointer:off', ...SEQUENCE]);
+		expect(await layoutShift(page)).toBe(0);
+	});
+
 	for (const act of ['press', 'key', 'wheel', 'open'] as const) {
 		test(`the visitor goes on with the page while the box is up (${act}): nothing runs on this load, and the showing is kept for the next`, async ({
 			page

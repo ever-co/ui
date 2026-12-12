@@ -169,7 +169,9 @@ A site on Tailwind tokens can map them once:
   nothing. Any mouse move over the header (`cancelZone`), scroll, key or touch ends it. With reduced motion it is
   a still ring around the figure for three seconds. Only `transform` and `opacity` change.
 - **First visit and a cookie box**: while a consent box or a dialog covers the place where the list opens, the
-  sequence waits, and nothing is stored. It runs when the box has been answered, on the same page load. A
+  sequence waits, and nothing is stored. It runs when the box has been answered, on the same page load. A box
+  that comes up after the page is waited for too, as long as it is there before the pointer presses the figure
+  (1.5 s after the figure is on the page); one that comes later finds the list open. A
   visitor who goes on with the page instead (a press, a key or the wheel outside the box, or opening the list)
   sees nothing on that load, and the next load is still their first. What counts without any setup:
   `role="dialog"`, `role="alertdialog"`, `aria-modal="true"`, an open `<dialog>`, and any element marked

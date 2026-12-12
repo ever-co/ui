@@ -241,19 +241,18 @@ function run(host: IntroHost, onLayer: () => void): IntroHandle {
 		},
 		effects: {
 			canRun() {
-				const isReady = isOnScreen(trigger) && isPageVisible();
-				if (hasTaken) {
-					return isReady;
-				}
-				if (!isReady || host.hasShown()) {
+				if (!isOnScreen(trigger) || !isPageVisible() || (!hasTaken && host.hasShown())) {
 					return false;
 				}
+				// A box that came up after the page, as late as the moment before the press: back to waiting, and the
+				// visitor keeps their one showing.
 				if (layerInTheWay(host)) {
 					gate.giveBack?.();
+					hasTaken = false;
 					onLayer();
 					return false;
 				}
-				hasTaken = gate.take();
+				hasTaken ||= gate.take();
 				return hasTaken;
 			},
 			showPointer(shown) {
