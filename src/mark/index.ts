@@ -119,6 +119,8 @@ export interface MarkHtmlOptions extends MarkColorInput {
 	spin?: boolean;
 	/** Pin the pair instead of following a `.dark` or `[data-theme="dark"]` ancestor. */
 	theme?: 'light' | 'dark';
+	/** Extra line weight in figure units, for sizes under about 28 px. */
+	weight?: number;
 	className?: string;
 	title?: string;
 }
@@ -149,6 +151,9 @@ export function markHtml(options: MarkHtmlOptions = {}): string {
 	const theme = options.theme ? ` data-theme="${options.theme}"` : '';
 	const name = options.title ? ` role="img" aria-label="${escapeAttribute(options.title)}"` : ' aria-hidden="true"';
 	const middle = figure.via ? `<stop offset="0.5" stop-color="${escapeAttribute(figure.via)}"/>` : '';
+	const weight = options.weight ?? 0;
+	const stroke = weight > 0 ? ` stroke="url(#${id})" stroke-width="${weight}" stroke-linejoin="round"` : '';
+	const underStroke = weight > 0 ? ` stroke="#fff" stroke-width="${weight}" stroke-linejoin="round"` : '';
 	const { x1, y1, x2, y2 } = MARK_GRADIENT;
 	return (
 		`<svg xmlns="http://www.w3.org/2000/svg" class="${className}" data-spin="${options.spin === false ? 'false' : 'true'}"${app}${theme} width="${size}" height="${size}" viewBox="${MARK_VIEW_BOX}" fill="none" style="${style}"${name}>` +
@@ -156,7 +161,7 @@ export function markHtml(options: MarkHtmlOptions = {}): string {
 		`<linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" gradientUnits="userSpaceOnUse">` +
 		`<stop style="stop-color:var(--ever-mark-from,${escapeAttribute(figure.from)})"/>${middle}<stop offset="1" style="stop-color:var(--ever-mark-to,${escapeAttribute(figure.to)})"/>` +
 		'</linearGradient></defs>' +
-		`<use href="#${id}-p" fill="#fff"/><use href="#${id}-p" fill="url(#${id})"/>` +
+		`<use href="#${id}-p" fill="#fff"${underStroke}/><use href="#${id}-p" fill="url(#${id})"${stroke}/>` +
 		'</svg>'
 	);
 }

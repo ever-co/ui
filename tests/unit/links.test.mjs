@@ -37,16 +37,16 @@ test('site, production: every listed product, websites as links, the current one
 	assert.equal(cells.platform.isCurrent, true);
 	assert.equal(cells.platform.href, undefined);
 	assert.equal(cells.platform.chip, undefined);
-	assert.equal(cells.platform.ariaLabel, 'Ever Platform: One account for every Ever app (current)');
+	assert.equal(cells.platform.ariaLabel, 'Ever Platform: One account for every Ever app, current');
 	assert.equal(cells.gauzy.href, 'https://gauzy.co');
 	assert.equal(cells.gauzy.shortName, 'Gauzy');
 	assert.equal(cells.gauzy.ariaLabel, 'Ever Gauzy: ERP, CRM and HR in one app');
 	assert.equal(cells.one.href, 'https://one.ever.co');
 	assert.equal(cells.one.chip, 'beta');
-	assert.match(cells.one.ariaLabel, /\(Beta\)$/);
+	assert.equal(cells.one.ariaLabel, 'Ever One: The open platform under Ever apps, Beta');
 	assert.equal(cells.jobs.href, undefined);
 	assert.equal(cells.jobs.chip, 'soon');
-	assert.match(cells.jobs.ariaLabel, /^Ever Jobs: .+ \(Soon\)$/);
+	assert.match(cells.jobs.ariaLabel, /^Ever Jobs: .+, Soon$/);
 });
 
 test('site, dev and stage: each website on its own host for the environment', () => {
@@ -131,20 +131,20 @@ test('translated lines and strings reach the cells', () => {
 	);
 	assert.equal(cells.works.line, 'Agents IA pour votre entreprise');
 	assert.equal(cells.works.ariaLabel, 'Ever Works: Agents IA pour votre entreprise');
-	assert.match(cells.gauzy.ariaLabel, /\(actuel\)$/);
-	assert.match(cells.jobs.ariaLabel, /\(Bientôt\)$/);
+	assert.match(cells.gauzy.ariaLabel, /, actuel$/);
+	assert.match(cells.jobs.ariaLabel, /, Bientôt$/);
 });
 
-test('the add item on a site: "Create your App" → Ever Platform\'s start page for the environment', () => {
+test('the add item on a site: "Create your App" → Ever Platform\'s add page for the environment', () => {
 	assert.deepEqual(resolveAddItem({ apps: EVER_APPS, context: 'site' }), {
 		label: 'Create your App',
 		ariaLabel: 'Create your App',
-		href: 'https://app.ever.co/start',
+		href: 'https://app.ever.co/apps?add=app',
 		target: 'platform'
 	});
-	assert.equal(resolveAddItem({ apps: EVER_APPS, context: 'site', environment: 'dev' }).href, 'https://app-dev.ever.co/start');
-	assert.equal(resolveAddItem({ apps: EVER_APPS, context: 'site', environment: 'stage' }).href, 'https://app-stage.ever.co/start');
-	assert.equal(resolveAddItem({ context: 'site', platformUrl: 'http://localhost:4000' }).href, 'http://localhost:4000/start');
+	assert.equal(resolveAddItem({ apps: EVER_APPS, context: 'site', environment: 'dev' }).href, 'https://app-dev.ever.co/apps?add=app');
+	assert.equal(resolveAddItem({ apps: EVER_APPS, context: 'site', environment: 'stage' }).href, 'https://app-stage.ever.co/apps?add=app');
+	assert.equal(resolveAddItem({ context: 'site', platformUrl: 'http://localhost:4000' }).href, 'http://localhost:4000/apps?add=app');
 });
 
 test("the add item in an app: Ever Platform when connected, the app's own settings when not; never hidden", () => {

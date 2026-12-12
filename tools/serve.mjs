@@ -1,11 +1,11 @@
-// A static file server for playground/dist. `PORT=4173 node tools/serve.mjs`.
+// A static file server for playground/dist. `PORT=4319 node tools/serve.mjs`.
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'playground', 'dist');
-const port = Number(process.env.PORT ?? 4173);
+const port = Number(process.env.PORT ?? 4319);
 const TYPES = {
 	'.html': 'text/html; charset=utf-8',
 	'.js': 'text/javascript; charset=utf-8',

@@ -9,7 +9,7 @@
       "!test-results",
       "!playwright-report",
       "!node_modules",
-      "!tests/e2e/**/*-snapshots"
+      "!docs/palette-sheet.html"
     ]
   },
   "formatter": { "indentStyle": "tab", "lineWidth": 140 },

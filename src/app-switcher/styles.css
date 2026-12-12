@@ -64,7 +64,8 @@
 	display: flex;
 	flex-direction: column;
 	box-sizing: border-box;
-	width: min(34rem, 100vw - 1.5rem);
+	/* Percentages of a fixed box are of the window without its scrollbar: the popup never slips under one. */
+	width: min(34rem, 100% - 1.5rem);
 	margin: 0;
 	padding: 0;
 	border: 0;
@@ -228,7 +229,8 @@
 	margin: 0;
 	padding: 6px 8px;
 	border: 0;
-	border-radius: calc(var(--_radius) - 6px);
+	/* The surface's corner less the 4 px between them: the two curves stay parallel. */
+	border-radius: calc(var(--_radius) - 4px);
 	background: none;
 	color: inherit;
 	font: inherit;
@@ -268,14 +270,19 @@
 	box-shadow: 0 0 0 var(--_hairline) var(--_tile-ring);
 }
 
+/* Name and chip on one row, the line under both: a chip never narrows the line. */
 .ever-sw-panel .ever-sw-text {
-	display: flex;
+	display: grid;
 	flex: 1 1 auto;
-	flex-direction: column;
+	grid-template-columns: minmax(0, 1fr) auto;
+	column-gap: 8px;
+	align-items: center;
 	min-width: 0;
 }
 
 .ever-sw-panel .ever-sw-name {
+	grid-row: 1;
+	grid-column: 1;
 	overflow: hidden;
 	color: var(--ever-sw-fg, var(--_fg));
 	font-size: 14px;
@@ -287,6 +294,8 @@
 
 .ever-sw-panel .ever-sw-line {
 	display: -webkit-box;
+	grid-row: 2;
+	grid-column: 1 / -1;
 	overflow: hidden;
 	color: var(--ever-sw-muted, var(--_muted));
 	font-size: 12px;
@@ -298,8 +307,9 @@
 }
 
 .ever-sw-panel .ever-sw-chip {
-	flex: none;
-	padding: 1px 6px;
+	grid-row: 1;
+	grid-column: 2;
+	padding: 0 6px;
 	border-radius: 9999px;
 	box-shadow: inset 0 0 0 var(--_hairline) var(--ever-sw-border, var(--_border));
 	color: var(--ever-sw-muted, var(--_muted));
@@ -334,8 +344,8 @@
 	box-sizing: border-box;
 	min-height: 36px;
 	margin: 0;
-	padding: 6px 10px;
-	border-radius: calc(var(--_radius) - 6px);
+	padding: 6px 8px;
+	border-radius: calc(var(--_radius) - 4px);
 	color: var(--ever-sw-fg, var(--_fg));
 	font-size: 14px;
 	font-weight: 500;
@@ -362,6 +372,15 @@
 
 .ever-sw-panel .ever-sw-icon {
 	flex: none;
+}
+
+/* The plus sits where the rows' tiles sit and its label starts where their names start. */
+.ever-sw-panel .ever-sw-add {
+	gap: 10px;
+}
+
+.ever-sw-panel .ever-sw-add .ever-sw-icon {
+	margin: 0 8px;
 }
 
 @media (prefers-reduced-motion: reduce) {

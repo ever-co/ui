@@ -64,6 +64,8 @@ test('what is read is made safe', async () => {
 		order: []
 	});
 	assert.equal(sanitizePrefs({ placement: 'rail' }).placement, 'rail');
+	assert.equal(sanitizePrefs({ placement: 'header' }).placement, 'header');
+	assert.equal(sanitizePrefs({ placement: 'topbar' }).placement, undefined);
 	const storage = memory();
 	storage.setItem('ever-launcher:ada', '{not json');
 	assert.equal(await createBrowserPrefsStore(storage).read('ada'), null);

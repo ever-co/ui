@@ -80,7 +80,10 @@ export interface SwitcherEntry {
 	href?: string;
 	isCurrent: boolean;
 	chip?: 'soon' | 'beta';
-	/** "Ever Gauzy: ERP, CRM and HR in one app", plus "(Soon)" or "(current)". */
+	/**
+	 * "Ever Gauzy: ERP, CRM and HR in one app", plus ", Beta", ", Soon" or ", current". A comma, not brackets:
+	 * the words on screen must be found in the name (WCAG 2.5.3), and checkers leave bracketed text out of it.
+	 */
 	ariaLabel: string;
 }
 
@@ -156,28 +159,28 @@ export function resolveEntries(options: ResolveEntriesOptions): SwitcherEntry[] 
 			ariaLabel: `${app.name}: ${line}`
 		};
 		if (isCurrent) {
-			entry.ariaLabel += ` (${strings.current})`;
+			entry.ariaLabel += `, ${strings.current}`;
 		} else if (link) {
 			entry.href = link;
 			if (app.status === 'beta') {
 				entry.chip = 'beta';
-				entry.ariaLabel += ` (${strings.beta})`;
+				entry.ariaLabel += `, ${strings.beta}`;
 			}
 		} else {
 			entry.chip = 'soon';
-			entry.ariaLabel += ` (${strings.soon})`;
+			entry.ariaLabel += `, ${strings.soon}`;
 		}
 		entries.push(entry);
 	}
 	return entries;
 }
 
-/** Where the add item leads in Ever Platform from inside an app: the page that adds an app (signed in). */
+/** Where the add item leads in Ever Platform, from a site and from an app: the page that adds an app. */
 export const PLATFORM_ADD_APP_PATH = '/apps?add=app';
 
 /**
- * Where "+ Create your App" leads from a public site: Ever Platform's start page, which takes a visitor without
- * an account. (The add page asks for a sign-in first; lane P0 measured it on 2026-12-12.)
+ * Ever Platform's start page for a visitor without an account. Not the default yet: on 2026-12-12 it is on only
+ * on dev and cannot create an app. A site that wants it gives the add item its own address (`addHref`).
  */
 export const PLATFORM_START_PATH = '/start';
 
@@ -211,21 +214,18 @@ export interface ResolveAddItemOptions {
 	strings?: Partial<SwitcherStrings>;
 }
 
-function platformAddUrl(platformUrl: string, organizationHandle: string | null | undefined, context: SwitcherContext): string | undefined {
+function platformAddUrl(platformUrl: string, organizationHandle: string | null | undefined): string | undefined {
 	const base = httpUrl(platformUrl);
 	if (!base) {
 		return undefined;
-	}
-	if (context === 'site') {
-		return new URL(PLATFORM_START_PATH, base).href;
 	}
 	const path = organizationHandle ? `/o/${encodeURIComponent(organizationHandle)}${PLATFORM_ADD_APP_PATH}` : PLATFORM_ADD_APP_PATH;
 	return new URL(path, base).href;
 }
 
 /**
- * The add item, which is always there (PLAN §2.7). Site: "+ Create your App" → Ever Platform's start page for the
- * environment (no sign-up needed). App connected to Ever Platform: "+ Add" → that platform's add page. App on its own: "+ Add" →
+ * The add item, which is always there (PLAN §2.7). Site: "+ Create your App" → Ever Platform's add page for the
+ * environment. App connected to Ever Platform: "+ Add" → that platform's add page. App on its own: "+ Add" →
  * the app's own Apps settings page, and no Ever host is named.
  */
 export function resolveAddItem(options: ResolveAddItemOptions = {}): AddItem {
@@ -238,7 +238,7 @@ export function resolveAddItem(options: ResolveAddItemOptions = {}): AddItem {
 		const platform = options.apps?.find((app) => app.id === 'platform');
 		platformUrl = platform?.app?.[environment] ?? platform?.app?.prod;
 	}
-	const platformHref = platformUrl ? platformAddUrl(platformUrl, options.organizationHandle, context) : undefined;
+	const platformHref = platformUrl ? platformAddUrl(platformUrl, options.organizationHandle) : undefined;
 
 	if (context === 'site') {
 		return {

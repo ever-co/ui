@@ -9,7 +9,8 @@ export interface LauncherPrefs {
 	hidden: string[];
 	pinned: string[];
 	order: string[];
-	placement?: 'sidebar' | 'topbar' | 'rail';
+	/** Where the switcher sits in an app. The values every app and the Platform API already store. */
+	placement?: 'sidebar' | 'header' | 'rail';
 }
 
 export interface LauncherPrefsStore {
@@ -61,7 +62,7 @@ export function sanitizePrefs(value: unknown): LauncherPrefs | null {
 		pinned: uniqueStrings(raw.pinned),
 		order: uniqueStrings(raw.order)
 	};
-	if (raw.placement === 'sidebar' || raw.placement === 'topbar' || raw.placement === 'rail') {
+	if (raw.placement === 'sidebar' || raw.placement === 'header' || raw.placement === 'rail') {
 		prefs.placement = raw.placement;
 	}
 	return prefs;

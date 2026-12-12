@@ -78,6 +78,10 @@ export interface EverAppSwitcherProps {
 
 const CLOSE_ANIMATION_MS = 160;
 
+/** The figure in a row's tile, and the line weight that keeps its colour readable at that size. */
+const TILE_MARK_SIZE = 22;
+const TILE_MARK_WEIGHT = 0.8;
+
 // useLayoutEffect warns on the server in React 18; the popup only exists in a browser.
 const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -101,12 +105,15 @@ function CheckIcon() {
 	);
 }
 
+// Eight flat teeth between radius 5 and 6.7 around a 16 px box, and the hub.
+const GEAR_PATH =
+	'M6.88 3.13L7.13 1.36L8.87 1.36L9.12 3.13L10.65 3.76L12.08 2.68L13.32 3.92L12.24 5.35L12.87 6.88L14.64 7.13L14.64 8.87L12.87 9.12L12.24 10.65L13.32 12.08L12.08 13.32L10.65 12.24L9.12 12.87L8.87 14.64L7.13 14.64L6.88 12.87L5.35 12.24L3.92 13.32L2.68 12.08L3.76 10.65L3.13 9.12L1.36 8.87L1.36 7.13L3.13 6.88L3.76 5.35L2.68 3.92L3.92 2.68L5.35 3.76Z';
+
 function GearIcon() {
 	return (
 		<svg className="ever-sw-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-			<circle cx="8" cy="8" r="2.1" stroke="currentColor" strokeWidth="1.4" />
-			<circle cx="8" cy="8" r="5.6" stroke="currentColor" strokeWidth="2.4" strokeDasharray="2.2 2.2" />
-			<circle cx="8" cy="8" r="4.4" stroke="currentColor" strokeWidth="1.4" />
+			<path d={GEAR_PATH} stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+			<circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.3" />
 		</svg>
 	);
 }
@@ -121,6 +128,9 @@ interface CellProps {
 }
 
 function Cell({ entry, index, isActive, chipText, onPick, onFocusCell }: CellProps) {
+	// In the page the order is name, line, chip: the order of the accessible name, so the words on screen are found
+	// in it by a voice command. The stylesheet puts the chip at the right of the name. The spaces keep the words apart
+	// in that text; a grid draws none of them.
 	const content = (
 		<>
 			<span className="ever-sw-tile">
@@ -129,16 +139,16 @@ function Cell({ entry, index, isActive, chipText, onPick, onFocusCell }: CellPro
 					to={entry.figure.to}
 					via={entry.figure.via}
 					onDark={entry.figure.onDark}
-					size={22}
+					size={TILE_MARK_SIZE}
+					weight={TILE_MARK_WEIGHT}
 					spin={false}
 					theme="light"
 				/>
 			</span>
 			<span className="ever-sw-text">
-				<span className="ever-sw-name">{entry.shortName}</span>
-				<span className="ever-sw-line">{entry.line}</span>
+				<span className="ever-sw-name">{entry.shortName}</span> <span className="ever-sw-line">{entry.line}</span>{' '}
+				{chipText ? <span className="ever-sw-chip">{chipText}</span> : null}
 			</span>
-			{chipText ? <span className="ever-sw-chip">{chipText}</span> : null}
 			{entry.isCurrent ? <CheckIcon /> : null}
 		</>
 	);
@@ -246,15 +256,17 @@ function Panel({
 	}, [trigger]);
 
 	// A press moves focus into the list; hover and the first-visit sequence never do.
+	// It waits for the list to be placed: until then the list is hidden, and a hidden cell cannot take focus.
 	const isPinned = state.open && state.reason === 'press';
+	const isPlaced = placement !== null;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when the list gets pinned; moving the active cell later must not pull focus back
 	useEffect(() => {
 		const panel = panelRef.current;
-		if (!isPinned || !panel || panel.contains(document.activeElement)) {
+		if (!isPinned || !isPlaced || !panel || panel.contains(document.activeElement)) {
 			return;
 		}
 		cells()[activeIndex]?.focus();
-	}, [isPinned, cells]);
+	}, [isPinned, isPlaced, cells]);
 
 	// The scroll cue: a fade (and a small arrow at the bottom) on the edge that has more rows behind it.
 	const updateCue = useCallback(() => {

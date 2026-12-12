@@ -13,6 +13,8 @@ export interface EverMarkProps extends MarkColorInput, Omit<SVGProps<SVGSVGEleme
 	theme?: 'light' | 'dark';
 	/** An accessible name. Without one the figure is decoration and hidden from assistive technology. */
 	title?: string;
+	/** Extra line weight in figure units (the figure is 40 wide), for sizes under about 28 px where its lines thin out. */
+	weight?: number;
 	/** Accepted so today's `<EverMark disableBlend />` keeps compiling. The figure never blends: a blend changes its colour. */
 	disableBlend?: boolean;
 }
@@ -34,6 +36,7 @@ export const EverMark = forwardRef<SVGSVGElement, EverMarkProps>(function EverMa
 		bumping,
 		theme,
 		title,
+		weight = 0,
 		className,
 		style,
 		disableBlend: _disableBlend,
@@ -80,8 +83,12 @@ export const EverMark = forwardRef<SVGSVGElement, EverMarkProps>(function EverMa
 					<stop offset={1} style={{ stopColor: `var(--ever-mark-to, ${figure.to})` }} />
 				</linearGradient>
 			</defs>
-			<use href={`#${id}-p`} fill="#fff" />
-			<use href={`#${id}-p`} fill={`url(#${id})`} />
+			<use href={`#${id}-p`} fill="#fff" {...(weight > 0 ? { stroke: '#fff', strokeWidth: weight, strokeLinejoin: 'round' } : null)} />
+			<use
+				href={`#${id}-p`}
+				fill={`url(#${id})`}
+				{...(weight > 0 ? { stroke: `url(#${id})`, strokeWidth: weight, strokeLinejoin: 'round' } : null)}
+			/>
 		</svg>
 	);
 });

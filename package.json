@@ -101,6 +101,31 @@
     "./icons/*": "./dist/icons/*",
     "./package.json": "./package.json"
   },
+  "typesVersions": {
+    "*": {
+      "catalog": [
+        "dist/esm/catalog/index.d.ts"
+      ],
+      "catalog/about": [
+        "dist/esm/catalog/about.d.ts"
+      ],
+      "tokens": [
+        "dist/esm/tokens/index.d.ts"
+      ],
+      "mark": [
+        "dist/esm/mark/index.d.ts"
+      ],
+      "mark/react": [
+        "dist/esm/mark/react.d.ts"
+      ],
+      "app-switcher": [
+        "dist/esm/app-switcher/index.d.ts"
+      ],
+      "app-switcher/react": [
+        "dist/esm/app-switcher/react.d.ts"
+      ]
+    }
+  },
   "scripts": {
     "gen": "node tools/gen-data.mjs",
     "build": "node tools/build.mjs",
@@ -115,7 +140,8 @@
     "playground": "node tools/build-playground.mjs && node tools/serve.mjs",
     "test:unit": "node --test \"tests/unit/*.test.mjs\"",
     "test:e2e": "playwright test",
-    "test": "node tools/build.mjs && node --test \"tests/unit/*.test.mjs\""
+    "test": "node tools/build.mjs --icons && node --test \"tests/unit/*.test.mjs\"",
+    "verify": "biome check . && tsc -p tsconfig.json --noEmit && node tools/build.mjs --icons && node --test \"tests/unit/*.test.mjs\" && node tools/check-palette.mjs && node tools/check-size.mjs"
   },
   "peerDependencies": {
     "react": ">=18",

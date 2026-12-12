@@ -2,7 +2,7 @@
 //   index.html?page=site|app|marks&current=<id>&env=prod|stage|dev&theme=light|dark&intro=0&standalone=1
 //   ssr.html      the same site page rendered on the server first, then hydrated (React 19)
 //   react18.html  the site page on React 18
-// Serve it with `node tools/serve.mjs` (http://localhost:4173).
+// Serve it with `node tools/serve.mjs` (http://localhost:4319).
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

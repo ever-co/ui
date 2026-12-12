@@ -10,6 +10,12 @@ export interface PageOptions {
 	intro: boolean;
 	standalone: boolean;
 	exclude: string[];
+	/** A second figure in the header, as a phone bar and a desktop bar would both carry one. */
+	twin: boolean;
+	/** The header sits below the first screen. */
+	low: boolean;
+	/** Where the add item leads, when the site says so itself. */
+	add: string | undefined;
 }
 
 export function readOptions(search: string): PageOptions {
@@ -23,7 +29,10 @@ export function readOptions(search: string): PageOptions {
 		theme: query.get('theme') === 'dark' ? 'dark' : 'light',
 		intro: query.get('intro') !== '0',
 		standalone: query.get('standalone') === '1',
-		exclude: (query.get('exclude') ?? '').split(',').filter(Boolean)
+		exclude: (query.get('exclude') ?? '').split(',').filter(Boolean),
+		twin: query.get('twin') === '1',
+		low: query.get('low') === '1',
+		add: query.get('add') ?? undefined
 	};
 }
 
@@ -42,6 +51,7 @@ function SiteHeader({ options }: { options: PageOptions }) {
 						environment={options.environment}
 						intro={options.intro}
 						exclude={options.exclude}
+						addHref={options.add}
 					/>
 					<a className="pg-wordmark" href="#top" aria-label={`${product?.name ?? 'Ever'} home`}>
 						ever<span>{product && product.id !== 'platform' ? ` ${product.shortName.toLowerCase()}` : ''}</span>
@@ -51,6 +61,9 @@ function SiteHeader({ options }: { options: PageOptions }) {
 					<a href="#products">Products</a>
 					<a href="#pricing">Pricing</a>
 					<a href="#docs">Docs</a>
+					{options.twin ? (
+						<EverAppSwitcher apps={EVER_APPS} current={options.current} context="site" intro={options.intro} markSize={24} />
+					) : null}
 				</nav>
 			</div>
 		</header>
@@ -105,6 +118,7 @@ export function Page({ options }: { options: PageOptions }) {
 	}
 	return (
 		<>
+			{options.low ? <div style={{ height: '120vh' }} /> : null}
 			{options.page === 'app' ? <AppShell options={options} /> : <SiteHeader options={options} />}
 			<main className="pg-main" id="top">
 				<h1>{options.page === 'app' ? 'An app' : 'A public site'}</h1>
