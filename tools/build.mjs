@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { build } from 'esbuild';
 
+import { BRAND_NOTICE, svgFile, writeBrandNotice } from './brand-notice.mjs';
 import { readSources, resolveCatalog } from './gen-data.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -82,15 +83,18 @@ const about = Object.fromEntries(data.catalog.apps.map((app) => [app.id, app.abo
 const resolved = resolveCatalog(data).map((app) => ({ ...app, about: about[app.id] }));
 mkdirSync(join(dist, 'catalog'), { recursive: true });
 mkdirSync(join(dist, 'tokens'), { recursive: true });
-writeFileSync(join(dist, 'catalog/apps.json'), `${JSON.stringify({ apps: resolved }, null, 2)}\n`);
+writeFileSync(join(dist, 'catalog/apps.json'), `${JSON.stringify({ $notice: BRAND_NOTICE, apps: resolved }, null, 2)}\n`);
 cpSync(join(root, 'tokens/palette.json'), join(dist, 'tokens/palette.json'));
+writeBrandNotice(join(dist, 'catalog'));
+writeBrandNotice(join(dist, 'tokens'));
 
 const { markSvg } = await import(pathToFileURL(join(dist, 'esm/mark/index.js')).href);
 mkdirSync(join(dist, 'mark/svg'), { recursive: true });
 for (const app of resolved) {
-	writeFileSync(join(dist, 'mark/svg', `${app.id}.svg`), `${markSvg({ app: app.id, size: 64, adaptive: true })}\n`);
-	writeFileSync(join(dist, 'mark/svg', `${app.id}-dark.svg`), `${markSvg({ app: app.id, size: 64, theme: 'dark' })}\n`);
+	writeFileSync(join(dist, 'mark/svg', `${app.id}.svg`), svgFile(markSvg({ app: app.id, size: 64, adaptive: true })));
+	writeFileSync(join(dist, 'mark/svg', `${app.id}-dark.svg`), svgFile(markSvg({ app: app.id, size: 64, theme: 'dark' })));
 }
+writeBrandNotice(join(dist, 'mark/svg'));
 
 if (process.argv.includes('--icons')) {
 	run(process.execPath, ['tools/gen-icons.mjs']);

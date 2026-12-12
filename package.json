@@ -1,6 +1,6 @@
 {
   "name": "@ever-co/ui",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Ever's design system: the app catalog, the figure, its palette and the app switcher.",
   "repository": {
     "type": "git",
@@ -10,7 +10,7 @@
   "bugs": {
     "url": "https://github.com/ever-co/ui/issues"
   },
-  "license": "SEE LICENSE IN LICENSE-PENDING.md",
+  "license": "Apache-2.0 AND LicenseRef-Ever-Brand",
   "type": "module",
   "sideEffects": [
     "**/*.css"
@@ -19,7 +19,9 @@
     "dist",
     "README.md",
     "CHANGELOG.md",
-    "LICENSE-PENDING.md"
+    "LICENSE",
+    "NOTICE",
+    "TRADEMARKS.md"
   ],
   "exports": {
     "./catalog": {

@@ -22,6 +22,17 @@ body {
 	line-height: 1.5;
 }
 
+/* A page whose <html> is one screen high: <body> scrolls, the window does not. */
+html.pg-body-scroll {
+	height: 100%;
+	overflow: hidden;
+}
+
+html.pg-body-scroll body {
+	height: 100%;
+	overflow-y: auto;
+}
+
 .pg-header {
 	position: sticky;
 	top: 0;

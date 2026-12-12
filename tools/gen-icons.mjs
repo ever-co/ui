@@ -9,9 +9,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { Resvg } from '@resvg/resvg-js';
-
 import { EVER_APPS } from '../dist/esm/catalog/index.js';
 import { markSvg } from '../dist/esm/mark/index.js';
+import { svgFile, writeBrandNotice } from './brand-notice.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'dist/icons');
@@ -55,7 +55,7 @@ for (const app of EVER_APPS) {
 	const dir = join(out, app.id);
 	mkdirSync(dir, { recursive: true });
 	const files = {
-		'favicon.svg': Buffer.from(`${markSvg({ app: app.id, size: 32, adaptive: true, weight: WEIGHT[32], title: app.name })}\n`),
+		'favicon.svg': Buffer.from(svgFile(markSvg({ app: app.id, size: 32, adaptive: true, weight: WEIGHT[32], title: app.name }))),
 		'favicon.ico': ico([16, 32, 48].map((size) => ({ size, data: png(markSvg({ app: app.id, size, weight: WEIGHT[size] }), size) }))),
 		'apple-touch-icon.png': png(onTile(app.id, 180, 0.72), 180),
 		'icon-192.png': png(markSvg({ app: app.id, size: 192 }), 192),
@@ -67,4 +67,5 @@ for (const app of EVER_APPS) {
 		bytes += data.length;
 	}
 }
+writeBrandNotice(out);
 console.log(`wrote dist/icons (${EVER_APPS.length} products, ${(bytes / 1024).toFixed(0)} kB)`);

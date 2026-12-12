@@ -4,6 +4,7 @@ import { Page, readOptions } from './pages.js';
 
 const options = readOptions(window.location.search);
 document.documentElement.classList.toggle('dark', options.theme === 'dark');
+document.documentElement.classList.toggle('pg-body-scroll', options.bodyScroll);
 
 const container = document.getElementById('root');
 if (container) {

@@ -24,11 +24,15 @@ The package is not on npm yet (no publish token). Until it is, install the relea
 `dist/` and needs no build step:
 
 ```sh
-yarn add @ever-co/ui@git+https://github.com/ever-co/ui.git#v0.1.1
+# the tag as a tarball: works everywhere, also in a build image that has no git binary
+yarn add @ever-co/ui@https://github.com/ever-co/ui/archive/refs/tags/v0.1.2.tar.gz
 
-# the same tag as a tarball, for a build image that has no git:
-yarn add @ever-co/ui@https://github.com/ever-co/ui/archive/refs/tags/v0.1.1.tar.gz
+# the same tag through git (needs git on the machine that installs)
+yarn add @ever-co/ui@git+https://github.com/ever-co/ui.git#v0.1.2
 ```
+
+Use the tarball line in a Dockerfile: Yarn 1 answers "Couldn't find the binary git" for the git line when the
+image has no git (Node's Alpine images do not). The lockfile pins the tarball by its checksum.
 
 Both were checked with yarn 1.22 and pnpm 12 on Node 26, and in a Next.js 16 production build (React 19). The
 package has no dependencies and runs no script at install time. TypeScript finds the types under the `node`,
@@ -205,4 +209,6 @@ managers run those for git installs.
 
 ## Licence
 
-Not chosen yet: see `LICENSE-PENDING.md`.
+- **Code:** [Apache License 2.0](LICENSE). Copyright © 2026-present, Ever Co. LTD (see [NOTICE](NOTICE)).
+- **Ever brand assets** (the figure, each product's colours, the icons, the product names and lines, the "ever" wordmark): not under that licence, all rights reserved. What they are and how they may be used: [TRADEMARKS.md](TRADEMARKS.md).
+- A fork of this software must replace the brand assets with its own.

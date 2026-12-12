@@ -131,6 +131,42 @@ test.describe('first-visit sequence', () => {
 		await expect(panel(page)).toHaveCount(0);
 	});
 
+	test('a page that scrolls inside <body>, not the window: scrolling further than 40 px stops it there too', async ({ page }) => {
+		await recordIntro(page);
+		await page.goto('/index.html?bodyscroll=1');
+		await expect(page.locator('.ever-sw-intro')).toBeAttached({ timeout: 3000 });
+		await page.evaluate(() => {
+			document.body.scrollTop = 30;
+		});
+		await page.waitForTimeout(100);
+		await expect(page.locator('.ever-sw-intro')).toBeAttached();
+		await page.evaluate(() => {
+			document.body.scrollTop = 160;
+		});
+		await expect(page.locator('.ever-sw-intro')).toHaveCount(0);
+		expect(await page.evaluate(() => [window.scrollY, document.body.scrollTop])).toEqual([0, 160]);
+		await page.waitForTimeout(3000);
+		expect(await introLog(page)).toEqual(['pointer:on', 'pointer:off']);
+		await expect(panel(page)).toHaveCount(0);
+	});
+
+	test('a list that scrolls elsewhere on the page does not stop it', async ({ page }) => {
+		await recordIntro(page);
+		await page.goto('/index.html');
+		await expect(page.locator('.ever-sw-intro')).toBeAttached({ timeout: 3000 });
+		await page.evaluate(() => {
+			const box = document.createElement('div');
+			box.id = 'side-list';
+			box.style.cssText = 'position:fixed;right:0;bottom:0;width:120px;height:80px;overflow:auto';
+			box.innerHTML = '<div style="height:900px"></div>';
+			document.body.append(box);
+			box.scrollTop = 400;
+		});
+		await expect(panel(page)).toBeVisible({ timeout: 3000 });
+		await expect(panel(page)).toHaveCount(0, { timeout: 6000 });
+		expect(await introLog(page)).toEqual(SEQUENCE);
+	});
+
 	test('the visitor hovers the open list: the pointer goes and the list is theirs', async ({ page }) => {
 		await recordIntro(page);
 		await page.goto('/index.html');

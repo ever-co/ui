@@ -16,6 +16,8 @@ export interface PageOptions {
 	low: boolean;
 	/** Where the add item leads, when the site says so itself. */
 	add: string | undefined;
+	/** The page scrolls inside <body>, not the window (as on sites whose <html> is one screen high). */
+	bodyScroll: boolean;
 }
 
 export function readOptions(search: string): PageOptions {
@@ -32,7 +34,8 @@ export function readOptions(search: string): PageOptions {
 		exclude: (query.get('exclude') ?? '').split(',').filter(Boolean),
 		twin: query.get('twin') === '1',
 		low: query.get('low') === '1',
-		add: query.get('add') ?? undefined
+		add: query.get('add') ?? undefined,
+		bodyScroll: query.get('bodyscroll') === '1'
 	};
 }
 
