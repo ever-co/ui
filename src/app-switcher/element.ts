@@ -1,0 +1,65 @@
+/**
+ * `@ever-co/ui/app-switcher/element`: the switcher as custom elements, for hosts without React (Angular, SolidJS,
+ * plain pages).
+ *
+ *   <ever-mark app="gauzy" size="32"></ever-mark>               the figure
+ *   <ever-app-switcher current="gauzy" context="app">           the figure that opens the list
+ *   <ever-app-rail current="gauzy">                             the vertical bar
+ *
+ * Call `defineEverElements()` once in the browser. Text settings are attributes (`platform-url="…"`) and
+ * properties (`element.platformUrl = …`); lists and objects (`apps`, `yourApps`, `prefs`, `links`, `strings`)
+ * are properties. The elements draw into their own light DOM, so the package's stylesheets and the `--ever-sw-*`
+ * properties style them as they style the React components.
+ *
+ * Events (all bubble):
+ *   ever-navigate      a link is about to be followed; detail { kind, href, id?, entry? }. Cancel it to navigate
+ *                      yourself (a client-side router).
+ *   ever-open-change   the list opened or closed; detail { open, reason }.
+ *   ever-prefs-change  the preferences the element shows changed (it was given a `session`); detail { prefs,
+ *                      status, mode }.
+ */
+import type { NavigateDetail } from './dom/rail.js';
+import { defineEverMark, type EverMarkElement } from './element/mark.js';
+import { defineEverAppRail, type EverAppRailElement } from './element/rail.js';
+import { defineEverAppSwitcher, type EverAppSwitcherElement } from './element/switcher.js';
+import type { OpenState } from './open-controller.js';
+import type { PrefsSnapshot } from './prefs-session.js';
+
+/**
+ * Registers every element an app uses: `<ever-mark>`, `<ever-app-switcher>` and `<ever-app-rail>`. Safe to
+ * import and to call anywhere: on a server (no `customElements`) it does nothing and answers false, and a second
+ * call changes nothing.
+ *
+ * A public site needs the first two only: call `defineEverMark()` and `defineEverAppSwitcher()` instead, and
+ * the rail's code stays out of the page.
+ */
+export function defineEverElements(): boolean {
+	const isMarkDefined = defineEverMark();
+	const isSwitcherDefined = defineEverAppSwitcher();
+	return defineEverAppRail() && isMarkDefined && isSwitcherDefined;
+}
+
+export interface EverElementEventMap {
+	'ever-navigate': CustomEvent<NavigateDetail>;
+	'ever-open-change': CustomEvent<OpenState>;
+	'ever-prefs-change': CustomEvent<PrefsSnapshot>;
+}
+
+declare global {
+	interface HTMLElementTagNameMap {
+		'ever-mark': EverMarkElement;
+		'ever-app-switcher': EverAppSwitcherElement;
+		'ever-app-rail': EverAppRailElement;
+	}
+	interface HTMLElementEventMap extends EverElementEventMap {}
+}
+
+export type { SwitcherOptions } from './dom/popup.js';
+export type { NavigateDetail, RailOptions } from './dom/rail.js';
+export { defineEverMark, EVER_MARK_TAG, type EverMarkElement } from './element/mark.js';
+export { defineEverAppRail, EVER_APP_RAIL_TAG, type EverAppRailElement } from './element/rail.js';
+export { defineEverAppSwitcher, EVER_APP_SWITCHER_TAG, type EverAppSwitcherElement } from './element/switcher.js';
+export type { SwitcherApp, SwitcherEntry, YourApp } from './links.js';
+export type { OpenState } from './open-controller.js';
+export type { LauncherPrefs } from './prefs.js';
+export type { PrefsSession, PrefsSnapshot } from './prefs-session.js';

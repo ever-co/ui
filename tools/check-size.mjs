@@ -15,15 +15,41 @@ export const BUDGETS = {
 	'app-switcher/react + catalog (what an Ever site ships)': { entry: ['app-switcher/react.js', 'catalog/index.js'], limit: 15 * 1024 },
 	// The whole core: an app's settings page loads all of it (preferences, stores, settings logic). A site does not.
 	'app-switcher (the whole core, no renderer)': { entry: ['app-switcher/index.js'], limit: 12 * 1024 },
+	// A site without React (SolidJS, plain pages) registers the figure and the switcher, and leaves the rail out:
+	// the named imports below are what such a site writes, and its bundler drops the rest.
+	'app-switcher/element + catalog (a site without React: figure + switcher)': {
+		entry: ['app-switcher/element.js', 'catalog/index.js'],
+		names: [['defineEverAppSwitcher', 'defineEverMark'], ['EVER_APPS']],
+		limit: 15 * 1024
+	},
+	// An app without React: every element, the rail included. No budget in the plan; this one keeps it honest.
+	'app-switcher/element + catalog (an app without React: all elements)': {
+		entry: ['app-switcher/element.js', 'catalog/index.js'],
+		limit: 20 * 1024
+	},
+	// A React app: the rail beside the list.
+	'app-switcher/react + rail + catalog (a React app)': {
+		entry: ['app-switcher/react.js', 'app-switcher/rail.js', 'catalog/index.js'],
+		limit: 20 * 1024
+	},
 	'mark/react (the figure alone)': { entry: ['mark/react.js'], limit: 4 * 1024 }
 };
 
-const CSS = { 'styles.css (list + figure)': 'dist/css/ever-ui.css', 'mark.css (figure alone)': 'dist/css/mark.css' };
+const CSS = {
+	'styles.css (list + figure)': 'dist/css/ever-ui.css',
+	'app.css (list + figure + rail)': 'dist/css/app.css',
+	'mark.css (figure alone)': 'dist/css/mark.css'
+};
 
 export async function measure() {
 	const rows = [];
-	for (const [name, { entry, limit }] of Object.entries(BUDGETS)) {
-		const source = entry.map((file) => `export * from ${JSON.stringify(join(root, 'dist/esm', file).replace(/\\/g, '/'))};`).join('\n');
+	for (const [name, { entry, names, limit }] of Object.entries(BUDGETS)) {
+		const source = entry
+			.map(
+				(file, index) =>
+					`export ${names ? `{ ${names[index].join(', ')} }` : '*'} from ${JSON.stringify(join(root, 'dist/esm', file).replace(/\\/g, '/'))};`
+			)
+			.join('\n');
 		const result = await build({
 			stdin: { contents: source, resolveDir: root, loader: 'js' },
 			bundle: true,

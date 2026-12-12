@@ -1,9 +1,10 @@
 import { EverAppSwitcher } from '../../src/app-switcher/react.js';
 import { EVER_APPS } from '../../src/catalog/index.js';
 import { EverMark } from '../../src/mark/react.js';
+import { Shell } from './shell.js';
 
 export interface PageOptions {
-	page: 'site' | 'app' | 'marks';
+	page: 'site' | 'app' | 'marks' | 'shell';
 	current: string;
 	environment: 'prod' | 'stage' | 'dev';
 	theme: 'light' | 'dark';
@@ -18,6 +19,15 @@ export interface PageOptions {
 	add: string | undefined;
 	/** The page scrolls inside <body>, not the window (as on sites whose <html> is one screen high). */
 	bodyScroll: boolean;
+	/** The shell page: the signed-in person ('' = signed out), where their set is kept, how many own apps they have. */
+	user: string;
+	store: 'account' | 'standalone' | 'browser';
+	own: number;
+	/** The app's own default for where the switcher sits, until the person chooses. */
+	placement: 'sidebar' | 'header' | 'rail';
+	view: 'tasks' | 'settings';
+	/** The host takes a pick over (a client-side router): the browser does not navigate. */
+	hold: boolean;
 }
 
 export function readOptions(search: string): PageOptions {
@@ -25,7 +35,7 @@ export function readOptions(search: string): PageOptions {
 	const page = query.get('page');
 	const environment = query.get('env');
 	return {
-		page: page === 'app' || page === 'marks' ? page : 'site',
+		page: page === 'app' || page === 'marks' || page === 'shell' ? page : 'site',
 		current: query.get('current') ?? 'platform',
 		environment: environment === 'dev' || environment === 'stage' ? environment : 'prod',
 		theme: query.get('theme') === 'dark' ? 'dark' : 'light',
@@ -35,7 +45,13 @@ export function readOptions(search: string): PageOptions {
 		twin: query.get('twin') === '1',
 		low: query.get('low') === '1',
 		add: query.get('add') ?? undefined,
-		bodyScroll: query.get('bodyscroll') === '1'
+		bodyScroll: query.get('bodyscroll') === '1',
+		user: query.get('user') ?? 'ada',
+		store: query.get('store') === 'standalone' ? 'standalone' : query.get('store') === 'browser' ? 'browser' : 'account',
+		own: Math.max(0, Math.min(6, Number(query.get('own') ?? 0) || 0)),
+		placement: query.get('placement') === 'header' ? 'header' : query.get('placement') === 'sidebar' ? 'sidebar' : 'rail',
+		view: query.get('view') === 'settings' ? 'settings' : 'tasks',
+		hold: query.get('hold') === '1'
 	};
 }
 
@@ -118,6 +134,9 @@ function Marks() {
 export function Page({ options }: { options: PageOptions }) {
 	if (options.page === 'marks') {
 		return <Marks />;
+	}
+	if (options.page === 'shell') {
+		return <Shell options={options} />;
 	}
 	return (
 		<>

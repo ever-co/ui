@@ -109,3 +109,45 @@ html.pg-body-scroll body {
 		display: none;
 	}
 }
+
+/* An app's shell: the rail on the left edge, a top bar and the page beside it. */
+.pg-shell {
+	display: flex;
+	height: 100dvh;
+}
+
+.pg-shell-page {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-width: 0;
+	overflow-y: auto;
+}
+
+.pg-shell-bar {
+	display: flex;
+	flex: none;
+	gap: 12px;
+	align-items: center;
+	height: 56px;
+	padding: 0 20px;
+	border-bottom: 1px solid var(--pg-border);
+}
+
+.pg-shell-bar .pg-nav {
+	margin-inline-start: auto;
+}
+
+.pg-shell-main {
+	max-width: 60rem;
+	padding: 24px 20px 80px;
+}
+
+.pg-shell-main a {
+	color: inherit;
+}
+
+.pg-slot {
+	display: flex;
+	flex: none;
+}

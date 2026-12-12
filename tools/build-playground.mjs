@@ -26,6 +26,19 @@ const shared = {
 	logLevel: 'warning'
 };
 await build({ ...shared, outfile: join(out, 'playground.js') });
+// The hosts without React. The build fails if React finds its way into this file.
+const elementBuild = await build({
+	...shared,
+	entryPoints: [join(root, 'playground/src/element-host.ts')],
+	outfile: join(out, 'element-host.js'),
+	metafile: true
+});
+const strays = Object.keys(elementBuild.metafile.inputs).filter(
+	(file) => /node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(file) || /\.tsx$/.test(file)
+);
+if (strays.length > 0) {
+	throw new Error(`The element host must not pull in React: ${strays.join(', ')}`);
+}
 await build({
 	...shared,
 	outfile: join(out, 'playground.react18.js'),
@@ -50,7 +63,9 @@ const { createElement } = await import('react');
 const serverHtml = renderToString(createElement(Page, { options: readOptions('') }));
 rmSync(join(out, 'pages.server.mjs'));
 
-const css = `${readFileSync(join(root, 'src/mark/mark.css'), 'utf8')}\n${readFileSync(join(root, 'src/app-switcher/styles.css'), 'utf8')}`;
+const css = ['mark/mark.css', 'app-switcher/styles.css', 'app-switcher/rail.css']
+	.map((file) => readFileSync(join(root, 'src', file), 'utf8'))
+	.join('\n');
 writeFileSync(join(out, 'ever-ui.css'), css);
 cpSync(join(root, 'playground/playground.css'), join(out, 'playground.css'));
 
@@ -71,5 +86,6 @@ const page = (script, body) => `<!doctype html>
 `;
 writeFileSync(join(out, 'index.html'), page('playground.js', '<div id="root"></div>'));
 writeFileSync(join(out, 'react18.html'), page('playground.react18.js', '<div id="root"></div>'));
+writeFileSync(join(out, 'element.html'), page('element-host.js', '<div id="root"></div>'));
 writeFileSync(join(out, 'ssr.html'), page('playground.js', `<div id="root" data-ssr>${serverHtml}</div>`));
 console.log('built playground/dist');

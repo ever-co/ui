@@ -465,3 +465,9 @@
 	border-radius: 50%;
 	opacity: 0;
 }
+
+/* The switcher as a custom element (@ever-co/ui/app-switcher/element): the figure button sits in it. */
+ever-app-switcher {
+	display: inline-flex;
+	line-height: 0;
+}

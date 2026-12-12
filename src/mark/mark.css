@@ -59,3 +59,9 @@
 		animation: none;
 	}
 }
+
+/* The figure as a custom element (@ever-co/ui/app-switcher/element). */
+ever-mark {
+	display: inline-flex;
+	line-height: 0;
+}

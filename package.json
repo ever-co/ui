@@ -98,8 +98,40 @@
         "default": "./dist/cjs/app-switcher/react.js"
       }
     },
+    "./app-switcher/rail": {
+      "import": {
+        "types": "./dist/esm/app-switcher/rail.d.ts",
+        "default": "./dist/esm/app-switcher/rail.js"
+      },
+      "require": {
+        "types": "./dist/cjs/app-switcher/rail.d.ts",
+        "default": "./dist/cjs/app-switcher/rail.js"
+      }
+    },
+    "./app-switcher/dom": {
+      "import": {
+        "types": "./dist/esm/app-switcher/dom/index.d.ts",
+        "default": "./dist/esm/app-switcher/dom/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/app-switcher/dom/index.d.ts",
+        "default": "./dist/cjs/app-switcher/dom/index.js"
+      }
+    },
+    "./app-switcher/element": {
+      "import": {
+        "types": "./dist/esm/app-switcher/element.d.ts",
+        "default": "./dist/esm/app-switcher/element.js"
+      },
+      "require": {
+        "types": "./dist/cjs/app-switcher/element.d.ts",
+        "default": "./dist/cjs/app-switcher/element.js"
+      }
+    },
     "./app-switcher/styles.css": "./dist/css/app-switcher.css",
+    "./app-switcher/rail.css": "./dist/css/rail.css",
     "./styles.css": "./dist/css/ever-ui.css",
+    "./app.css": "./dist/css/app.css",
     "./icons/*": "./dist/icons/*",
     "./package.json": "./package.json"
   },
@@ -125,6 +157,15 @@
       ],
       "app-switcher/react": [
         "dist/esm/app-switcher/react.d.ts"
+      ],
+      "app-switcher/rail": [
+        "dist/esm/app-switcher/rail.d.ts"
+      ],
+      "app-switcher/dom": [
+        "dist/esm/app-switcher/dom/index.d.ts"
+      ],
+      "app-switcher/element": [
+        "dist/esm/app-switcher/element.d.ts"
       ]
     }
   },
