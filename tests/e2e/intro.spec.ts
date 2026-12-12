@@ -187,8 +187,16 @@ test.describe('first-visit sequence', () => {
 	test('a consent box answered with the keyboard: the sequence runs after it too', async ({ page }) => {
 		await recordIntro(page);
 		await page.goto('/index.html?consent=dialog');
-		await page.getByRole('button', { name: 'Accept' }).focus();
-		await page.waitForTimeout(1500);
+		await expect(page.locator('.pg-consent')).toBeVisible();
+		await page.waitForTimeout(700);
+		// Tab is the way to the box, not going on with the page.
+		for (let presses = 0; presses < 12; presses += 1) {
+			await page.keyboard.press('Tab');
+			if (await page.getByRole('button', { name: 'Accept' }).evaluate((button) => button === document.activeElement)) {
+				break;
+			}
+		}
+		await expect(page.getByRole('button', { name: 'Accept' })).toBeFocused();
 		await page.keyboard.press('Enter');
 		await expect(page.locator('.pg-consent')).toHaveCount(0);
 		await expect(panel(page)).toBeVisible({ timeout: 5000 });

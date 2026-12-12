@@ -161,9 +161,10 @@ export function startIntro(host: IntroHost): IntroHandle {
 			wait();
 		});
 	};
-	// A press, a key or the wheel anywhere but in the layer: the visitor went on with the page.
+	// A press, a key or the wheel anywhere but in the layer: the visitor went on with the page. Tab is how a
+	// keyboard gets to the layer.
 	const onAct = (event: Event) => {
-		if (layer && !(event.target instanceof Node && layer.contains(event.target))) {
+		if (layer && (event as KeyboardEvent).key !== 'Tab' && !(event.target instanceof Node && layer.contains(event.target))) {
 			stop();
 		}
 	};
@@ -193,6 +194,8 @@ function layerInTheWay(host: IntroHost): Element | undefined {
 				rect.top < box.bottom + INTRO_PANEL_ROOM.height &&
 				rect.right > left &&
 				rect.left < left + INTRO_PANEL_ROOM.width &&
+				// An open list of this package is a dialog too, and is no reason to wait.
+				!element.classList.contains('ever-sw-panel') &&
 				element.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) !== false
 			);
 		});

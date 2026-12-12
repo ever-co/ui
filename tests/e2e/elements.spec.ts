@@ -286,6 +286,19 @@ for (const host of HOSTS) {
 			expect(await introLog(page)).toEqual([]);
 		});
 
+		test('a consent box the page names in intro-defer-while: the first-visit sequence waits for the answer', async ({ page }) => {
+			await recordIntro(page);
+			await page.goto(`/element.html?host=${host}&page=site&current=co&consent=1`);
+			await expect(page.locator('.pg-consent')).toBeVisible();
+			await page.waitForTimeout(2500);
+			expect(await introLog(page)).toEqual([]);
+			expect(await page.evaluate(() => localStorage.getItem('ever-switcher-intro-seen'))).toBeNull();
+			await page.getByRole('button', { name: 'Accept' }).click();
+			await expect(panel(page)).toBeVisible({ timeout: 5000 });
+			await expect(panel(page)).toHaveCount(0, { timeout: 7000 });
+			expect(await introLog(page)).toEqual(['pointer:on', 'panel:on', 'pointer:off', 'panel:off']);
+		});
+
 		test('taken out of the page while open, its list goes with it', async ({ page }) => {
 			await openHost(page, host, 'placement=header');
 			await trigger(page).click();
