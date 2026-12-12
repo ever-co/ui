@@ -22,11 +22,20 @@ export const BUDGETS = {
 		names: [['defineEverAppSwitcher', 'defineEverMark'], ['EVER_APPS']],
 		limit: 15 * 1024
 	},
-	// An app without React: every element, the rail included. No budget in the plan; this one keeps it honest.
-	'app-switcher/element + catalog (an app without React: all elements)': {
+	// An app's shell without React: the figure, the switcher and the rail. The plan's budget is for sites; this
+	// one and the next two keep the apps honest.
+	'app-switcher/element + catalog (an app without React: figure, switcher, rail)': {
 		entry: ['app-switcher/element.js', 'catalog/index.js'],
+		names: [['defineEverElements'], ['EVER_APPS']],
 		limit: 20 * 1024
 	},
+	// What the Apps settings page adds, in its own chunk.
+	'app-switcher/element (the settings blocks alone)': {
+		entry: ['app-switcher/element.js'],
+		names: [['defineEverAppsSettings']],
+		limit: 12 * 1024
+	},
+	'app-switcher/settings (the settings blocks for React)': { entry: ['app-switcher/settings-react.js'], limit: 12 * 1024 },
 	// A React app: the rail beside the list.
 	'app-switcher/react + rail + catalog (a React app)': {
 		entry: ['app-switcher/react.js', 'app-switcher/rail.js', 'catalog/index.js'],
@@ -37,7 +46,7 @@ export const BUDGETS = {
 
 const CSS = {
 	'styles.css (list + figure)': 'dist/css/ever-ui.css',
-	'app.css (list + figure + rail)': 'dist/css/app.css',
+	'app.css (list + figure + rail + settings)': 'dist/css/app.css',
 	'mark.css (figure alone)': 'dist/css/mark.css'
 };
 

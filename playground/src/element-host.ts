@@ -4,8 +4,9 @@
 // to get right: when it is created, connected and defined, and when its properties arrive.
 //
 //   element.html?host=angular|solid&page=shell|site&placement=rail|header&view=settings&store=none
-//               &current=<id>&own=<n>&theme=dark&hold=1
+//               &current=<id>&own=<n>&theme=dark&hold=1&intro=0
 import {
+	defineEverAppsSettings,
 	defineEverElements,
 	type EverAppRailElement,
 	type EverAppSwitcherElement,
@@ -26,6 +27,7 @@ const own = Math.max(0, Math.min(6, Number(query.get('own') ?? 0) || 0));
 const hold = query.get('hold') === '1';
 const theme = query.get('theme') === 'dark' ? 'dark' : undefined;
 const isSettings = query.get('view') === 'settings' && !isSite;
+const hasIntro = query.get('intro') !== '0';
 // store=none: no session; the host keeps the set in a field and stores what the settings element reports.
 const hasSession = !isSite && query.get('store') !== 'none';
 document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -89,6 +91,9 @@ function angularHost(): EverElement {
 	if (theme) {
 		element.setAttribute('theme', theme);
 	}
+	if (!hasIntro) {
+		element.setAttribute('intro', 'false');
+	}
 	slot.append(element);
 	for (const type of EVENTS) {
 		element.addEventListener(type, record);
@@ -113,6 +118,7 @@ function solidHost(): EverElement {
 	// the element is defined: the element has to pick them up when it upgrades.
 	const template = document.createElement('template');
 	const attributes = [
+		hasIntro ? '' : 'intro="false"',
 		`current="${current}"`,
 		isSite ? 'context="site"' : tag === 'ever-app-switcher' ? 'context="app"' : '',
 		theme ? `theme="${theme}"` : ''
@@ -191,6 +197,10 @@ const blocks = isSettings ? settingsHost(element) : null;
 if (host === 'solid') {
 	// The chunk with the elements arrives after the component has rendered.
 	defineEverElements();
+}
+if (isSettings) {
+	// The settings route registers its own element.
+	defineEverAppsSettings();
 }
 
 page.__host = {

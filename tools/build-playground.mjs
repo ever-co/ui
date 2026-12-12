@@ -1,7 +1,9 @@
 // Builds the playground: one page per mode for Playwright and for looking at the switcher by hand.
 //   index.html?page=site|app|marks&current=<id>&env=prod|stage|dev&theme=light|dark&intro=0&standalone=1
 //   ssr.html      the same site page rendered on the server first, then hydrated (React 19)
+//   ssr-shell.html  an app's shell with the rail and the Apps settings page, rendered on the server first
 //   react18.html  the site page on React 18
+//   element.html  the hosts without React (Angular style, SolidJS style)
 // Serve it with `node tools/serve.mjs` (http://localhost:4319).
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -61,6 +63,9 @@ const { Page, readOptions } = await import(pathToFileURL(join(out, 'pages.server
 const { renderToString } = await import('react-dom/server');
 const { createElement } = await import('react');
 const serverHtml = renderToString(createElement(Page, { options: readOptions('') }));
+// The shell is hydrated with the query it was rendered with, whatever the address says.
+const SHELL_QUERY = 'page=shell&current=gauzy&own=2&view=settings';
+const shellHtml = renderToString(createElement(Page, { options: readOptions(`?${SHELL_QUERY}`) }));
 rmSync(join(out, 'pages.server.mjs'));
 
 const css = ['mark/mark.css', 'app-switcher/styles.css', 'app-switcher/rail.css', 'app-switcher/settings.css']
@@ -88,4 +93,8 @@ writeFileSync(join(out, 'index.html'), page('playground.js', '<div id="root"></d
 writeFileSync(join(out, 'react18.html'), page('playground.react18.js', '<div id="root"></div>'));
 writeFileSync(join(out, 'element.html'), page('element-host.js', '<div id="root"></div>'));
 writeFileSync(join(out, 'ssr.html'), page('playground.js', `<div id="root" data-ssr>${serverHtml}</div>`));
+writeFileSync(
+	join(out, 'ssr-shell.html'),
+	page('playground.js', `<div id="root" data-ssr data-query="${SHELL_QUERY.replace(/&/g, '&amp;')}">${shellHtml}</div>`)
+);
 console.log('built playground/dist');

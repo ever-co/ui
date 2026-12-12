@@ -62,7 +62,8 @@ let tooltipCount = 0;
  * Tooltips for every element under `root` that carries `data-tip-title` (and optionally `data-tip-line`,
  * `data-tip-chip`). A mouse resting for 300 ms shows one, keyboard focus shows it at once, Escape hides it. A
  * touch never shows one: a tap goes straight to the app. The tooltip is drawn at the end of <body>, so no scroll
- * area clips it, and the element it belongs to names it with `aria-describedby` while it shows.
+ * area clips it. It is for the eye only (`aria-hidden`): the element carries its own accessible name and
+ * description, which are there whether or not a tooltip shows.
  */
 export function attachTooltips(root: HTMLElement, options: TooltipsOptions = {}): TooltipsHandle {
 	tooltipCount += 1;
@@ -80,12 +81,11 @@ export function attachTooltips(root: HTMLElement, options: TooltipsOptions = {})
 		clearTimeout(timer);
 		timer = undefined;
 		waitingFor = null;
-		anchor?.removeAttribute('aria-describedby');
 		anchor = null;
 		tip?.remove();
 		tip = null;
 		document.removeEventListener('keydown', onKeyDown, true);
-		window.removeEventListener('scroll', hide, true);
+		window.removeEventListener('scroll', onScroll, true);
 		window.removeEventListener('resize', hide);
 	};
 
@@ -103,33 +103,49 @@ export function attachTooltips(root: HTMLElement, options: TooltipsOptions = {})
 		const box = document.createElement('div');
 		box.id = id;
 		box.className = options.className ? `ever-tip ${options.className}` : 'ever-tip';
-		box.setAttribute('role', 'tooltip');
+		box.setAttribute('aria-hidden', 'true');
 		if (theme) {
 			box.setAttribute('data-theme', theme);
 		}
-		// The element's own name already says the title: for assistive technology the tooltip adds the rest.
 		box.innerHTML =
-			`<span class="ever-tip-title" aria-hidden="true">${esc(title)}</span>` +
+			`<span class="ever-tip-title">${esc(title)}</span>` +
 			(line ? `<span class="ever-tip-line">${esc(line)}</span>` : '') +
 			(chip ? `<span class="ever-tip-chip">${esc(chip)}</span>` : '');
 		document.body.append(box);
-		const place = placeTooltip(
-			element.getBoundingClientRect(),
-			{ width: box.offsetWidth, height: box.offsetHeight },
-			{ width: document.documentElement.clientWidth, height: window.innerHeight },
-			getComputedStyle(element).direction === 'rtl' ? 'left' : 'right'
-		);
-		box.style.left = `${place.left}px`;
-		box.style.top = `${place.top}px`;
-		box.setAttribute('data-side', place.side);
 		tip = box;
 		anchor = element;
-		element.setAttribute('aria-describedby', id);
+		position();
 		document.addEventListener('keydown', onKeyDown, true);
-		window.addEventListener('scroll', hide, { capture: true, passive: true });
+		window.addEventListener('scroll', onScroll, { capture: true, passive: true });
 		window.addEventListener('resize', hide);
 	};
 
+	function position() {
+		if (!tip || !anchor) {
+			return;
+		}
+		const place = placeTooltip(
+			anchor.getBoundingClientRect(),
+			{ width: tip.offsetWidth, height: tip.offsetHeight },
+			{ width: document.documentElement.clientWidth, height: window.innerHeight },
+			getComputedStyle(anchor).direction === 'rtl' ? 'left' : 'right'
+		);
+		tip.style.left = `${place.left}px`;
+		tip.style.top = `${place.top}px`;
+		tip.setAttribute('data-side', place.side);
+	}
+	// Something scrolled. Under the mouse the tile has moved away: the tooltip goes. A tile that has the keyboard's
+	// focus was scrolled into view by that very move: the tooltip follows it.
+	function onScroll() {
+		const box = anchor?.matches(':focus-visible') ? anchor.getBoundingClientRect() : null;
+		const under = box ? document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) : null;
+		// Scrolled out of sight (a wheel over the list while a tile has focus): no tooltip beside nothing.
+		if (anchor && under && anchor.contains(under)) {
+			position();
+		} else {
+			hide();
+		}
+	}
 	function onKeyDown(event: KeyboardEvent) {
 		if (event.key === 'Escape') {
 			hide();

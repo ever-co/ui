@@ -11,7 +11,7 @@ export interface SettingsRow {
 	isPinned: boolean;
 	/** False for the app the person is in: it cannot be hidden. */
 	canHide: boolean;
-	/** False when the row is hidden, and when the pin limit is reached and this row is not pinned. */
+	/** False for a row that is not pinned when it is hidden or the pin limit is reached. A pinned row can always be unpinned. */
 	canPin: boolean;
 	canMoveUp: boolean;
 	canMoveDown: boolean;
@@ -55,7 +55,7 @@ export function settingsRows(entries: ReadonlyArray<SwitcherEntry>, prefs: Launc
 			isHidden,
 			isPinned,
 			canHide: !entry.isCurrent,
-			canPin: !isHidden && (isPinned || pinnedCount < PIN_LIMIT),
+			canPin: isPinned || (!isHidden && pinnedCount < PIN_LIMIT),
 			canMoveUp: position > 1,
 			canMoveDown: position < groupSize,
 			position,

@@ -67,7 +67,8 @@ interface TilePlace {
 }
 
 function tile(entry: SwitcherEntry, { index, isTabStop, isGroupStart, prefix, currentWord }: TilePlace): string {
-	// The name is the name; the line is the tooltip's part, read as the description when the tooltip shows.
+	// The name is the name; the line is its description, read after it. The tooltip shows both to the eye.
+	const describedBy = entry.line ? `${prefix}-d-${entry.id}` : null;
 	let label = entry.name;
 	if (entry.chipLabel) {
 		label += `, ${entry.chipLabel}`;
@@ -82,6 +83,7 @@ function tile(entry: SwitcherEntry, { index, isTabStop, isGroupStart, prefix, cu
 		'aria-disabled': entry.href ? null : 'true',
 		'aria-current': entry.isCurrent ? 'page' : null,
 		'aria-label': label,
+		'aria-describedby': describedBy,
 		'data-state': entry.href ? null : entry.isCurrent ? 'current' : 'soon',
 		'data-ever-rail-item': index,
 		'data-id': entry.id,
@@ -90,7 +92,8 @@ function tile(entry: SwitcherEntry, { index, isTabStop, isGroupStart, prefix, cu
 		'data-tip-line': entry.line || null,
 		'data-tip-chip': entry.chipLabel ?? null
 	});
-	return `<li class="ever-rail-item"${isGroupStart ? ' data-group-start' : ''}><a${link}>${tilePicture(entry, RAIL_MARK_SIZE, RAIL_MARK_WEIGHT, `${prefix}-m-${entry.id}`)}</a></li>`;
+	const description = describedBy ? `<span hidden id="${esc(describedBy)}">${esc(entry.line)}</span>` : '';
+	return `<li class="ever-rail-item"${isGroupStart ? ' data-group-start' : ''}><a${link}>${tilePicture(entry, RAIL_MARK_SIZE, RAIL_MARK_WEIGHT, `${prefix}-m-${entry.id}`)}</a>${description}</li>`;
 }
 
 interface RailModel {
@@ -116,9 +119,6 @@ function build(options: RailOptions, prefix: string): RailModel {
 		...resolveYourApps(options.yourApps, shared)
 	];
 	const { top, rest } = resolveRailZones(entries, options.prefs);
-	const all = [...top, ...rest];
-	const currentAt = all.findIndex((entry) => entry.isCurrent);
-	const tabStop = Math.max(currentAt, 0);
 	const add = resolveAddItem({
 		apps: options.apps,
 		context: 'app',
@@ -132,7 +132,8 @@ function build(options: RailOptions, prefix: string): RailModel {
 	const firstOwn = rest.findIndex((entry) => entry.group === 'yours');
 	const place = (index: number, isGroupStart: boolean): TilePlace => ({
 		index,
-		isTabStop: index === tabStop,
+		// One tab stop for each zone: its first tile, until the person moves in it.
+		isTabStop: index === 0 || index === top.length,
 		isGroupStart,
 		prefix,
 		currentWord: strings.current
@@ -182,6 +183,19 @@ export function mountRail(host: HTMLElement, initial: RailOptions): RailHandle {
 	let observer: ResizeObserver | null = null;
 
 	const items = () => Array.from(host.querySelectorAll<HTMLElement>('[data-ever-rail-item]'));
+	// The tile that Tab lands on in each zone: the one the person was on last. Kept by id across redraws.
+	const stops: { top?: string; list?: string } = {};
+	const zoneOf = (item: Element) => item.closest('.ever-rail-top, .ever-rail-list');
+	const makeStop = (item: HTMLElement) => {
+		const zone = zoneOf(item);
+		if (!zone) {
+			return;
+		}
+		for (const other of zone.querySelectorAll<HTMLElement>('[data-ever-rail-item]')) {
+			other.tabIndex = other === item ? 0 : -1;
+		}
+		stops[zone.classList.contains('ever-rail-top') ? 'top' : 'list'] = item.getAttribute('data-id') ?? '';
+	};
 	const scroller = () => host.querySelector<HTMLElement>('.ever-rail-list');
 
 	// The fades and the thin thumb: only on an edge that has more behind it, and only when the list overflows.
@@ -224,6 +238,12 @@ export function mountRail(host: HTMLElement, initial: RailOptions): RailHandle {
 				observer.observe(list);
 			}
 		}
+		for (const id of [stops.top, stops.list]) {
+			const item = id ? host.querySelector<HTMLElement>(`[data-ever-rail-item][data-id="${CSS.escape(id)}"]`) : null;
+			if (item) {
+				makeStop(item);
+			}
+		}
 		// Focus stays where it was: on the same app's tile, or on the add tile or the gear.
 		const again = focusedId
 			? host.querySelector<HTMLElement>(`[data-id="${CSS.escape(focusedId)}"]`)
@@ -240,9 +260,7 @@ export function mountRail(host: HTMLElement, initial: RailOptions): RailHandle {
 		if (!next) {
 			return;
 		}
-		for (const item of list) {
-			item.tabIndex = item === next ? 0 : -1;
-		}
+		makeStop(next);
 		next.focus();
 		// The fade covers 8 px of an edge: the focused tile is brought clear of it.
 		next.scrollIntoView({ block: 'nearest' });
@@ -290,10 +308,8 @@ export function mountRail(host: HTMLElement, initial: RailOptions): RailHandle {
 
 	const onFocusIn = (event: FocusEvent) => {
 		const active = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-ever-rail-item]') : null;
-		if (active && active.tabIndex !== 0) {
-			for (const item of items()) {
-				item.tabIndex = item === active ? 0 : -1;
-			}
+		if (active) {
+			makeStop(active);
 		}
 	};
 

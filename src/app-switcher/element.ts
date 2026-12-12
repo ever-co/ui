@@ -7,7 +7,7 @@
  *   <ever-app-rail current="gauzy">                             the vertical bar
  *   <ever-apps-settings current="gauzy">                        the Apps settings page's blocks
  *
- * Call `defineEverElements()` once in the browser. Text settings are attributes (`platform-url="…"`) and
+ * Call `defineEverElements()` once in the browser (and `defineEverAppsSettings()` on the Apps settings page). Text settings are attributes (`platform-url="…"`) and
  * properties (`element.platformUrl = …`); lists and objects (`apps`, `yourApps`, `prefs`, `links`, `strings`)
  * are properties. The elements draw into their own light DOM, so the package's stylesheets and the `--ever-sw-*`
  * properties style them as they style the React components.
@@ -22,24 +22,26 @@
 import type { NavigateDetail } from './dom/rail.js';
 import { defineEverMark, type EverMarkElement } from './element/mark.js';
 import { defineEverAppRail, type EverAppRailElement } from './element/rail.js';
-import { defineEverAppsSettings, type EverAppsSettingsElement } from './element/settings.js';
+import type { EverAppsSettingsElement } from './element/settings.js';
 import { defineEverAppSwitcher, type EverAppSwitcherElement } from './element/switcher.js';
 import type { OpenState } from './open-controller.js';
 import type { PrefsSnapshot } from './prefs-session.js';
 
 /**
- * Registers every element an app uses: `<ever-mark>`, `<ever-app-switcher>` and `<ever-app-rail>`. Safe to
+ * Registers what an app's shell uses: `<ever-mark>`, `<ever-app-switcher>` and `<ever-app-rail>`. Safe to
  * import and to call anywhere: on a server (no `customElements`) it does nothing and answers false, and a second
  * call changes nothing.
  *
- * A public site needs the first two only: call `defineEverMark()` and `defineEverAppSwitcher()` instead, and
- * the rail's code stays out of the page.
+ * Two more, so that no page loads what it does not show:
+ * - a public site needs the figure and the switcher only: call `defineEverMark()` and
+ *   `defineEverAppSwitcher()` instead, and the rail's code stays out of the page;
+ * - the Apps settings page calls `defineEverAppsSettings()` itself (from its own lazily loaded route), so the
+ *   settings blocks stay out of every other page.
  */
 export function defineEverElements(): boolean {
 	const isMarkDefined = defineEverMark();
 	const isSwitcherDefined = defineEverAppSwitcher();
-	const isRailDefined = defineEverAppRail();
-	return defineEverAppsSettings() && isMarkDefined && isSwitcherDefined && isRailDefined;
+	return defineEverAppRail() && isMarkDefined && isSwitcherDefined;
 }
 
 export interface EverElementEventMap {

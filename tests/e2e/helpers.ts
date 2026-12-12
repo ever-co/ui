@@ -89,3 +89,61 @@ export async function introTimes(page: Page): Promise<Record<string, number>> {
 export async function layoutShift(page: Page): Promise<number> {
 	return page.evaluate(() => (window as unknown as { __intro: { shift: () => number } }).__intro.shift());
 }
+
+/** The ids of the catalog's apps that the app-context list shows, in order. Read from the page, not typed here. */
+export const EVER_COUNT = 19;
+
+export const railTile = (page: Page, id: string): Locator => page.locator(`.ever-rail-tile[data-id="${id}"]`);
+export const railZone = (page: Page, zone: 'top' | 'list'): Locator => page.locator(`.ever-rail-${zone} .ever-rail-tile`);
+export const tip = (page: Page): Locator => page.locator('.ever-tip');
+export const row = (page: Page, id: string): Locator => page.locator(`.ever-set-row[data-id="${id}"]`);
+export const control = (page: Page, key: string): Locator => page.locator(`.ever-set [data-key="${key}"]`);
+
+/** The ids of the tiles or rows a locator matches, in page order. */
+export async function ids(locator: Locator): Promise<Array<string | null>> {
+	return locator.evaluateAll((elements) => elements.map((element) => element.getAttribute('data-id')));
+}
+
+/** Opens the playground's app shell (React) and waits until the person's preferences have been read. */
+export async function openShell(page: Page, query = ''): Promise<void> {
+	await page.goto(`/index.html?page=shell&current=gauzy${query ? `&${query}` : ''}`);
+	await expect(page.locator('.pg-shell:is([data-prefs-status="ready"], [data-prefs-status="offline"])')).toBeVisible();
+}
+
+/** Opens the playground's host without React, wired the way Angular or SolidJS does it. */
+export async function openHost(page: Page, host: 'angular' | 'solid', query = ''): Promise<void> {
+	await page.goto(`/element.html?host=${host}${query ? `&${query}` : ''}`);
+	await expect(page.locator('ever-app-rail .ever-rail-nav, ever-app-switcher .ever-sw-trigger').first()).toBeVisible();
+}
+
+/** Changes the person's preferences the way the settings page does, and waits until the change is stored. */
+export async function changePrefs(page: Page, change: Record<string, unknown>): Promise<void> {
+	await page.evaluate(async (next) => {
+		const session = (window as unknown as { __prefs: { update(change: (prefs: object) => object): Promise<unknown> } }).__prefs;
+		await session.update((prefs) => ({ ...prefs, ...next }));
+	}, change);
+}
+
+export async function storedPrefs(page: Page): Promise<{ prefs: Record<string, unknown>; status: string; mode: string }> {
+	return page.evaluate(() => (window as unknown as { __prefs: { snapshot(): never } }).__prefs.snapshot());
+}
+
+/** What the host heard from the custom elements. */
+export async function hostEvents(page: Page, type?: string): Promise<Array<{ type: string; detail: Record<string, unknown> }>> {
+	const events = await page.evaluate(
+		() => (window as unknown as { __events: Array<{ type: string; detail: Record<string, unknown> }> }).__events
+	);
+	return type ? events.filter((event) => event.type === type) : events;
+}
+
+export async function navigations(page: Page): Promise<Array<{ kind: string; id?: string; href: string }>> {
+	return page.evaluate(
+		() => (window as unknown as { __navigations?: Array<{ kind: string; id?: string; href: string }> }).__navigations ?? []
+	);
+}
+
+export async function axeViolations(page: Page): Promise<string[]> {
+	const { default: AxeBuilder } = await import('@axe-core/playwright');
+	const result = await new AxeBuilder({ page }).analyze();
+	return result.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target).join(' ')}`);
+}

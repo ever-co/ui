@@ -6,7 +6,7 @@ export interface SettingsStrings {
 	/** "Your switcher": the list of apps. */
 	listTitle: string;
 	listHelp: string;
-	/** Shown under the help while changes cannot reach the backend. */
+	/** Shown under the help while the person's saved set cannot be read: changes stay in this browser meanwhile. */
 	offline: string;
 	/** The Show switch: the word beside it, and its accessible name. */
 	show: string;
@@ -65,7 +65,7 @@ export interface SettingsStrings {
 export const SETTINGS_STRINGS_EN: SettingsStrings = {
 	listTitle: 'Your switcher',
 	listHelp: 'Choose the apps your switcher shows, pin the ones you use most and put them in your own order.',
-	offline: 'Your changes are kept in this browser for now. They are saved to your account when the connection is back.',
+	offline: 'Your saved settings could not be loaded. What you change now is kept in this browser only, until they load again.',
 	show: 'Show',
 	showName: 'Show {name}',
 	showCurrent: 'The app you are in is always shown.',
