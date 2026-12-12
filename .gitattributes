@@ -1,0 +1,15 @@
+# What a site gets when it installs a release tag straight from Git: the built package, not the workshop.
+/src export-ignore
+/tests export-ignore
+/tools export-ignore
+/playground export-ignore
+/docs export-ignore
+/playwright.config.ts export-ignore
+/biome.json export-ignore
+/tsconfig.json export-ignore
+/tsconfig.build.json export-ignore
+/pnpm-lock.yaml export-ignore
+/pnpm-workspace.yaml export-ignore
+/.nvmrc export-ignore
+/.gitignore export-ignore
+/.gitattributes export-ignore
