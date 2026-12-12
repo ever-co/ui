@@ -88,7 +88,7 @@ test.describe('the list', () => {
 		await expect(page.locator('.ever-sw-chip')).toHaveCount(6);
 		await expect(page.locator('.ever-sw-chip', { hasText: 'Beta' })).toHaveCount(0);
 		await expect(cell(page, 'Jobs')).toHaveCount(0);
-		await expect(cell(page, 'SI')).toHaveAttribute('aria-label', 'Ever SI: Shared intelligence for every company, Soon');
+		await expect(cell(page, 'SI')).toHaveAttribute('aria-label', 'Ever SI: Shared intelligence for companies, Soon');
 	});
 
 	test('SI is first and Platform second; Now, Tech, Labs and Open are a second list under a divider', async ({ page }) => {

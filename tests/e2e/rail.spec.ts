@@ -70,7 +70,7 @@ test.describe('the rail', () => {
 			.evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute('data-id')));
 		expect(starts).toEqual(['now', 'own-shop']);
 		expect((await ids(railZone(page, 'list'))).slice(-6)).toEqual(['now', 'tech', 'labs', 'open', 'own-shop', 'own-wiki']);
-		expect((await ids(railZone(page, 'list')))[0]).toBe('si');
+		expect((await ids(railZone(page, 'list')))[0]).toBe('platform');
 		// The divider is drawn: a hairline above the tile that starts a list.
 		const line = await page
 			.locator('.ever-rail-item[data-group-start]')

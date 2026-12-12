@@ -3,19 +3,6 @@
   "$notice": "Ever brand assets — not covered by the code licence, see TRADEMARKS.md",
   "apps": [
     {
-      "id": "si",
-      "shortName": "SI",
-      "name": "Ever SI",
-      "line": "Shared intelligence for every company",
-      "about": "Ever SI gives a company its own shared intelligence.",
-      "site": "https://ever.si",
-      "status": "soon",
-      "slot": "magenta-4",
-      "tile": "cobalt",
-      "group": "main",
-      "draft": ["line", "about"]
-    },
-    {
       "id": "platform",
       "shortName": "Platform",
       "name": "Ever Platform",
@@ -29,6 +16,19 @@
       "tile": "platform",
       "group": "main",
       "draft": ["about"]
+    },
+    {
+      "id": "si",
+      "shortName": "SI",
+      "name": "Ever SI",
+      "line": "Shared intelligence for companies",
+      "about": "Ever SI gives a company its own shared intelligence.",
+      "site": "https://ever.si",
+      "status": "soon",
+      "slot": "magenta-4",
+      "tile": "cobalt",
+      "group": "main",
+      "draft": ["line", "about"]
     },
     {
       "id": "works",

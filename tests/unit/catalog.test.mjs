@@ -17,8 +17,8 @@ import {
 const root = new URL('../../', import.meta.url);
 
 const MAIN = [
-	'si',
 	'platform',
+	'si',
 	'works',
 	'teams',
 	'gauzy',
@@ -35,7 +35,7 @@ const MAIN = [
 ];
 const MORE = ['now', 'tech', 'labs', 'open'];
 
-test('the order: SI first, Platform second, the main list, then the second list (Now, Tech, Labs, Open)', () => {
+test('the order: Platform first, SI second, the main list, then the second list (Now, Tech, Labs, Open)', () => {
 	assert.deepEqual(
 		EVER_APPS.map((app) => app.id),
 		[...MAIN, ...MORE]
@@ -80,9 +80,10 @@ test('every entry has a short name without "Ever", a full name with it, and a li
 	assert.equal(EVER_APP_DRAFTS.zero, undefined);
 });
 
-test('SI: first in the list, its own domain in every environment, "Soon"', () => {
+test('SI: second, after Platform (owner 2026-12-12), its own domain in every environment, "Soon"', () => {
 	const si = getEverApp('si');
-	assert.equal(EVER_APPS[0], si);
+	assert.equal(EVER_APPS[0], getEverApp('platform'));
+	assert.equal(EVER_APPS[1], si);
 	assert.equal(si.shortName, 'SI');
 	assert.equal(si.site, 'https://ever.si');
 	assert.equal(si.siteEnv, undefined);

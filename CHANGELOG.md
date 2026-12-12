@@ -18,6 +18,11 @@ A site on 0.2.1 changes nothing in its code to take this version.
   code licence, see TRADEMARKS.md". These files are copied into sites whose own repositories carry other
   licences. The licence of this package has not changed. **A site that copied icons or figures from an earlier
   tag into its own files copies them again.**
+- **Ever Platform first, Ever SI second.** The owner's word (2026-12-12): the first row of the list reads
+  "Platform | SI". `EVER_APPS` and `EVER_APP_GROUPS.main` start with `platform`, then `si`. A site that shows its
+  own App cards in another order keeps it; only the switcher's order changes.
+- **SI's line is shorter:** "Shared intelligence for companies". The old line was cut by an ellipsis at the
+  two-column width with some site fonts.
 - **Size.** Finding the box costs 0.2 kB gzip. What a React site ships is 14.4 kB (budget 15). The
   custom-element site entry is 15.66 kB, and its budget went from 15.5 to 15.75 kB for it.
 
