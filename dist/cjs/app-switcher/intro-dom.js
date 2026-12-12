@@ -73,7 +73,7 @@ function startIntro(host) {
   });
   let overlay = null;
   let hasTaken = false;
-  let startScrollY = 0;
+  const scrollStarts = /* @__PURE__ */ new Map();
   let isListening = false;
   const removePointer = () => {
     overlay?.remove();
@@ -177,10 +177,25 @@ function startIntro(host) {
       cancel("pointer");
     }
   };
-  const onScroll = () => {
-    if (Math.abs(window.scrollY - startScrollY) > import_intro.INTRO_SCROLL_CANCEL_PX) {
-      cancel("scroll");
-    } else if (!isOnScreen(trigger)) {
+  const scrollTopOf = (target) => {
+    if (target === document || target === window) {
+      return window.scrollY;
+    }
+    return target instanceof Element && target.contains(trigger) ? target.scrollTop : void 0;
+  };
+  const onScroll = (event) => {
+    const now = scrollTopOf(event.target);
+    if (now !== void 0) {
+      const key = event.target === window ? document : event.target;
+      const start = scrollStarts.get(key);
+      if (start === void 0) {
+        scrollStarts.set(key, now);
+      } else if (Math.abs(now - start) > import_intro.INTRO_SCROLL_CANCEL_PX) {
+        cancel("scroll");
+        return;
+      }
+    }
+    if (!isOnScreen(trigger)) {
       cancel("offscreen");
     }
   };
@@ -197,7 +212,11 @@ function startIntro(host) {
   };
   function listen() {
     isListening = true;
-    startScrollY = window.scrollY;
+    scrollStarts.clear();
+    scrollStarts.set(document, window.scrollY);
+    for (let element = trigger.parentElement; element; element = element.parentElement) {
+      scrollStarts.set(element, element.scrollTop);
+    }
     document.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true, capture: true });
     document.addEventListener("keydown", onKeyDown, true);
