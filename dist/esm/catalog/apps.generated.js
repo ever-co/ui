@@ -509,27 +509,6 @@ const EVER_APPS = [
         "to": "#FF8FD5"
       }
     }
-  },
-  {
-    "id": "si",
-    "shortName": "SI",
-    "name": "Ever SI",
-    "line": "Shared intelligence for every company",
-    "status": "soon",
-    "group": "ever",
-    "draft": [
-      "line",
-      "about"
-    ],
-    "figure": {
-      "slot": "magenta-4",
-      "from": "#640062",
-      "to": "#240024",
-      "onDark": {
-        "from": "#FFC8FA",
-        "to": "#FF75F9"
-      }
-    }
   }
 ];
 export {

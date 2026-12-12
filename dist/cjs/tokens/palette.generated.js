@@ -347,14 +347,5 @@ const APP_FIGURES = {
       "from": "#FFDEF0",
       "to": "#FF8FD5"
     }
-  },
-  "si": {
-    "slot": "magenta-4",
-    "from": "#640062",
-    "to": "#240024",
-    "onDark": {
-      "from": "#FFC8FA",
-      "to": "#FF75F9"
-    }
   }
 };

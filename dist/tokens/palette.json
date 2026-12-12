@@ -10,6 +10,9 @@
     "from": "#FF1CF7",
     "to": "#00F0FF"
   },
+  "reserved": {
+    "magenta-4": "si"
+  },
   "slots": {
     "violet-1": {
       "family": "violet",

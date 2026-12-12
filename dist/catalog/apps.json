@@ -529,28 +529,6 @@
         }
       },
       "about": "Ever Jobs collects job and gig posts from many sources into one feed."
-    },
-    {
-      "id": "si",
-      "shortName": "SI",
-      "name": "Ever SI",
-      "line": "Shared intelligence for every company",
-      "status": "soon",
-      "group": "ever",
-      "draft": [
-        "line",
-        "about"
-      ],
-      "figure": {
-        "slot": "magenta-4",
-        "from": "#640062",
-        "to": "#240024",
-        "onDark": {
-          "from": "#FFC8FA",
-          "to": "#FF75F9"
-        }
-      },
-      "about": "Ever SI gives a company its own shared intelligence."
     }
   ]
 }

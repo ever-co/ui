@@ -17,8 +17,7 @@ const EVER_APP_ABOUT = {
   "hust": "Ever Hust helps a person run a job search in one place: find openings, weigh them, apply and keep track up to the offer.",
   "open": "Ever Open is the open company page: Ever's public numbers and feeds, shown live.",
   "labs": "Ever Labs is where new Ever products are tried out and built before they stand on their own.",
-  "jobs": "Ever Jobs collects job and gig posts from many sources into one feed.",
-  "si": "Ever SI gives a company its own shared intelligence."
+  "jobs": "Ever Jobs collects job and gig posts from many sources into one feed."
 };
 export {
   EVER_APP_ABOUT
