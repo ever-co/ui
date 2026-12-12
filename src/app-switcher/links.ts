@@ -1,4 +1,4 @@
-import type { EverFigure } from '../tokens/types.js';
+import type { EverFigure, EverTile } from '../tokens/types.js';
 import { SWITCHER_STRINGS_EN, type SwitcherStrings } from './strings.js';
 
 export type SwitcherContext = 'site' | 'app';
@@ -11,11 +11,17 @@ export interface SwitcherApp {
 	shortName: string;
 	name: string;
 	line: string;
+	/** A sentence or two on what the app is, for the details drawer of the Apps settings page. */
+	about?: string;
 	site?: string;
 	siteEnv?: { stage?: string; dev?: string };
 	app?: { prod?: string; stage?: string; dev?: string };
 	status: 'live' | 'beta' | 'soon';
 	figure: EverFigure;
+	/** The tile its figure sits on in lists. Without one it gets the neutral tile. */
+	tile?: EverTile;
+	/** `more`: drawn after the main list, under a divider. Anything else: the main list. */
+	group?: string;
 }
 
 /** `id=url` pairs as one string (today's EVER_APP_LINKS), or the same as a map. */
@@ -75,11 +81,22 @@ export interface SwitcherEntry {
 	shortName: string;
 	name: string;
 	line: string;
-	figure: EverFigure;
-	/** Where the cell leads, in the same tab. Absent = not a link ("Soon", or the app the person is in). */
+	/** An Ever product's colours. A person's own app has none: it shows its picture, or its first letter. */
+	figure?: EverFigure;
+	/** The tile an Ever product's figure sits on. */
+	tile?: EverTile;
+	/** True for an entry of the catalog's `more` group: drawn after the main list, under a divider. */
+	more?: boolean;
+	/** A person's own app: its picture (an http(s) address, a path on this host, or a `data:image` address). */
+	icon?: string;
+	/** `ever`: from the catalog. `yours`: one of the person's own apps, passed by the host. */
+	group: 'ever' | 'yours';
+	/** Where the cell leads, in the same tab. Absent = not a link (no address here, or the app the person is in). */
 	href?: string;
 	isCurrent: boolean;
 	chip?: 'soon' | 'beta';
+	/** The chip's text: "Soon", "Beta", or the word a host gave one of the person's own apps ("Deploying"). */
+	chipLabel?: string;
 	/**
 	 * "Ever Gauzy: ERP, CRM and HR in one app", plus ", Beta", ", Soon" or ", current". A comma, not brackets:
 	 * the words on screen must be found in the name (WCAG 2.5.3), and checkers leave bracketed text out of it.
@@ -105,11 +122,8 @@ export interface ResolveEntriesOptions {
 	strings?: Partial<SwitcherStrings>;
 }
 
-/** The website for the environment. A "Soon" product has no link, whatever hosts it already has. */
-function siteLink(app: SwitcherApp, environment: SwitcherEnvironment): string | undefined {
-	if (app.status === 'soon') {
-		return undefined;
-	}
+/** The website for the environment. */
+export function siteLink(app: SwitcherApp, environment: SwitcherEnvironment): string | undefined {
 	const ownHost = environment === 'prod' ? undefined : app.siteEnv?.[environment];
 	return ownHost ?? app.site;
 }
@@ -120,16 +134,14 @@ function siteLink(app: SwitcherApp, environment: SwitcherEnvironment): string | 
  * there the only links are the ones its config names.
  */
 function appLink(app: SwitcherApp, environment: SwitcherEnvironment): string | undefined {
-	if (app.status === 'soon') {
-		return undefined;
-	}
 	return app.app?.[environment] ?? siteLink(app, environment);
 }
 
 /**
  * Turns the catalog into the cells to draw. An entry is a link only when a URL exists for where the person is:
  * the host's link for that id, else on a site its website and in an app its app (or its website when it has no
- * app). Without one it is listed with a "Soon" chip. The current app is never a link.
+ * app). Without one it is listed with a "Soon" chip. A product whose status is "soon" carries the chip too, and
+ * is still a link when it has an address. The current app is never a link.
  */
 export function resolveEntries(options: ResolveEntriesOptions): SwitcherEntry[] {
 	const context = options.context ?? 'site';
@@ -155,20 +167,103 @@ export function resolveEntries(options: ResolveEntriesOptions): SwitcherEntry[] 
 			name: app.name,
 			line,
 			figure: app.figure,
+			group: 'ever',
 			isCurrent,
 			ariaLabel: `${app.name}: ${line}`
 		};
+		if (app.tile) {
+			entry.tile = app.tile;
+		}
+		if (app.group === 'more') {
+			entry.more = true;
+		}
 		if (isCurrent) {
 			entry.ariaLabel += `, ${strings.current}`;
-		} else if (link) {
-			entry.href = link;
-			if (app.status === 'beta') {
-				entry.chip = 'beta';
-				entry.ariaLabel += `, ${strings.beta}`;
-			}
 		} else {
-			entry.chip = 'soon';
-			entry.ariaLabel += `, ${strings.soon}`;
+			if (link) {
+				entry.href = link;
+			}
+			const chip = !link || app.status === 'soon' ? 'soon' : app.status === 'beta' ? 'beta' : undefined;
+			if (chip) {
+				entry.chip = chip;
+				entry.chipLabel = strings[chip];
+				entry.ariaLabel += `, ${strings[chip]}`;
+			}
+		}
+		entries.push(entry);
+	}
+	return entries;
+}
+
+/** One of the person's own apps, as the host passes it (PLAN §2.4 "Your apps"). */
+export interface YourApp {
+	id: string;
+	name: string;
+	/** The short name printed in the list. Default: the name. */
+	shortName?: string;
+	line?: string;
+	/** Where it opens: an http(s) address or a path on this host. Absent = listed, not a link. */
+	href?: string | null;
+	/** Its picture: an http(s) address, a path on this host, or a `data:image` address. */
+	icon?: string | null;
+	/** A word for its state, shown as a chip ("Deploying"). */
+	chip?: string | null;
+	/** A sentence or two on what it is, for the details drawer of the Apps settings page. */
+	about?: string | null;
+}
+
+/** An address a cell or a picture may use: http(s), or a path on this host. Anything else is dropped. */
+export function safeAddress(value: string | null | undefined, allowImageData = false): string | undefined {
+	const text = (value ?? '').trim();
+	if (!text) {
+		return undefined;
+	}
+	if (text.startsWith('/') && !text.startsWith('//')) {
+		return text;
+	}
+	if (allowImageData && /^data:image\/(png|jpeg|gif|webp|svg\+xml|avif|x-icon)[;,]/i.test(text)) {
+		return text;
+	}
+	return httpUrl(text);
+}
+
+/** The person's own apps as cells. The one whose id is `current` is checked and is not a link. */
+export function resolveYourApps(
+	yourApps: ReadonlyArray<YourApp> | null | undefined,
+	options: { current?: string; strings?: Partial<SwitcherStrings> } = {}
+): SwitcherEntry[] {
+	const strings = { ...SWITCHER_STRINGS_EN, ...options.strings };
+	const entries: SwitcherEntry[] = [];
+	const seen = new Set<string>();
+	for (const app of yourApps ?? []) {
+		if (!app?.id || !app.name || seen.has(app.id)) {
+			continue;
+		}
+		seen.add(app.id);
+		const isCurrent = app.id === options.current;
+		const line = app.line ?? '';
+		const entry: SwitcherEntry = {
+			id: app.id,
+			shortName: app.shortName || app.name,
+			name: app.name,
+			line,
+			group: 'yours',
+			isCurrent,
+			ariaLabel: line ? `${app.name}: ${line}` : app.name
+		};
+		const icon = safeAddress(app.icon, true);
+		if (icon) {
+			entry.icon = icon;
+		}
+		if (app.chip) {
+			entry.chipLabel = app.chip;
+			entry.ariaLabel += `, ${app.chip}`;
+		}
+		const href = safeAddress(app.href);
+		if (isCurrent) {
+			entry.ariaLabel += `, ${strings.current}`;
+		} else if (href) {
+			entry.href = href;
 		}
 		entries.push(entry);
 	}
@@ -179,8 +274,8 @@ export function resolveEntries(options: ResolveEntriesOptions): SwitcherEntry[] 
 export const PLATFORM_ADD_APP_PATH = '/apps?add=app';
 
 /**
- * Ever Platform's start page for a visitor without an account. Not the default yet: on 2026-12-12 it is on only
- * on dev and cannot create an app. A site that wants it gives the add item its own address (`addHref`).
+ * Ever Platform's start page for a visitor without an account. Not the default: a site that wants it gives the
+ * add item its own address (`addHref`).
  */
 export const PLATFORM_START_PATH = '/start';
 
@@ -253,4 +348,41 @@ export function resolveAddItem(options: ResolveAddItemOptions = {}): AddItem {
 	}
 	const settings = options.settingsHref || DEFAULT_SETTINGS_PATH;
 	return { label: strings.add, ariaLabel: strings.addHere, href: `${settings}${SETTINGS_ADD_ANCHOR}`, target: 'settings' };
+}
+
+/** The page of Ever's website that shows every app. */
+export const SITE_APPS_PATH = '/apps';
+
+export interface BrowseItem {
+	label: string;
+	href: string;
+}
+
+export interface ResolveBrowseItemOptions {
+	apps?: ReadonlyArray<SwitcherApp>;
+	context?: SwitcherContext;
+	environment?: SwitcherEnvironment;
+	/** Its own address: http(s), or a path on this host (ever.co itself passes `/apps`). `false` leaves the link out. */
+	browseHref?: string | false | null;
+	strings?: Partial<SwitcherStrings>;
+}
+
+/**
+ * "Browse All Apps", under the list on public sites: the page of Ever's website that shows every app, on the
+ * website of the environment the site is in. Inside an app there is none: an app has its Apps settings instead.
+ * Without an address (no Ever Platform entry in `apps`, and none given) there is none either.
+ */
+export function resolveBrowseItem(options: ResolveBrowseItemOptions = {}): BrowseItem | null {
+	if ((options.context ?? 'site') !== 'site' || options.browseHref === false) {
+		return null;
+	}
+	const strings = { ...SWITCHER_STRINGS_EN, ...options.strings };
+	let href = safeAddress(options.browseHref);
+	if (!href) {
+		const platform = options.apps?.find((app) => app.id === 'platform');
+		const site = platform ? siteLink(platform, options.environment ?? 'prod') : undefined;
+		const base = site ? httpUrl(site) : undefined;
+		href = base ? new URL(SITE_APPS_PATH, base).href : undefined;
+	}
+	return href ? { label: strings.browseAll, href } : null;
 }

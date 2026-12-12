@@ -32,8 +32,13 @@ export interface IntroHost {
 	close(): void;
 	/** True once the list was opened by anything. */
 	hasShown(): boolean;
-	/** The area whose mouse movement cancels the sequence. Default: the closest `<header>`, else the figure's parent. */
-	cancelZone?: Element | null;
+	/**
+	 * The area whose mouse movement cancels the sequence: an element, or a selector (the figure's closest ancestor
+	 * that matches, else the first match in the page). Default: the closest ancestor marked
+	 * `data-ever-sw-cancel-zone`, else the header the figure is in (`<header>` or `role="banner"`, else the closest
+	 * `<nav>`), else the figure's parent.
+	 */
+	cancelZone?: Element | string | null | undefined;
 	gate?: IntroGate;
 	timers?: TimerApi;
 	onPhase?: (phase: IntroPhase) => void;
@@ -97,6 +102,29 @@ export function startIntro(host: IntroHost): IntroHandle {
 	if (typeof window === 'undefined' || typeof document === 'undefined') {
 		return NO_INTRO;
 	}
+	if (isPageVisible()) {
+		return run(host);
+	}
+	// Loaded in a background tab: nothing is decided, and the once-per-visitor flag is not written, until the
+	// tab is looked at. A tab that is closed unseen has not spent the visitor's one showing.
+	let started: IntroHandle | null = null;
+	const onFirstVisible = () => {
+		if (isPageVisible()) {
+			document.removeEventListener('visibilitychange', onFirstVisible);
+			started = run(host);
+		}
+	};
+	document.addEventListener('visibilitychange', onFirstVisible);
+	return {
+		taken: () => started?.taken(),
+		dispose() {
+			document.removeEventListener('visibilitychange', onFirstVisible);
+			started?.dispose();
+		}
+	};
+}
+
+function run(host: IntroHost): IntroHandle {
 	const gate = host.gate ?? pageIntroGate();
 	if (!gate.isFirstLoad()) {
 		return NO_INTRO;
@@ -211,7 +239,28 @@ export function startIntro(host: IntroHost): IntroHandle {
 	});
 
 	const cancel = (reason: IntroCancelReason) => machine.cancel(reason);
-	const zone = () => host.cancelZone ?? trigger.closest('header') ?? trigger.parentElement;
+	const zone = (): Element | null => {
+		const given = host.cancelZone;
+		if (given instanceof Element) {
+			return given;
+		}
+		if (typeof given === 'string' && given.trim() !== '') {
+			try {
+				const found = trigger.closest(given) ?? document.querySelector(given);
+				if (found) {
+					return found;
+				}
+			} catch {
+				// Not a selector: the default applies.
+			}
+		}
+		return (
+			trigger.closest('[data-ever-sw-cancel-zone]') ??
+			trigger.closest('header, [role="banner"]') ??
+			trigger.closest('nav') ??
+			trigger.parentElement
+		);
+	};
 
 	const onPointerMove = (event: PointerEvent) => {
 		const isMouseInZone = event.pointerType === 'mouse' && event.target instanceof Node && zone()?.contains(event.target);
@@ -282,28 +331,12 @@ export function startIntro(host: IntroHost): IntroHandle {
 		document.removeEventListener('visibilitychange', onVisibility);
 	}
 
-	const begin = () => {
-		listen();
-		machine.start();
-	};
-	// A tab opened in the background runs the sequence once it is looked at, not while nobody can see it.
-	const onFirstVisible = () => {
-		if (!isPageVisible()) {
-			return;
-		}
-		document.removeEventListener('visibilitychange', onFirstVisible);
-		begin();
-	};
-	if (isPageVisible()) {
-		begin();
-	} else {
-		document.addEventListener('visibilitychange', onFirstVisible);
-	}
+	listen();
+	machine.start();
 
 	return {
 		taken: () => cancel('taken'),
 		dispose() {
-			document.removeEventListener('visibilitychange', onFirstVisible);
 			cancel('dispose');
 			stopListening();
 			removePointer();

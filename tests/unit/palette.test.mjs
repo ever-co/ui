@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { contrast, deltaE2000, hexToOklch, mixHex, oklchToHex } from '../../dist/esm/tokens/index.js';
-import { checkPalette, RULES } from '../../tools/check-palette.mjs';
+import { checkPalette, RULES, TILE_RULES, whiteOver } from '../../tools/check-palette.mjs';
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8'));
 const sources = () => ({ catalog: read('catalog/apps.json'), palette: read('tokens/palette.json') });
@@ -75,15 +75,123 @@ test('a figure too dark for the dark header needs an onDark pair', () => {
 });
 
 test('a reserved slot is not free, and nobody else may take it', () => {
-	const result = checkPalette();
-	assert.deepEqual(result.reservedSlots, { 'magenta-4': 'si' });
-	assert.ok(!result.freeSlots.includes('magenta-4'));
+	assert.deepEqual(checkPalette().reservedSlots, {}, 'nothing is held today');
+	assert.ok(checkPalette().freeSlots.includes('pink-5'));
+	const held = sources();
+	held.palette.reserved = { 'pink-5': 'later' };
+	const result = checkPalette(held);
+	assert.deepEqual(result.errors, []);
+	assert.ok(!result.freeSlots.includes('pink-5'));
 	const taken = sources();
-	taken.catalog.apps.push({ id: 'next', slot: 'magenta-4' });
-	assert.match(checkPalette(taken).errors.join('\n'), /next: the slot "magenta-4" is reserved for si/);
-	const back = sources();
-	back.catalog.apps.push({ id: 'si', slot: 'magenta-4' });
-	assert.doesNotMatch(checkPalette(back).errors.join('\n'), /reserved/);
+	taken.palette.reserved = { 'pink-5': 'later' };
+	taken.catalog.apps.push({ id: 'next', slot: 'pink-5', tile: 'spare' });
+	taken.palette.tiles.tints.spare = '#1A2B1A';
+	assert.match(checkPalette(taken).errors.join('\n'), /next: the slot "pink-5" is reserved for later/);
+});
+
+test('tiles: every product has its own near-black tile, none red, none light, none black but Platform', () => {
+	const result = checkPalette();
+	assert.equal(result.tiles.length, sources().catalog.apps.length);
+	assert.equal(new Set(result.tiles.map((tile) => tile.bg)).size, result.tiles.length);
+	for (const tile of result.tiles) {
+		if (tile.id === 'platform') {
+			assert.deepEqual([tile.bg, tile.figure], ['#000000', 'gradient']);
+			continue;
+		}
+		assert.equal(tile.figure, 'white');
+		assert.ok(tile.l >= TILE_RULES.lightness[0] && tile.l <= TILE_RULES.lightness[1], `${tile.id}: lightness ${tile.l}`);
+		assert.ok(tile.c <= TILE_RULES.maxChroma, `${tile.id}: chroma ${tile.c}`);
+		assert.ok(tile.c < RULES.hueChromaFloor || (tile.h > 40 && tile.h < 330), `${tile.id}: hue ${tile.h}`);
+		assert.ok(tile.figureContrast >= TILE_RULES.figureContrast, `${tile.id}: ${tile.figureContrast}`);
+	}
+	for (const tile of result.tiles) {
+		assert.ok(tile.hairlineOnTile >= TILE_RULES.hairlineOnTile, `${tile.id}: hairline on its tile ${tile.hairlineOnTile}`);
+		assert.ok(
+			tile.hairlineOnDarkPanel >= TILE_RULES.hairlineOnDarkPanel,
+			`${tile.id}: hairline on the dark panel ${tile.hairlineOnDarkPanel}`
+		);
+		assert.ok(tile.onLightPanel >= TILE_RULES.tileOnLightPanel, `${tile.id}: tile on the light panel ${tile.onLightPanel}`);
+	}
+	assert.ok(result.tilePairs[0].deltaE >= TILE_RULES.deltaE, 'the two most alike tiles');
+	assert.equal(result.tilePairs.length, (19 * 18) / 2);
+	// A hairline is white laid over the tile the way a browser paints it.
+	assert.equal(whiteOver('#000000', 0.5), '#808080');
+	assert.equal(whiteOver('#000000', 0.18), '#2E2E2E');
+});
+
+test('tiles: the checker refuses red, light, black, vivid, shared and look-alike tiles, and a changed hairline', () => {
+	const errorsOf = (change) => {
+		const changed = sources();
+		change(changed);
+		return checkPalette(changed).errors.join('\n');
+	};
+	assert.match(
+		errorsOf(({ palette }) => {
+			palette.tiles.tints.plum = '#2B1016';
+		}),
+		/tile plum: #2B1016 is in the red band/
+	);
+	assert.match(
+		errorsOf(({ palette }) => {
+			palette.tiles.tints.teal = '#0F5F5F';
+		}),
+		/tile teal: #0F5F5F is not near-black/
+	);
+	assert.match(
+		errorsOf(({ palette }) => {
+			palette.tiles.tints.ink = '#000000';
+		}),
+		/tile ink: #000000 reads as black/
+	);
+	assert.match(
+		errorsOf(({ palette }) => {
+			palette.tiles.tints.navy = '#00007A';
+		}),
+		/tile navy: #00007A is too vivid/
+	);
+	assert.match(
+		errorsOf(({ palette }) => {
+			palette.tiles.platform = '#050505';
+		}),
+		/Ever Platform's tile must stay #000000/
+	);
+	assert.match(
+		errorsOf(({ catalog }) => {
+			catalog.apps.find((app) => app.id === 'works').tile = 'teal';
+		}),
+		/works and teams share the tile teal|teams and works share the tile teal/
+	);
+	assert.match(
+		errorsOf(({ catalog }) => {
+			catalog.apps.find((app) => app.id === 'works').tile = 'platform';
+		}),
+		/works and platform share the tile platform|the black tile belongs to the platform entry only/
+	);
+	assert.match(
+		errorsOf(({ catalog }) => {
+			delete catalog.apps.find((app) => app.id === 'works').tile;
+		}),
+		/works has no tile/
+	);
+	assert.match(
+		errorsOf(({ palette }) => {
+			palette.tiles.tints.ocean = '#00192C';
+			palette.tiles.tints.navy = '#00182B';
+		}),
+		/are too alike/
+	);
+	assert.match(
+		errorsOf(({ palette }) => {
+			palette.tiles.border = 'rgba(255, 255, 255, 0.06)';
+		}),
+		/the hairline must be white at 0\.14–0\.2 alpha/
+	);
+	assert.match(
+		errorsOf(({ palette }) => {
+			palette.tiles.fallback = 'nothing';
+		}),
+		/the fallback tile "nothing" does not exist/
+	);
 });
 
 test('the cyan end belongs to Platform alone', () => {

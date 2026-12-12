@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { introLog, introTimes, layoutShift, panel, recordIntro, trigger } from './helpers.js';
+import { cell, introLog, introTimes, layoutShift, panel, recordIntro, trigger } from './helpers.js';
 
 const SEQUENCE = ['pointer:on', 'panel:on', 'pointer:off', 'panel:off'];
 
@@ -61,6 +61,106 @@ test.describe('first-visit sequence', () => {
 		expect(await introLog(page)).toEqual([]);
 	});
 
+	test('a page loaded in a tab nobody is looking at: nothing runs and nothing is stored until it is seen; then it runs, once', async ({
+		page
+	}) => {
+		// The page believes it is hidden until the test shows it, as a tab opened in the background does.
+		await page.addInitScript(() => {
+			let state = 'hidden';
+			Object.defineProperty(Document.prototype, 'visibilityState', { configurable: true, get: () => state });
+			Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => state === 'hidden' });
+			Object.assign(window, {
+				__show: () => {
+					state = 'visible';
+					document.dispatchEvent(new Event('visibilitychange'));
+				}
+			});
+		});
+		const seen = () => page.evaluate(() => localStorage.getItem('ever-switcher-intro-seen'));
+		await recordIntro(page);
+		await page.goto('/index.html');
+		await expect(trigger(page)).toBeVisible();
+		await page.waitForTimeout(3000);
+		expect(await introLog(page)).toEqual([]);
+		expect(await seen(), 'an unseen load does not spend the one showing').toBeNull();
+
+		await page.evaluate(() => (window as unknown as { __show(): void }).__show());
+		expect(await seen(), 'decided, and written, the moment the page is seen').not.toBeNull();
+		await expect(page.locator('.ever-sw-intro')).toBeAttached({ timeout: 3000 });
+		await expect(panel(page)).toBeVisible({ timeout: 3000 });
+		await expect(panel(page)).toHaveCount(0, { timeout: 6000 });
+		expect(await introLog(page)).toEqual(SEQUENCE);
+
+		// Still one load only: the next one, seen from the start or not, never runs it.
+		await page.reload();
+		await expect(trigger(page)).toBeVisible();
+		await page.evaluate(() => (window as unknown as { __show(): void }).__show());
+		await page.waitForTimeout(3000);
+		expect(await introLog(page)).toEqual([]);
+	});
+
+	test('a background tab that is closed unseen leaves the showing for the next load', async ({ page, context }) => {
+		await page.addInitScript(() => {
+			Object.defineProperty(Document.prototype, 'visibilityState', { configurable: true, get: () => 'hidden' });
+		});
+		await page.goto('/index.html');
+		await expect(trigger(page)).toBeVisible();
+		await page.waitForTimeout(2500);
+		await expect(panel(page)).toHaveCount(0);
+		await page.close();
+
+		const next = await context.newPage();
+		await recordIntro(next);
+		await next.goto('/index.html');
+		await expect(panel(next)).toBeVisible({ timeout: 4000 });
+		await expect(panel(next)).toHaveCount(0, { timeout: 6000 });
+		expect(await introLog(next)).toEqual(SEQUENCE);
+	});
+
+	test('?ever-intro=1 replays it on that load whatever the visitor has seen, and stores nothing', async ({ page }) => {
+		const seen = () => page.evaluate(() => localStorage.getItem('ever-switcher-intro-seen'));
+		// A visitor who has seen it: an ordinary load stays quiet, the replay address shows it again, every time.
+		await page.goto('/index.html');
+		await expect(panel(page)).toBeVisible({ timeout: 4000 });
+		await expect(panel(page)).toHaveCount(0, { timeout: 6000 });
+		expect(await seen()).not.toBeNull();
+		for (let load = 0; load < 2; load += 1) {
+			await recordIntro(page);
+			await page.goto('/index.html?ever-intro=1');
+			await expect(page.locator('.ever-sw-intro')).toBeAttached({ timeout: 3000 });
+			await expect(panel(page)).toBeVisible({ timeout: 3000 });
+			await expect(panel(page)).toHaveCount(0, { timeout: 6000 });
+			expect(await introLog(page), `replay ${load + 1}`).toEqual(SEQUENCE);
+		}
+		await page.goto('/index.html');
+		await page.waitForTimeout(2500);
+		expect(await introLog(page), 'without the switch: never again').toEqual([]);
+
+		// A visitor who has not: the replay does not spend their one showing.
+		await page.evaluate(() => localStorage.clear());
+		await page.goto('/index.html?ever-intro=1');
+		await expect(panel(page)).toBeVisible({ timeout: 4000 });
+		expect(await seen()).toBeNull();
+		await expect(panel(page)).toHaveCount(0, { timeout: 6000 });
+		expect(await seen()).toBeNull();
+		await page.goto('/index.html');
+		await expect(panel(page)).toBeVisible({ timeout: 4000 });
+		expect(await seen()).not.toBeNull();
+	});
+
+	test('?ever-intro with another value does nothing, and the switch never runs the sequence inside an app', async ({ page }) => {
+		await page.goto('/index.html');
+		await expect(panel(page)).toBeVisible({ timeout: 4000 });
+		await expect(panel(page)).toHaveCount(0, { timeout: 6000 });
+		await recordIntro(page);
+		for (const address of ['/index.html?ever-intro=0', '/index.html?ever-intro=true', '/index.html?page=app&current=teams&ever-intro=1']) {
+			await page.goto(address);
+			await expect(trigger(page)).toBeVisible();
+			await page.waitForTimeout(2500);
+			expect(await introLog(page), address).toEqual([]);
+		}
+	});
+
 	test('storage that cannot be used: the sequence does not run', async ({ page }) => {
 		await page.addInitScript(() => {
 			Storage.prototype.getItem = () => {
@@ -95,6 +195,45 @@ test.describe('first-visit sequence', () => {
 		await expect(page.locator('.ever-sw-intro')).toHaveCount(0);
 		await page.waitForTimeout(3500);
 		expect(await introLog(page)).toEqual(['pointer:on', 'pointer:off']);
+	});
+
+	test('a header that is a <nav>, with no <header> around the figure: the mouse over it stops the sequence too', async ({ page }) => {
+		await recordIntro(page);
+		await page.goto('/index.html?header=nav');
+		await expect(page.locator('header')).toHaveCount(0);
+		await expect(page.locator('.ever-sw-intro')).toBeAttached({ timeout: 3000 });
+		await page.mouse.move(700, 30);
+		await page.mouse.move(720, 34);
+		await expect(page.locator('.ever-sw-intro')).toHaveCount(0);
+		await page.waitForTimeout(3500);
+		expect(await introLog(page)).toEqual(['pointer:on', 'pointer:off']);
+	});
+
+	test('a header that is neither: `cancelZone` names the area; without it only the figure’s own box counts', async ({ page }) => {
+		await recordIntro(page);
+		await page.goto('/index.html?header=div&zone=.pg-header');
+		await expect(page.locator('.ever-sw-intro')).toBeAttached({ timeout: 3000 });
+		await page.mouse.move(700, 30);
+		await page.mouse.move(720, 34);
+		await expect(page.locator('.ever-sw-intro')).toHaveCount(0);
+		await page.waitForTimeout(3500);
+		expect(await introLog(page)).toEqual(['pointer:on', 'pointer:off']);
+
+		// The same area named in the markup: `data-ever-sw-cancel-zone` on an ancestor of the figure.
+		await page.evaluate(() => localStorage.clear());
+		await page.goto('/index.html?header=div&zone=attribute');
+		await expect(page.locator('.pg-header[data-ever-sw-cancel-zone]')).toHaveCount(1);
+		await expect(page.locator('.ever-sw-intro')).toBeAttached({ timeout: 3000 });
+		await page.mouse.move(700, 30);
+		await page.mouse.move(720, 34);
+		await expect(page.locator('.ever-sw-intro')).toHaveCount(0);
+
+		await page.evaluate(() => localStorage.clear());
+		await page.goto('/index.html?header=div');
+		await expect(page.locator('.ever-sw-intro')).toBeAttached({ timeout: 3000 });
+		await page.mouse.move(700, 30);
+		await page.mouse.move(720, 34);
+		await expect(panel(page)).toBeVisible({ timeout: 3000 });
 	});
 
 	test('a mouse moving over the page body, away from the header, does not stop it', async ({ page }) => {
@@ -263,7 +402,7 @@ test.describe('first-visit sequence, touch', () => {
 		await context.route('https://ever.works/**', (route) => route.fulfill({ contentType: 'text/html', body: '<title>works</title>' }));
 		await page.goto('/index.html');
 		await expect(panel(page)).toBeVisible({ timeout: 3000 });
-		await page.locator('.ever-sw-cell').nth(1).tap();
+		await cell(page, 'Works').tap();
 		await page.waitForURL('https://ever.works/');
 	});
 });

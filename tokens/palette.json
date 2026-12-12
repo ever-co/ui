@@ -7,13 +7,7 @@
     "pink": "hue about 343 to 350",
     "rose": "hue about 2 to 4"
   },
-  "platform": {
-    "from": "#FF1CF7",
-    "to": "#00F0FF"
-  },
-  "reserved": {
-    "magenta-4": "si"
-  },
+  "platform": { "from": "#FF1CF7", "to": "#00F0FF" },
   "slots": {
     "violet-1": {
       "family": "violet",
@@ -362,6 +356,32 @@
         "from": "#FFCFD9",
         "to": "#FFA0B8"
       }
+    }
+  },
+  "tiles": {
+    "$comment": "Tile backgrounds: the rounded square a product's figure sits on in the switcher, the rail and the settings blocks. The same in a light and a dark theme. Near-black tints, one per product, never red and never light; on them the figure is plain white. Ever Platform alone has a pure black tile and keeps its gradient figure. tools/check-palette.mjs enforces the rules.",
+    "border": "rgba(255, 255, 255, 0.18)",
+    "platform": "#000000",
+    "fallback": "graphite",
+    "tints": {
+      "graphite": "#1F1F21",
+      "ink": "#110F17",
+      "slate": "#15212A",
+      "forest": "#091E0B",
+      "pine": "#001308",
+      "jade": "#00261E",
+      "teal": "#001C1C",
+      "lagoon": "#011114",
+      "petrol": "#00232D",
+      "ocean": "#00182B",
+      "navy": "#001F41",
+      "midnight": "#040A20",
+      "cobalt": "#000B2F",
+      "indigo": "#1C1841",
+      "twilight": "#100223",
+      "violet": "#210A30",
+      "aubergine": "#160317",
+      "plum": "#2A152B"
     }
   }
 }

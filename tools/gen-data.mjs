@@ -1,6 +1,6 @@
 // Writes the TypeScript modules the package builds from: catalog/apps.json + tokens/palette.json are the sources.
 // Run after either file changes: `pnpm gen`. `--check` fails when a generated file is out of date.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -28,11 +28,24 @@ function slotFigure(palette, slot) {
 	return figure;
 }
 
-/** The catalog as consumers get it: every entry with its figure resolved, without the longer text. */
+/** A tile by its name in tokens/palette.json: "platform" (black, gradient figure) or a tint (white figure). */
+export function tileOf(palette, name) {
+	const border = palette.tiles.border.replace(/\s+/g, '');
+	if (name === 'platform') {
+		return { bg: palette.tiles.platform, border, figure: 'gradient' };
+	}
+	const bg = palette.tiles.tints[name];
+	if (!bg) {
+		throw new Error(`catalog/apps.json names the tile "${name}", which tokens/palette.json does not have`);
+	}
+	return { bg, border, figure: 'white' };
+}
+
+/** The catalog as consumers get it: every entry with its figure and its tile resolved, without the longer text. */
 export function resolveCatalog({ catalog, palette }) {
 	return catalog.apps.map((app) => {
-		const { slot, about: _about, ...rest } = app;
-		return { ...rest, figure: slotFigure(palette, slot) };
+		const { slot, tile, about: _about, draft: _draft, ...rest } = app;
+		return { ...rest, figure: slotFigure(palette, slot), tile: tileOf(palette, tile) };
 	});
 }
 
@@ -44,15 +57,48 @@ function literal(value) {
 	return JSON.stringify(value, null, '\t');
 }
 
+/** A table nobody can change at run time; a bundler still drops it when nothing reads it. */
+function frozen(value) {
+	return `/* @__PURE__ */ deepFreeze(${literal(value)})`;
+}
+
+/** The folder of generated modules, one per product. */
+const APPS_FOLDER = 'src/catalog/apps';
+
+/** `gauzy` → `EVER_GAUZY`: the name a product's own module exports. */
+export function exportName(id) {
+	return `EVER_${id.replace(/-/g, '_').toUpperCase()}`;
+}
+
 function build() {
 	const sources = readSources();
 	const apps = resolveCatalog(sources);
 	const ids = apps.map((app) => `'${app.id}'`).join(' | ');
 
-	const appsModule = `${HEADER}import type { EverAppEntry } from './types.js';\n\nexport type EverAppId = ${ids};\n\n/** Every Ever product, in display order. */\nexport const EVER_APPS: ReadonlyArray<EverAppEntry & { id: EverAppId }> = ${literal(apps)};\n`;
+	const groups = ['main', 'more'].map((id) => ({ id, apps: apps.filter((app) => app.group === id).map((app) => app.id) }));
+	for (const app of apps) {
+		if (app.group !== 'main' && app.group !== 'more') {
+			throw new Error(`${app.id}: group must be "main" or "more"`);
+		}
+	}
+	const drafts = Object.fromEntries(sources.catalog.apps.filter((app) => app.draft?.length).map((app) => [app.id, app.draft]));
+	// One module per product, so that a site which must not carry an entry never bundles it: it imports the
+	// entries it lists by name, and its bundler leaves the others out.
+	const appModules = {};
+	for (const app of apps) {
+		appModules[`${APPS_FOLDER}/${app.id}.ts`] =
+			`${HEADER}import { deepFreeze } from '../../freeze.js';\nimport type { EverAppEntry } from '../types.js';\n\n/** ${app.name}. */\nexport const ${exportName(app.id)}: EverAppEntry & { id: '${app.id}' } = ${frozen(app)};\n`;
+	}
+	appModules[`${APPS_FOLDER}/index.ts`] =
+		`${HEADER}// Every product as its own export, in display order. Import the ones a site lists and pass them as its \`apps\`.\n` +
+		`${apps.map((app) => `export { ${exportName(app.id)} } from './${app.id}.js';`).join('\n')}\n` +
+		"export type { EverTile } from '../../tokens/types.js';\nexport type { EverAppEntry, EverAppGroup } from '../types.js';\n";
+	// The whole list is written out here as well (the same data, from the same source) and not put together from
+	// the modules above: one table is smaller in a page than nineteen modules.
+	const appsModule = `${HEADER}import { deepFreeze } from '../freeze.js';\nimport type { EverAppEntry, EverAppGroup } from './types.js';\n\nexport type EverAppId = ${ids};\n\n/** Every Ever product, in display order. */\nexport const EVER_APPS: ReadonlyArray<EverAppEntry & { id: EverAppId }> = ${frozen(apps)};\n\n/** The same ids by group, in display order: the main list, then the entries drawn under a divider. */\nexport const EVER_APP_GROUPS: ReadonlyArray<{ id: EverAppGroup; apps: ReadonlyArray<EverAppId> }> = ${frozen(groups)};\n\n/** The fields of an entry that still wait for the owner's yes. Not part of the entries: no page needs it. */\nexport const EVER_APP_DRAFTS: Readonly<Partial<Record<EverAppId, ReadonlyArray<'line' | 'about' | 'status'>>>> = ${frozen(drafts)};\n`;
 
 	const about = Object.fromEntries(sources.catalog.apps.map((app) => [app.id, app.about]));
-	const aboutModule = `${HEADER}import type { EverAppId } from './apps.generated.js';\n\nexport const EVER_APP_ABOUT: Readonly<Record<EverAppId, string>> = ${literal(about)};\n`;
+	const aboutModule = `${HEADER}import { deepFreeze } from '../freeze.js';\nimport type { EverAppId } from './apps.generated.js';\n\nexport const EVER_APP_ABOUT: Readonly<Record<EverAppId, string>> = ${frozen(about)};\n`;
 
 	const slots = {};
 	for (const [id, slot] of Object.entries(sources.palette.slots)) {
@@ -65,9 +111,16 @@ function build() {
 		.map((id) => `'${id}'`)
 		.join(' | ');
 	const figures = Object.fromEntries(apps.map((app) => [app.id, app.figure]));
-	const paletteModule = `${HEADER}import type { EverFigure, FigureSlot } from './types.js';\n\nexport type FigureSlotId = ${slotIds};\n\nexport const PLATFORM_FIGURE: EverFigure = ${literal(slotFigure(sources.palette, 'platform'))};\n\nexport const FIGURE_SLOTS: Readonly<Record<FigureSlotId, FigureSlot>> = ${literal(slots)};\n\n/** App id → figure. Colours only: no hostnames, so any host may bundle it. */\nexport const APP_FIGURES: Readonly<Record<string, EverFigure>> = ${literal(figures)};\n`;
+	const tiles = sources.palette.tiles;
+	const tintIds = Object.keys(tiles.tints)
+		.map((id) => `'${id}'`)
+		.join(' | ');
+	const appTiles = Object.fromEntries(apps.map((app) => [app.id, app.tile]));
+	const tilesPart = `\n/** The hairline around every tile. */\nexport const TILE_BORDER = '${tileOf(sources.palette, 'platform').border}';\n\nexport type TileTintId = ${tintIds};\n\n/** The near-black tile backgrounds by name. */\nexport const TILE_TINTS: Readonly<Record<TileTintId, string>> = ${frozen(tiles.tints)};\n\n/** Ever Platform's tile: pure black, with its gradient figure. */\nexport const PLATFORM_TILE: EverTile = ${frozen(tileOf(sources.palette, 'platform'))};\n\n/** The tile of an entry that has none of its own. */\nexport const DEFAULT_TILE: EverTile = ${frozen(tileOf(sources.palette, tiles.fallback))};\n\n/** App id → tile. Colours only: no hostnames, so any host may bundle it. */\nexport const APP_TILES: Readonly<Record<string, EverTile>> = ${frozen(appTiles)};\n`;
+	const paletteModule = `${HEADER}import { deepFreeze } from '../freeze.js';\nimport type { EverFigure, EverTile, FigureSlot } from './types.js';\n\nexport type FigureSlotId = ${slotIds};\n\nexport const PLATFORM_FIGURE: EverFigure = ${frozen(slotFigure(sources.palette, 'platform'))};\n\nexport const FIGURE_SLOTS: Readonly<Record<FigureSlotId, FigureSlot>> = ${frozen(slots)};\n\n/** App id → figure. Colours only: no hostnames, so any host may bundle it. */\nexport const APP_FIGURES: Readonly<Record<string, EverFigure>> = ${frozen(figures)};\n${tilesPart}`;
 
 	return {
+		...appModules,
 		'src/catalog/apps.generated.ts': appsModule,
 		'src/catalog/about.generated.ts': aboutModule,
 		'src/tokens/palette.generated.ts': paletteModule
@@ -78,6 +131,19 @@ const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.arg
 if (isMain) {
 	const files = build();
 	let stale = 0;
+	// A product that left the catalog leaves its module behind: remove it (or, checking, say so).
+	mkdirSync(join(root, APPS_FOLDER), { recursive: true });
+	for (const name of readdirSync(join(root, APPS_FOLDER))) {
+		if (!(`${APPS_FOLDER}/${name}` in files)) {
+			if (isCheck) {
+				console.error(`stale: ${APPS_FOLDER}/${name} is not in the catalog (run pnpm gen)`);
+				stale += 1;
+			} else {
+				rmSync(join(root, APPS_FOLDER, name));
+				console.log(`removed ${APPS_FOLDER}/${name}`);
+			}
+		}
+	}
 	for (const [path, content] of Object.entries(files)) {
 		const target = join(root, path);
 		if (isCheck) {

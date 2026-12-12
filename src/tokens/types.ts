@@ -8,6 +8,19 @@ export interface EverFigure {
 	onDark?: { from: string; to: string };
 }
 
+/**
+ * The tile a product's figure sits on in the switcher, the rail and the settings blocks: a rounded square, the
+ * same in a light and a dark theme. Colours only, as CSS values.
+ */
+export interface EverTile {
+	/** The tile's background: the product's own near-black tint. Ever Platform's is pure black. */
+	bg: string;
+	/** The hairline around the tile, one pixel wide. */
+	border: string;
+	/** What the figure on it is drawn in: plain white, or (Ever Platform only) its pink → cyan gradient. */
+	figure: 'white' | 'gradient';
+}
+
 export interface FigureSlot {
 	family: 'violet' | 'magenta' | 'pink' | 'rose';
 	/** 1 is the brightest of its family; larger numbers are darker. */

@@ -6,6 +6,7 @@
       "!dist",
       "!playground/dist",
       "!**/*.generated.ts",
+      "!src/catalog/apps",
       "!test-results",
       "!playwright-report",
       "!node_modules",

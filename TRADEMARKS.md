@@ -41,5 +41,5 @@ starts with the same notice.
 - Do not modify or recolour them.
 - Do not use them in a way that suggests Ever endorses you, your product or your service.
 - Do not use them for a modified version of this software. A fork must replace them with its own.
-- Any other use needs written permission from Ever Co. LTD. Write to <gauzy@ever.co>, or use the
+- Any other use needs written permission from Ever Co. LTD. Write to <legal@ever.co>, or use the
   [contact page](https://ever.co/contacts).

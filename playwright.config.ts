@@ -22,7 +22,8 @@ export default defineConfig({
 	use: {
 		baseURL: `http://127.0.0.1:${port}`,
 		channel: 'chrome',
-		trace: 'retain-on-failure'
+		// A trace of every action makes an axe scan some eight times slower: only a failed test's retry records one.
+		trace: 'on-first-retry'
 	},
 	webServer: {
 		command: 'node tools/serve.mjs',

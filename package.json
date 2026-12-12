@@ -1,6 +1,6 @@
 {
   "name": "@ever-co/ui",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Ever's design system: the app catalog, the figure, its palette and the app switcher.",
   "repository": {
     "type": "git",
@@ -42,6 +42,26 @@
       "require": {
         "types": "./dist/cjs/catalog/about.d.ts",
         "default": "./dist/cjs/catalog/about.js"
+      }
+    },
+    "./catalog/apps": {
+      "import": {
+        "types": "./dist/esm/catalog/apps/index.d.ts",
+        "default": "./dist/esm/catalog/apps/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/catalog/apps/index.d.ts",
+        "default": "./dist/cjs/catalog/apps/index.js"
+      }
+    },
+    "./catalog/apps/*": {
+      "import": {
+        "types": "./dist/esm/catalog/apps/*.d.ts",
+        "default": "./dist/esm/catalog/apps/*.js"
+      },
+      "require": {
+        "types": "./dist/cjs/catalog/apps/*.d.ts",
+        "default": "./dist/cjs/catalog/apps/*.js"
       }
     },
     "./catalog/apps.json": "./dist/catalog/apps.json",
@@ -98,8 +118,51 @@
         "default": "./dist/cjs/app-switcher/react.js"
       }
     },
+    "./app-switcher/rail": {
+      "import": {
+        "types": "./dist/esm/app-switcher/rail.d.ts",
+        "default": "./dist/esm/app-switcher/rail.js"
+      },
+      "require": {
+        "types": "./dist/cjs/app-switcher/rail.d.ts",
+        "default": "./dist/cjs/app-switcher/rail.js"
+      }
+    },
+    "./app-switcher/settings": {
+      "import": {
+        "types": "./dist/esm/app-switcher/settings-react.d.ts",
+        "default": "./dist/esm/app-switcher/settings-react.js"
+      },
+      "require": {
+        "types": "./dist/cjs/app-switcher/settings-react.d.ts",
+        "default": "./dist/cjs/app-switcher/settings-react.js"
+      }
+    },
+    "./app-switcher/dom": {
+      "import": {
+        "types": "./dist/esm/app-switcher/dom/index.d.ts",
+        "default": "./dist/esm/app-switcher/dom/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/app-switcher/dom/index.d.ts",
+        "default": "./dist/cjs/app-switcher/dom/index.js"
+      }
+    },
+    "./app-switcher/element": {
+      "import": {
+        "types": "./dist/esm/app-switcher/element.d.ts",
+        "default": "./dist/esm/app-switcher/element.js"
+      },
+      "require": {
+        "types": "./dist/cjs/app-switcher/element.d.ts",
+        "default": "./dist/cjs/app-switcher/element.js"
+      }
+    },
     "./app-switcher/styles.css": "./dist/css/app-switcher.css",
+    "./app-switcher/rail.css": "./dist/css/rail.css",
+    "./app-switcher/settings.css": "./dist/css/settings.css",
     "./styles.css": "./dist/css/ever-ui.css",
+    "./app.css": "./dist/css/app.css",
     "./icons/*": "./dist/icons/*",
     "./package.json": "./package.json"
   },
@@ -110,6 +173,12 @@
       ],
       "catalog/about": [
         "dist/esm/catalog/about.d.ts"
+      ],
+      "catalog/apps": [
+        "dist/esm/catalog/apps/index.d.ts"
+      ],
+      "catalog/apps/*": [
+        "dist/esm/catalog/apps/*.d.ts"
       ],
       "tokens": [
         "dist/esm/tokens/index.d.ts"
@@ -125,6 +194,18 @@
       ],
       "app-switcher/react": [
         "dist/esm/app-switcher/react.d.ts"
+      ],
+      "app-switcher/rail": [
+        "dist/esm/app-switcher/rail.d.ts"
+      ],
+      "app-switcher/dom": [
+        "dist/esm/app-switcher/dom/index.d.ts"
+      ],
+      "app-switcher/element": [
+        "dist/esm/app-switcher/element.d.ts"
+      ],
+      "app-switcher/settings": [
+        "dist/esm/app-switcher/settings-react.d.ts"
       ]
     }
   },

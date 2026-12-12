@@ -1,0 +1,352 @@
+/*
+ * The Ever app rail (@ever-co/ui/app-switcher/rail): a 56 px column of 40 px tiles in three zones, and the
+ * tooltip its tiles show. Same tokens as the popup: set --ever-sw-* on :root or on the rail. Two more for the
+ * rail itself:
+ *
+ *   --ever-rail-bg      the column's surface (default: the popup's surface; `transparent` to sit on a sidebar)
+ *   --ever-rail-width   the column's width (default 56px)
+ */
+
+.ever-rail,
+.ever-tip {
+	--_bg: #fff;
+	--_fg: #0b0b0f;
+	--_muted: #696972;
+	--_border: #e5e5e5;
+	--_hover: rgb(11 11 15 / 6%);
+	--_ring: rgb(11 11 15 / 55%);
+	--_tile: #fff;
+	--_tile-ring: rgb(0 0 0 / 10%);
+	--_shadow: 0 4px 8px -2px rgb(0 0 0 / 6%), 0 12px 32px -4px rgb(0 0 0 / 10%);
+	--_hairline: 1px;
+}
+
+:where(.dark, [data-theme='dark']) .ever-rail:not([data-theme='light']),
+.ever-rail[data-theme='dark'],
+:where(.dark, [data-theme='dark']) .ever-tip:not([data-theme='light']),
+.ever-tip[data-theme='dark'] {
+	--_bg: #0d0d11;
+	--_fg: #fff;
+	--_muted: #a1a1ab;
+	--_border: rgb(255 255 255 / 14%);
+	--_hover: rgb(255 255 255 / 9%);
+	--_ring: rgb(255 255 255 / 60%);
+	--_tile-ring: rgb(255 255 255 / 20%);
+	--_shadow: 0 12px 32px -4px rgb(0 0 0 / 50%);
+}
+
+@media (min-resolution: 2dppx) {
+	.ever-rail,
+	.ever-tip {
+		--_hairline: 0.5px;
+	}
+}
+
+.ever-rail {
+	display: block;
+	box-sizing: border-box;
+	flex: none;
+	width: var(--ever-rail-width, 56px);
+	height: 100%;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border-inline-end: var(--_hairline) solid var(--ever-sw-border, var(--_border));
+	background: var(--ever-rail-bg, var(--ever-sw-bg, var(--_bg)));
+	color: var(--ever-sw-fg, var(--_fg));
+	font-family: var(--ever-sw-font, inherit);
+}
+
+.ever-rail .ever-rail-nav {
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	height: 100%;
+	min-height: 0;
+	padding: 8px 0;
+}
+
+.ever-rail .ever-rail-top,
+.ever-rail .ever-rail-list,
+.ever-rail .ever-rail-bottom {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	align-items: center;
+	box-sizing: border-box;
+	margin: 0;
+	/* Room for the focus ring and the active ring around a tile. */
+	padding: 4px 0;
+	list-style: none;
+}
+
+/* On top: the app the person is in, and what they pinned. Never more than half the height: a very low window scrolls it. */
+.ever-rail .ever-rail-top {
+	flex: none;
+	max-height: 50%;
+	overflow-y: auto;
+	scrollbar-width: none;
+}
+
+.ever-rail .ever-rail-top + .ever-rail-scroll {
+	margin-top: 4px;
+	border-top: var(--_hairline) solid var(--ever-sw-border, var(--_border));
+}
+
+/* The middle zone scrolls; the zones above and below it never move. */
+.ever-rail .ever-rail-scroll {
+	position: relative;
+	flex: 1 1 auto;
+	min-height: 0;
+}
+
+.ever-rail .ever-rail-list {
+	height: 100%;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scroll-padding-block: 12px;
+	scrollbar-width: none;
+}
+
+.ever-rail .ever-rail-top::-webkit-scrollbar,
+.ever-rail .ever-rail-list::-webkit-scrollbar {
+	display: none;
+}
+
+/* More tiles behind an edge: that edge fades out over 8 px. An edge with nothing behind it stays sharp. */
+.ever-rail .ever-rail-scroll[data-more-above] .ever-rail-list {
+	mask-image: linear-gradient(to bottom, transparent, #000 8px);
+}
+
+.ever-rail .ever-rail-scroll[data-more-below] .ever-rail-list {
+	mask-image: linear-gradient(to top, transparent, #000 8px);
+}
+
+.ever-rail .ever-rail-scroll[data-more-above][data-more-below] .ever-rail-list {
+	mask-image: linear-gradient(to bottom, transparent, #000 8px, #000 calc(100% - 8px), transparent);
+}
+
+/* A thin thumb at the edge while the pointer is over the rail or focus is inside: it shows where the list stands. */
+.ever-rail .ever-rail-thumb {
+	position: absolute;
+	top: 0;
+	right: 2px;
+	width: 3px;
+	border-radius: 2px;
+	background: var(--ever-sw-muted, var(--_muted));
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 150ms;
+}
+
+.ever-rail:hover .ever-rail-scroll[data-scrolls] .ever-rail-thumb,
+.ever-rail:focus-within .ever-rail-scroll[data-scrolls] .ever-rail-thumb {
+	opacity: 0.45;
+}
+
+/* The person's own apps start under a hairline. */
+.ever-rail .ever-rail-item {
+	display: block;
+	flex: none;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.ever-rail .ever-rail-item::before,
+.ever-rail .ever-rail-item::marker {
+	content: none;
+}
+
+.ever-rail .ever-rail-item[data-group-start] {
+	margin-top: 2px;
+	padding-top: 8px;
+	border-top: var(--_hairline) solid var(--ever-sw-border, var(--_border));
+}
+
+/* At the bottom, always in view: the add tile, then the gear. */
+.ever-rail .ever-rail-bottom {
+	flex: none;
+	margin-top: 4px;
+	padding-top: 8px;
+	border-top: var(--_hairline) solid var(--ever-sw-border, var(--_border));
+}
+
+.ever-rail .ever-rail-tile {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 40px;
+	height: 40px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 10px;
+	background: none;
+	color: var(--ever-sw-muted, var(--_muted));
+	line-height: 0;
+	text-decoration: none;
+	cursor: pointer;
+	outline: none;
+	transition:
+		box-shadow 150ms,
+		background-color 150ms,
+		color 150ms;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.ever-rail .ever-rail-tile[aria-disabled='true'] {
+	cursor: default;
+}
+
+/* A person's own app without a picture: its first letter in white on the neutral near-black tile. */
+.ever-rail .ever-rail-tile[data-tile='letter'] {
+	border: 1px solid var(--ever-sw-tile-border, rgb(255 255 255 / 18%));
+	background: var(--ever-sw-tile-bg, #1f1f21);
+}
+
+.ever-rail .ever-sw-letter::before {
+	content: attr(data-letter);
+}
+
+/* A person's own picture: on white in both themes, so any picture reads on it. */
+.ever-rail .ever-rail-tile[data-tile='picture'] {
+	background: #fff;
+	box-shadow: 0 0 0 var(--_hairline) var(--_tile-ring);
+}
+
+.ever-rail a.ever-rail-tile[data-ever-rail-item][href]:hover {
+	box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ever-sw-fg, var(--_fg)) 35%, transparent);
+}
+
+/* The app the person is in: the active ring, set off from the tile by a gap so both curves read. */
+.ever-rail .ever-rail-tile[data-state='current'] {
+	box-shadow:
+		0 0 0 2px var(--ever-rail-bg, var(--ever-sw-bg, var(--_bg))),
+		0 0 0 3.5px var(--ever-sw-fg, var(--_fg));
+}
+
+/* Not here yet: the picture steps back; the tooltip says "Soon". */
+.ever-rail .ever-rail-tile[data-state='soon'] > * {
+	opacity: 0.45;
+}
+
+.ever-rail .ever-rail-tile:focus-visible {
+	box-shadow:
+		0 0 0 2px var(--ever-rail-bg, var(--ever-sw-bg, var(--_bg))),
+		0 0 0 4px var(--ever-sw-ring, var(--_ring));
+}
+
+/* The add tile and the gear carry a sign, not a figure: no tile, the surface shows through. */
+.ever-rail .ever-rail-add,
+.ever-rail .ever-rail-gear {
+	background: none;
+	box-shadow: none;
+}
+
+.ever-rail .ever-rail-add {
+	box-shadow: inset 0 0 0 var(--_hairline) var(--ever-sw-border, var(--_border));
+}
+
+.ever-rail a.ever-rail-add:hover,
+.ever-rail a.ever-rail-gear:hover {
+	background: var(--ever-sw-hover, var(--_hover));
+	box-shadow: none;
+	color: var(--ever-sw-fg, var(--_fg));
+}
+
+.ever-rail .ever-rail-add:focus-visible,
+.ever-rail .ever-rail-gear:focus-visible {
+	box-shadow:
+		0 0 0 2px var(--ever-rail-bg, var(--ever-sw-bg, var(--_bg))),
+		0 0 0 4px var(--ever-sw-ring, var(--_ring));
+}
+
+.ever-rail .ever-sw-icon {
+	display: block;
+	width: 18px;
+	height: 18px;
+}
+
+/* The tooltip, drawn at the end of <body>: the full name, the line under it, "Soon" when it is. */
+.ever-tip {
+	position: fixed;
+	z-index: calc(var(--ever-sw-z, 1000) + 1);
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 0 8px;
+	align-items: center;
+	box-sizing: border-box;
+	max-width: min(17rem, 100% - 5rem);
+	margin: 0;
+	padding: 6px 10px;
+	border-radius: 8px;
+	background: var(--ever-sw-bg, var(--_bg));
+	color: var(--ever-sw-fg, var(--_fg));
+	box-shadow:
+		0 0 0 var(--_hairline) var(--ever-sw-border, var(--_border)),
+		var(--ever-sw-shadow, var(--_shadow));
+	font-family: var(--ever-sw-font, system-ui, sans-serif);
+	font-size: 13px;
+	line-height: 18px;
+	text-align: start;
+	pointer-events: none;
+}
+
+.ever-tip .ever-tip-title {
+	grid-row: 1;
+	grid-column: 1;
+	font-weight: 600;
+}
+
+.ever-tip .ever-tip-line {
+	grid-row: 2;
+	grid-column: 1 / -1;
+	color: var(--ever-sw-muted, var(--_muted));
+	font-size: 12px;
+	line-height: 16px;
+}
+
+.ever-tip .ever-tip-chip {
+	grid-row: 1;
+	grid-column: 2;
+	justify-self: start;
+	padding: 0 6px;
+	border-radius: 9999px;
+	box-shadow: inset 0 0 0 var(--_hairline) var(--ever-sw-border, var(--_border));
+	color: var(--ever-sw-muted, var(--_muted));
+	font-size: 11px;
+	font-weight: 500;
+	line-height: 16px;
+	white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.ever-tip {
+		animation: ever-tip-in 120ms ease-out;
+	}
+}
+
+@keyframes ever-tip-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ever-rail .ever-rail-tile,
+	.ever-rail .ever-rail-thumb {
+		transition: none;
+	}
+}
+
+/* The rail as a custom element: it holds its column from the first paint, before it is defined. */
+ever-app-rail {
+	display: block;
+	box-sizing: border-box;
+	flex: none;
+	width: var(--ever-rail-width, 56px);
+	height: 100%;
+}

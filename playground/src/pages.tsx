@@ -1,9 +1,10 @@
 import { EverAppSwitcher } from '../../src/app-switcher/react.js';
 import { EVER_APPS } from '../../src/catalog/index.js';
 import { EverMark } from '../../src/mark/react.js';
+import { Shell } from './shell.js';
 
 export interface PageOptions {
-	page: 'site' | 'app' | 'marks';
+	page: 'site' | 'app' | 'marks' | 'shell';
 	current: string;
 	environment: 'prod' | 'stage' | 'dev';
 	theme: 'light' | 'dark';
@@ -16,8 +17,23 @@ export interface PageOptions {
 	low: boolean;
 	/** Where the add item leads, when the site says so itself. */
 	add: string | undefined;
+	/** Where "Browse All Apps" leads, when the site says so itself; `off` leaves the link out. */
+	browse: string | undefined;
 	/** The page scrolls inside <body>, not the window (as on sites whose <html> is one screen high). */
 	bodyScroll: boolean;
+	/** The shell page: the signed-in person ('' = signed out), where their set is kept, how many own apps they have. */
+	user: string;
+	store: 'account' | 'standalone' | 'browser';
+	own: number;
+	/** The app's own default for where the switcher sits, until the person chooses. */
+	placement: 'sidebar' | 'header' | 'rail';
+	view: 'tasks' | 'settings';
+	/** The host takes a pick over (a client-side router): the browser does not navigate. */
+	hold: boolean;
+	/** The element the site's header is made of: some sites have a <nav> or a plain <div> and no <header>. */
+	header: 'header' | 'nav' | 'div';
+	/** A selector for the area whose mouse movement ends the first-visit sequence. */
+	zone?: string;
 }
 
 export function readOptions(search: string): PageOptions {
@@ -25,7 +41,7 @@ export function readOptions(search: string): PageOptions {
 	const page = query.get('page');
 	const environment = query.get('env');
 	return {
-		page: page === 'app' || page === 'marks' ? page : 'site',
+		page: page === 'app' || page === 'marks' || page === 'shell' ? page : 'site',
 		current: query.get('current') ?? 'platform',
 		environment: environment === 'dev' || environment === 'stage' ? environment : 'prod',
 		theme: query.get('theme') === 'dark' ? 'dark' : 'light',
@@ -35,7 +51,16 @@ export function readOptions(search: string): PageOptions {
 		twin: query.get('twin') === '1',
 		low: query.get('low') === '1',
 		add: query.get('add') ?? undefined,
-		bodyScroll: query.get('bodyscroll') === '1'
+		browse: query.get('browse') ?? undefined,
+		bodyScroll: query.get('bodyscroll') === '1',
+		user: query.get('user') ?? 'ada',
+		store: query.get('store') === 'standalone' ? 'standalone' : query.get('store') === 'browser' ? 'browser' : 'account',
+		own: Math.max(0, Math.min(6, Number(query.get('own') ?? 0) || 0)),
+		placement: query.get('placement') === 'header' ? 'header' : query.get('placement') === 'sidebar' ? 'sidebar' : 'rail',
+		view: query.get('view') === 'settings' ? 'settings' : 'tasks',
+		hold: query.get('hold') === '1',
+		header: query.get('header') === 'nav' ? 'nav' : query.get('header') === 'div' ? 'div' : 'header',
+		...(query.get('zone') ? { zone: query.get('zone') as string } : {})
 	};
 }
 
@@ -43,8 +68,14 @@ const FILLER = Array.from({ length: 14 }, (_, index) => index);
 
 function SiteHeader({ options }: { options: PageOptions }) {
 	const product = EVER_APPS.find((app) => app.id === options.current);
+	const Header = options.header;
+	const Links = options.header === 'nav' ? 'div' : 'nav';
 	return (
-		<header className="pg-header">
+		<Header
+			className="pg-header"
+			aria-label={options.header === 'nav' ? 'Site' : undefined}
+			data-ever-sw-cancel-zone={options.zone === 'attribute' ? '' : undefined}
+		>
 			<div className="pg-bar">
 				<div className="pg-brand">
 					<EverAppSwitcher
@@ -53,23 +84,25 @@ function SiteHeader({ options }: { options: PageOptions }) {
 						context="site"
 						environment={options.environment}
 						intro={options.intro}
+						cancelZone={options.zone === 'attribute' ? undefined : options.zone}
 						exclude={options.exclude}
 						addHref={options.add}
+						browseHref={options.browse === 'off' ? false : options.browse}
 					/>
 					<a className="pg-wordmark" href="#top" aria-label={`${product?.name ?? 'Ever'} home`}>
 						ever<span>{product && product.id !== 'platform' ? ` ${product.shortName.toLowerCase()}` : ''}</span>
 					</a>
 				</div>
-				<nav className="pg-nav" aria-label="Site">
+				<Links className="pg-nav" aria-label={Links === 'nav' ? 'Site' : undefined}>
 					<a href="#products">Products</a>
 					<a href="#pricing">Pricing</a>
 					<a href="#docs">Docs</a>
 					{options.twin ? (
 						<EverAppSwitcher apps={EVER_APPS} current={options.current} context="site" intro={options.intro} markSize={24} />
 					) : null}
-				</nav>
+				</Links>
 			</div>
-		</header>
+		</Header>
 	);
 }
 
@@ -118,6 +151,9 @@ function Marks() {
 export function Page({ options }: { options: PageOptions }) {
 	if (options.page === 'marks') {
 		return <Marks />;
+	}
+	if (options.page === 'shell') {
+		return <Shell options={options} />;
 	}
 	return (
 		<>

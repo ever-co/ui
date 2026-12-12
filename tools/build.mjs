@@ -50,10 +50,16 @@ await build({ ...shared, format: 'esm', outdir: join(dist, 'esm') });
 await build({ ...shared, format: 'cjs', outdir: join(dist, 'cjs') });
 writeFileSync(join(dist, 'cjs/package.json'), '{ "type": "commonjs" }\n');
 
+// The React entry points: each is a client module.
+const CLIENT_MODULES = ['app-switcher/react.js', 'app-switcher/rail.js', 'app-switcher/settings-react.js'];
+
+// The stylesheets only apps need, each also shipped on its own.
+const APP_STYLES = ['rail', 'settings'];
+
 // A client module keeps its directive as the first statement, so a server component can import it. esbuild
 // writes "use strict" in front of it in CommonJS: put the client directive first there.
 for (const format of ['esm', 'cjs']) {
-	for (const module of ['app-switcher/react.js']) {
+	for (const module of CLIENT_MODULES) {
 		const file = join(dist, format, module);
 		const built = readFileSync(file, 'utf8').replace(/^"use strict";\n"use client";\n/, '"use client";\n"use strict";\n');
 		if (!built.startsWith('"use client";')) {
@@ -77,6 +83,13 @@ const switcherCss = readFileSync(join(src, 'app-switcher/styles.css'), 'utf8');
 writeFileSync(join(dist, 'css/mark.css'), markCss);
 writeFileSync(join(dist, 'css/app-switcher.css'), switcherCss);
 writeFileSync(join(dist, 'css/ever-ui.css'), `${markCss}\n${switcherCss}`);
+// For apps: the rail and the settings blocks on top of what a site loads.
+const appCss = APP_STYLES.map((name) => {
+	const text = readFileSync(join(src, 'app-switcher', `${name}.css`), 'utf8');
+	writeFileSync(join(dist, 'css', `${name}.css`), text);
+	return text;
+});
+writeFileSync(join(dist, 'css/app.css'), [markCss, switcherCss, ...appCss].join('\n'));
 
 const data = readSources();
 const about = Object.fromEntries(data.catalog.apps.map((app) => [app.id, app.about]));
