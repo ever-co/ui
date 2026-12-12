@@ -63,7 +63,7 @@ const { createElement } = await import('react');
 const serverHtml = renderToString(createElement(Page, { options: readOptions('') }));
 rmSync(join(out, 'pages.server.mjs'));
 
-const css = ['mark/mark.css', 'app-switcher/styles.css', 'app-switcher/rail.css']
+const css = ['mark/mark.css', 'app-switcher/styles.css', 'app-switcher/rail.css', 'app-switcher/settings.css']
 	.map((file) => readFileSync(join(root, 'src', file), 'utf8'))
 	.join('\n');
 writeFileSync(join(out, 'ever-ui.css'), css);

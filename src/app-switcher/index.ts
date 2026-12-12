@@ -111,5 +111,6 @@ export {
 	setPlacement,
 	settingsRows
 } from './settings.js';
+export { fillString, SETTINGS_STRINGS_EN, type SettingsStrings } from './settings-strings.js';
 export { SWITCHER_STRINGS_EN, type SwitcherStrings } from './strings.js';
 export { systemTimers, type TimerApi } from './timers.js';

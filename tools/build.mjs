@@ -51,10 +51,10 @@ await build({ ...shared, format: 'cjs', outdir: join(dist, 'cjs') });
 writeFileSync(join(dist, 'cjs/package.json'), '{ "type": "commonjs" }\n');
 
 // The React entry points: each is a client module.
-const CLIENT_MODULES = ['app-switcher/react.js', 'app-switcher/rail.js'];
+const CLIENT_MODULES = ['app-switcher/react.js', 'app-switcher/rail.js', 'app-switcher/settings-react.js'];
 
 // The stylesheets only apps need, each also shipped on its own.
-const APP_STYLES = ['rail'];
+const APP_STYLES = ['rail', 'settings'];
 
 // A client module keeps its directive as the first statement, so a server component can import it. esbuild
 // writes "use strict" in front of it in CommonJS: put the client directive first there.

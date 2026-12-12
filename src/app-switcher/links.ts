@@ -11,6 +11,8 @@ export interface SwitcherApp {
 	shortName: string;
 	name: string;
 	line: string;
+	/** A sentence or two on what the app is, for the details drawer of the Apps settings page. */
+	about?: string;
 	site?: string;
 	siteEnv?: { stage?: string; dev?: string };
 	app?: { prod?: string; stage?: string; dev?: string };
@@ -113,7 +115,7 @@ export interface ResolveEntriesOptions {
 }
 
 /** The website for the environment. A "Soon" product has no link, whatever hosts it already has. */
-function siteLink(app: SwitcherApp, environment: SwitcherEnvironment): string | undefined {
+export function siteLink(app: SwitcherApp, environment: SwitcherEnvironment): string | undefined {
 	if (app.status === 'soon') {
 		return undefined;
 	}
@@ -198,6 +200,8 @@ export interface YourApp {
 	icon?: string | null;
 	/** A word for its state, shown as a chip ("Deploying"). */
 	chip?: string | null;
+	/** A sentence or two on what it is, for the details drawer of the Apps settings page. */
+	about?: string | null;
 }
 
 /** An address a cell or a picture may use: http(s), or a path on this host. Anything else is dropped. */

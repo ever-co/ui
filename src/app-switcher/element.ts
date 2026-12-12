@@ -5,6 +5,7 @@
  *   <ever-mark app="gauzy" size="32"></ever-mark>               the figure
  *   <ever-app-switcher current="gauzy" context="app">           the figure that opens the list
  *   <ever-app-rail current="gauzy">                             the vertical bar
+ *   <ever-apps-settings current="gauzy">                        the Apps settings page's blocks
  *
  * Call `defineEverElements()` once in the browser. Text settings are attributes (`platform-url="…"`) and
  * properties (`element.platformUrl = …`); lists and objects (`apps`, `yourApps`, `prefs`, `links`, `strings`)
@@ -21,6 +22,7 @@
 import type { NavigateDetail } from './dom/rail.js';
 import { defineEverMark, type EverMarkElement } from './element/mark.js';
 import { defineEverAppRail, type EverAppRailElement } from './element/rail.js';
+import { defineEverAppsSettings, type EverAppsSettingsElement } from './element/settings.js';
 import { defineEverAppSwitcher, type EverAppSwitcherElement } from './element/switcher.js';
 import type { OpenState } from './open-controller.js';
 import type { PrefsSnapshot } from './prefs-session.js';
@@ -36,7 +38,8 @@ import type { PrefsSnapshot } from './prefs-session.js';
 export function defineEverElements(): boolean {
 	const isMarkDefined = defineEverMark();
 	const isSwitcherDefined = defineEverAppSwitcher();
-	return defineEverAppRail() && isMarkDefined && isSwitcherDefined;
+	const isRailDefined = defineEverAppRail();
+	return defineEverAppsSettings() && isMarkDefined && isSwitcherDefined && isRailDefined;
 }
 
 export interface EverElementEventMap {
@@ -50,14 +53,17 @@ declare global {
 		'ever-mark': EverMarkElement;
 		'ever-app-switcher': EverAppSwitcherElement;
 		'ever-app-rail': EverAppRailElement;
+		'ever-apps-settings': EverAppsSettingsElement;
 	}
 	interface HTMLElementEventMap extends EverElementEventMap {}
 }
 
 export type { SwitcherOptions } from './dom/popup.js';
 export type { NavigateDetail, RailOptions } from './dom/rail.js';
+export type { SettingsChange, SettingsOptions, SettingsPart } from './dom/settings.js';
 export { defineEverMark, EVER_MARK_TAG, type EverMarkElement } from './element/mark.js';
 export { defineEverAppRail, EVER_APP_RAIL_TAG, type EverAppRailElement } from './element/rail.js';
+export { defineEverAppsSettings, EVER_APPS_SETTINGS_TAG, type EverAppsSettingsElement } from './element/settings.js';
 export { defineEverAppSwitcher, EVER_APP_SWITCHER_TAG, type EverAppSwitcherElement } from './element/switcher.js';
 export type { SwitcherApp, SwitcherEntry, YourApp } from './links.js';
 export type { OpenState } from './open-controller.js';
