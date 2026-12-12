@@ -29,15 +29,14 @@ test('the first eight keep the order the apps have today, and the new apps follo
 			'hust',
 			'open',
 			'labs',
-			'jobs',
-			'si'
+			'jobs'
 		]
 	);
 });
 
-test('Ever Zero is never listed, and neither are Sift (Pinler under its old name) and Lens (no Ever host)', () => {
+test('Ever Zero is never listed, and neither are Sift (Pinler under its old name), Lens (no Ever host) and SI (private until launch)', () => {
 	for (const app of EVER_APPS) {
-		assert.ok(!['zero', 'sift', 'lens'].includes(app.id), app.id);
+		assert.ok(!['zero', 'sift', 'lens', 'si'].includes(app.id), app.id);
 		assert.doesNotMatch(app.name, /zero/i);
 	}
 });
@@ -75,7 +74,6 @@ test('links are https, and a "Soon" product has none on Ever hosting', () => {
 	assert.equal(prod.traduora, 'https://traduora.co', 'no production app host yet: its site');
 	assert.equal(everAppLinks('dev').traduora, 'https://app-dev.traduora.co');
 	assert.equal(prod.jobs, undefined);
-	assert.equal(prod.si, undefined);
 });
 
 test('Platform keeps the ever.co figure and nobody else has it', () => {

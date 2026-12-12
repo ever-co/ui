@@ -221,7 +221,13 @@ thead th.group-dark { background: #000; color: #a1a1ab; }
 <li><b>${result.errors.length === 0 ? 'Pass' : `${result.errors.length} errors`}</b><span>palette check (<code>pnpm check:palette</code>)</span></li>
 <li><b>ΔE ${closestLight.mid.toFixed(1)}</b><span>closest two on light: ${esc(appById[closestLight.a].shortName)} and ${esc(appById[closestLight.b].shortName)} (floor ${RULES.midDeltaE})</span></li>
 <li><b>ΔE ${closestDark.mid.toFixed(1)}</b><span>closest two on dark: ${esc(appById[closestDark.a].shortName)} and ${esc(appById[closestDark.b].shortName)} (floor ${RULES.darkMidDeltaE})</span></li>
-<li><b>${result.freeSlots.length}</b><span>free slots for new apps: ${result.freeSlots.map(esc).join(', ') || 'none'}</span></li>
+<li><b>${result.freeSlots.length}</b><span>free slots for new apps: ${result.freeSlots.map(esc).join(', ') || 'none'}${
+	Object.keys(result.reservedSlots).length
+		? `; held: ${Object.entries(result.reservedSlots)
+				.map(([slot, holder]) => `${esc(slot)} for ${esc(holder)}`)
+				.join(', ')}`
+		: ''
+}</span></li>
 </ul>
 <label class="still"><input type="checkbox" id="still"> Stop the turning</label>
 

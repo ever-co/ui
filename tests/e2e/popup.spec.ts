@@ -53,7 +53,7 @@ test.describe('the list', () => {
 	test('lists every product once, short names on screen and full names for assistive technology', async ({ page }) => {
 		await openPage(page);
 		await pressOpen(page);
-		await expect(page.locator('.ever-sw-cell')).toHaveCount(20);
+		await expect(page.locator('.ever-sw-cell')).toHaveCount(19);
 		await expect(panel(page)).toHaveAttribute('role', 'dialog');
 		await expect(panel(page).getByRole('navigation')).toBeVisible();
 		await expect(cell(page, 'Gauzy')).toHaveAttribute('aria-label', 'Ever Gauzy: ERP, CRM and HR in one app');
@@ -91,7 +91,7 @@ test.describe('the list', () => {
 		await openPage(page);
 		await pressOpen(page);
 		expect(await page.locator('.ever-sw-body').evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(0);
-		await expect(cell(page, 'SI')).toBeInViewport({ ratio: 1 });
+		await expect(cell(page, 'Jobs')).toBeInViewport({ ratio: 1 });
 		await expect(page.getByRole('link', { name: 'Create your App' })).toBeInViewport({ ratio: 1 });
 		await expect(page.locator('.ever-sw-cue-bottom')).toHaveCSS('opacity', '0');
 	});
@@ -113,7 +113,7 @@ test.describe('the list', () => {
 		await expect(frame).not.toHaveAttribute('data-more-below', '');
 		await expect(page.getByRole('link', { name: 'Create your App' })).toBeInViewport({ ratio: 1 });
 		await expect(panel(page).locator('.ever-sw-title')).toBeInViewport({ ratio: 1 });
-		await expect(cell(page, 'SI')).toBeInViewport({ ratio: 1 });
+		await expect(cell(page, 'Jobs')).toBeInViewport({ ratio: 1 });
 	});
 
 	test('a tall window shows every row and no cue', async ({ page }) => {
@@ -127,7 +127,7 @@ test.describe('the list', () => {
 	test('a host can leave products out', async ({ page }) => {
 		await openPage(page, 'current=tech&exclude=one,ops');
 		await pressOpen(page);
-		await expect(page.locator('.ever-sw-cell')).toHaveCount(18);
+		await expect(page.locator('.ever-sw-cell')).toHaveCount(17);
 		await expect(cell(page, 'One')).toHaveCount(0);
 		await expect(cell(page, 'Ops')).toHaveCount(0);
 		await expect(panel(page)).not.toContainText('Ever One');
@@ -225,10 +225,13 @@ test.describe('keyboard', () => {
 			['ArrowLeft', 'Teams'],
 			['ArrowDown', 'Demand'],
 			['ArrowUp', 'Teams'],
-			['End', 'SI'],
-			['ArrowDown', 'SI'],
-			['ArrowRight', 'SI'],
+			['End', 'Jobs'],
+			['ArrowDown', 'Jobs'],
+			['ArrowRight', 'Jobs'],
 			['ArrowLeft', 'Jobs'],
+			['ArrowUp', 'Open'],
+			['ArrowRight', 'Labs'],
+			['ArrowDown', 'Labs'],
 			['Home', 'Platform']
 		];
 		for (const [key, expected] of steps) {
@@ -242,7 +245,7 @@ test.describe('keyboard', () => {
 		await openPage(page);
 		await pressOpen(page);
 		await page.keyboard.press('End');
-		await expect(cell(page, 'SI')).toBeInViewport({ ratio: 1 });
+		await expect(cell(page, 'Jobs')).toBeInViewport({ ratio: 1 });
 		await page.keyboard.press('Home');
 		await expect(cell(page, 'Platform')).toBeInViewport({ ratio: 1 });
 	});
@@ -386,7 +389,7 @@ test.describe('renderers', () => {
 		await page.goto('/ssr.html?intro=0');
 		await expect(trigger(page)).toBeVisible();
 		await pressOpen(page);
-		await expect(page.locator('.ever-sw-cell')).toHaveCount(20);
+		await expect(page.locator('.ever-sw-cell')).toHaveCount(19);
 		expect(problems).toEqual([]);
 	});
 
@@ -396,7 +399,7 @@ test.describe('renderers', () => {
 		await page.goto('/react18.html?intro=0');
 		await pressOpen(page);
 		await page.keyboard.press('End');
-		expect(await focusedName(page)).toBe('SI');
+		expect(await focusedName(page)).toBe('Jobs');
 		await page.keyboard.press('Escape');
 		await expect(panel(page)).toHaveCount(0);
 		expect(problems).toEqual([]);
@@ -405,8 +408,8 @@ test.describe('renderers', () => {
 	test('many figures on one page: every gradient id is unique and every figure is painted', async ({ page }) => {
 		await page.goto('/index.html?page=marks');
 		const ids = await page.locator('svg.ever-mark linearGradient').evaluateAll((nodes) => nodes.map((node) => node.id));
-		expect(ids).toHaveLength(40);
-		expect(new Set(ids).size).toBe(40);
+		expect(ids).toHaveLength(38);
+		expect(new Set(ids).size).toBe(38);
 		const spin = await page
 			.locator('svg.ever-mark')
 			.first()

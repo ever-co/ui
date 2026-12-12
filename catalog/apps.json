@@ -258,17 +258,6 @@
       "slot": "pink-5",
       "group": "ever",
       "draft": ["line", "about"]
-    },
-    {
-      "id": "si",
-      "shortName": "SI",
-      "name": "Ever SI",
-      "line": "Shared intelligence for every company",
-      "about": "Ever SI gives a company its own shared intelligence.",
-      "status": "soon",
-      "slot": "magenta-4",
-      "group": "ever",
-      "draft": ["line", "about"]
     }
   ]
 }

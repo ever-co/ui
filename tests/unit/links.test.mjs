@@ -85,7 +85,7 @@ test('in an app: the app for the environment, else the website; "Soon" has no li
 	assert.equal(cells.open.href, 'https://open.ever.co');
 	assert.equal(cells.demand.href, 'https://everdemand.co', 'no app host yet');
 	assert.equal(cells.traduora.href, 'https://traduora.co', 'no production app host yet');
-	assert.equal(cells.si.chip, 'soon');
+	assert.equal(cells.jobs.chip, 'soon');
 	assert.equal(cells.teams.isCurrent, true);
 	const dev = byId(resolveEntries({ apps: EVER_APPS, context: 'app', environment: 'dev' }));
 	assert.equal(dev.teams.href, 'https://demo.ever.team');

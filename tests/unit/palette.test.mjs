@@ -74,6 +74,18 @@ test('a figure too dark for the dark header needs an onDark pair', () => {
 	}
 });
 
+test('a reserved slot is not free, and nobody else may take it', () => {
+	const result = checkPalette();
+	assert.deepEqual(result.reservedSlots, { 'magenta-4': 'si' });
+	assert.ok(!result.freeSlots.includes('magenta-4'));
+	const taken = sources();
+	taken.catalog.apps.push({ id: 'next', slot: 'magenta-4' });
+	assert.match(checkPalette(taken).errors.join('\n'), /next: the slot "magenta-4" is reserved for si/);
+	const back = sources();
+	back.catalog.apps.push({ id: 'si', slot: 'magenta-4' });
+	assert.doesNotMatch(checkPalette(back).errors.join('\n'), /reserved/);
+});
+
 test('the cyan end belongs to Platform alone', () => {
 	const cyan = hexToOklch('#00F0FF').h;
 	assert.ok(

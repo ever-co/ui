@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 (2026-12-12)
+
+- Catalog: Ever SI is not listed until it launches (19 products). Its slot, `magenta-4`, stays reserved in
+  `tokens/palette.json` (`reserved`), and the palette check refuses to give it to another product.
+- README: the tarball install line.
+
 ## 0.1.0 (2026-12-12)
 
 First release: milestone M1 of the Ever app switcher v2.
