@@ -138,6 +138,15 @@
 	line-height: 20px;
 }
 
+/* The rows scroll inside this frame; the title above it and the footer row under it never move. */
+.ever-sw-panel .ever-sw-scroll {
+	position: relative;
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-height: 0;
+}
+
 .ever-sw-panel .ever-sw-body {
 	flex: 1 1 auto;
 	min-height: 0;
@@ -145,7 +154,40 @@
 	padding: 0 4px 4px;
 	overflow-y: auto;
 	overscroll-behavior: contain;
+	scroll-padding-block: 28px;
 	scrollbar-width: thin;
+}
+
+/* More rows behind an edge: that edge fades into the surface, and the bottom one carries a small arrow. */
+.ever-sw-panel .ever-sw-cue {
+	position: absolute;
+	right: 0;
+	left: 0;
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	height: 32px;
+	color: var(--ever-sw-muted, var(--_muted));
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 150ms;
+}
+
+.ever-sw-panel .ever-sw-cue-top {
+	top: 0;
+	height: 20px;
+	background: linear-gradient(to bottom, var(--ever-sw-bg, var(--_bg)), transparent);
+}
+
+.ever-sw-panel .ever-sw-cue-bottom {
+	bottom: 0;
+	padding-bottom: 2px;
+	background: linear-gradient(to top, var(--ever-sw-bg, var(--_bg)) 35%, transparent);
+}
+
+.ever-sw-panel .ever-sw-scroll[data-more-above] .ever-sw-cue-top,
+.ever-sw-panel .ever-sw-scroll[data-more-below] .ever-sw-cue-bottom {
+	opacity: 1;
 }
 
 .ever-sw-panel .ever-sw-grid {
@@ -323,6 +365,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.ever-sw-panel .ever-sw-cue,
 	.ever-sw-panel .ever-sw-cell,
 	.ever-sw-panel .ever-sw-add,
 	.ever-sw-panel .ever-sw-gear {

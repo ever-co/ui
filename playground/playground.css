@@ -1,0 +1,100 @@
+/* The playground's own page: a header band like an Ever site's, and filler under it. Not part of the package. */
+:root {
+	color-scheme: light;
+	--pg-bg: #fff;
+	--pg-fg: #0b0b0f;
+	--pg-border: #e5e5e5;
+}
+
+.dark {
+	color-scheme: dark;
+	--pg-bg: #000;
+	--pg-fg: #fff;
+	--pg-border: #262626;
+}
+
+body {
+	margin: 0;
+	background: var(--pg-bg);
+	color: var(--pg-fg);
+	font-family: system-ui, 'Segoe UI', sans-serif;
+	font-size: 16px;
+	line-height: 1.5;
+}
+
+.pg-header {
+	position: sticky;
+	top: 0;
+	z-index: 10;
+	border-bottom: 1px solid var(--pg-border);
+	background: var(--pg-bg);
+}
+
+.pg-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	max-width: 84rem;
+	height: 64px;
+	margin: 0 auto;
+	padding: 0 20px;
+}
+
+.pg-brand {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.pg-wordmark {
+	color: inherit;
+	font-size: 24px;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	text-decoration: none;
+}
+
+.pg-wordmark span {
+	font-weight: 400;
+}
+
+.pg-nav {
+	display: flex;
+	gap: 20px;
+}
+
+.pg-nav a {
+	color: inherit;
+	font-size: 15px;
+	text-decoration: none;
+}
+
+.pg-main {
+	max-width: 84rem;
+	margin: 0 auto;
+	padding: 32px 20px 80px;
+}
+
+.pg-main a {
+	color: inherit;
+}
+
+.pg-marks {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	gap: 12px;
+	padding: 0;
+	list-style: none;
+}
+
+.pg-marks li {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+@media (max-width: 479px) {
+	.pg-nav {
+		display: none;
+	}
+}

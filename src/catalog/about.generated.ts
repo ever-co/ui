@@ -16,12 +16,10 @@ export const EVER_APP_ABOUT: Readonly<Record<EverAppId, string>> = {
 	"pay": "Ever Pay moves money as the work happens: payments stream by the second instead of arriving at the end of the month.",
 	"fire": "Ever Fire runs AI models on your own computer and tunes them to the hardware you have.",
 	"pinler": "Ever Pinler studies how your company shows up in search and in AI answers, finds the gaps and says what to fix.",
-	"async": "Ever Async keeps the context of a team's messages and meetings, so people who were not there can catch up.",
-	"hust": "Ever Hust helps a person plan a career and run a job search in one place.",
-	"jobs": "Ever Jobs collects job listings from many sources into one feed.",
+	"async": "Ever Async keeps the context of a team's work in one place, so people who were not there can catch up without a meeting.",
+	"hust": "Ever Hust helps a person run a job search in one place: find openings, weigh them, apply and keep track up to the offer.",
 	"open": "Ever Open is the open company page: Ever's public numbers and feeds, shown live.",
-	"si": "Ever SI gives a company its own shared intelligence.",
-	"sift": "Ever Sift helps you sort through data and find what matters.",
-	"lens": "Ever Lens watches your machines and services and shows their state on one page.",
-	"labs": "Ever Labs is where new Ever apps are tried out before they become products."
+	"labs": "Ever Labs is where new Ever products are tried out and built before they stand on their own.",
+	"jobs": "Ever Jobs collects job and gig posts from many sources into one feed.",
+	"si": "Ever SI gives a company its own shared intelligence."
 };

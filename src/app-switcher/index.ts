@@ -31,6 +31,7 @@ export {
 	type LinkOverrides,
 	normalizeLinks,
 	PLATFORM_ADD_APP_PATH,
+	PLATFORM_START_PATH,
 	parseAppLinks,
 	type ResolveAddItemOptions,
 	type ResolveEntriesOptions,
@@ -50,7 +51,7 @@ export {
 	type OpenReason,
 	type OpenState
 } from './open-controller.js';
-export { PANEL_GAP, PANEL_PADDING, type PanelPlacement, placePanel, type RectLike } from './position.js';
+export { PANEL_GAP, PANEL_MARGIN_X, PANEL_PADDING, type PanelPlacement, placePanel, type RectLike } from './position.js';
 export {
 	ANONYMOUS_USER,
 	createBrowserPrefsStore,

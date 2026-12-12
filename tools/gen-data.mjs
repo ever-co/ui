@@ -47,7 +47,7 @@ function build() {
 	const apps = resolveCatalog(sources);
 	const ids = apps.map((app) => `'${app.id}'`).join(' | ');
 
-	const appsModule = `${HEADER}import type { EverAppEntry } from './types.js';\n\nexport type EverAppId = ${ids};\n\nexport const EVER_APPS: ReadonlyArray<EverAppEntry & { id: EverAppId }> = ${literal(apps)};\n`;
+	const appsModule = `${HEADER}import type { EverAppEntry } from './types.js';\n\nexport type EverAppId = ${ids};\n\n/** Every Ever product, in display order. */\nexport const EVER_APPS: ReadonlyArray<EverAppEntry & { id: EverAppId }> = ${literal(apps)};\n`;
 
 	const about = Object.fromEntries(sources.catalog.apps.map((app) => [app.id, app.about]));
 	const aboutModule = `${HEADER}import type { EverAppId } from './apps.generated.js';\n\nexport const EVER_APP_ABOUT: Readonly<Record<EverAppId, string>> = ${literal(about)};\n`;

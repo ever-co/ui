@@ -57,6 +57,8 @@ export interface EverAppSwitcherProps {
 	addHref?: string;
 	/** In an app, an entry the deployment gives no link: listed as "Soon" (default) or left out. */
 	unlinked?: 'soon' | 'hide';
+	/** Ids this host never lists. */
+	exclude?: ReadonlyArray<string>;
 	/** The first-visit sequence. Default: on for `site`, and always off for `app`. */
 	intro?: boolean;
 	/** Pins the light or dark look instead of following a `.dark` / `[data-theme="dark"]` ancestor. */
@@ -157,7 +159,6 @@ function Cell({ entry, index, isActive, chipText, onPick, onFocusCell }: CellPro
 	// Not a link: the app the person is in, or one that has no address here yet. Still reachable with the arrows,
 	// so a keyboard or screen reader user learns it is there.
 	return (
-		// biome-ignore lint/a11y/useValidAnchor: a disabled link is an anchor without href, role="link" and aria-disabled (ARIA Authoring Practices)
 		<a
 			{...shared}
 			role="link"
@@ -206,9 +207,10 @@ function Panel({
 	onClose
 }: PanelProps) {
 	const panelRef = useRef<HTMLDivElement | null>(null);
+	const bodyRef = useRef<HTMLElement | null>(null);
 	const [placement, setPlacement] = useState<PanelPlacement | null>(null);
 	const currentIndex = entries.findIndex((entry) => entry.isCurrent);
-	const [activeIndex, setActiveIndex] = useState(currentIndex >= 0 ? currentIndex : 0);
+	const [activeIndex, setActiveIndex] = useState(Math.max(currentIndex, 0));
 
 	const cells = useCallback(() => Array.from(panelRef.current?.querySelectorAll<HTMLElement>('[data-ever-sw-cell]') ?? []), []);
 
@@ -245,15 +247,28 @@ function Panel({
 
 	// A press moves focus into the list; hover and the first-visit sequence never do.
 	const isPinned = state.open && state.reason === 'press';
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when the list gets pinned; moving the active cell later must not pull focus back
 	useEffect(() => {
 		const panel = panelRef.current;
 		if (!isPinned || !panel || panel.contains(document.activeElement)) {
 			return;
 		}
-		cells()[activeIndex]?.focus({ preventScroll: false });
-		// Only when the list gets pinned: moving the active cell must not pull focus back.
-		// biome-ignore lint/correctness/useExhaustiveDependencies: see above
+		cells()[activeIndex]?.focus();
 	}, [isPinned, cells]);
+
+	// The scroll cue: a fade (and a small arrow at the bottom) on the edge that has more rows behind it.
+	const updateCue = useCallback(() => {
+		const body = bodyRef.current;
+		const frame = body?.parentElement;
+		if (!body || !frame) {
+			return;
+		}
+		frame.toggleAttribute('data-more-above', body.scrollTop > 1);
+		frame.toggleAttribute('data-more-below', body.scrollTop + body.clientHeight < body.scrollHeight - 1);
+	}, []);
+	const roomForRows = placement?.maxHeight;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: measured again when the room or the number of rows changes
+	useEffect(updateCue, [updateCue, roomForRows, entries.length]);
 
 	const focusCell = (index: number) => {
 		setActiveIndex(index);
@@ -352,23 +367,30 @@ function Panel({
 			<div className="ever-sw-title" aria-hidden="true">
 				{strings.title}
 			</div>
-			<nav className="ever-sw-body" aria-label={strings.listLabel}>
-				{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: the list is the roving-tabindex container; its cells are the controls */}
-				<ul className="ever-sw-grid" onKeyDown={handleGridKeyDown}>
-					{entries.map((entry, index) => (
-						<li key={entry.id} className="ever-sw-item">
-							<Cell
-								entry={entry}
-								index={index}
-								isActive={index === activeIndex}
-								chipText={chipText(entry)}
-								onPick={onPick}
-								onFocusCell={setActiveIndex}
-							/>
-						</li>
-					))}
-				</ul>
-			</nav>
+			<div className="ever-sw-scroll">
+				<nav ref={bodyRef} className="ever-sw-body" aria-label={strings.listLabel} onScroll={updateCue}>
+					<ul className="ever-sw-grid" onKeyDown={handleGridKeyDown}>
+						{entries.map((entry, index) => (
+							<li key={entry.id} className="ever-sw-item">
+								<Cell
+									entry={entry}
+									index={index}
+									isActive={index === activeIndex}
+									chipText={chipText(entry)}
+									onPick={onPick}
+									onFocusCell={setActiveIndex}
+								/>
+							</li>
+						))}
+					</ul>
+				</nav>
+				<span className="ever-sw-cue ever-sw-cue-top" aria-hidden="true" />
+				<span className="ever-sw-cue ever-sw-cue-bottom" aria-hidden="true">
+					<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+						<path d="m2.5 4.5 3.5 3.5 3.5-3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+					</svg>
+				</span>
+			</div>
 			<div className="ever-sw-footer">
 				<a
 					className="ever-sw-add"
@@ -420,6 +442,7 @@ export function EverAppSwitcher({
 	settingsHref,
 	addHref,
 	unlinked,
+	exclude,
 	intro,
 	theme,
 	markSize = 32,
@@ -445,8 +468,8 @@ export function EverAppSwitcher({
 
 	const strings = useMemo(() => ({ ...SWITCHER_STRINGS_EN, ...stringOverrides }), [stringOverrides]);
 	const entries = useMemo(
-		() => resolveEntries({ apps, context, environment, links, current, lines, unlinked, strings }),
-		[apps, context, environment, links, current, lines, unlinked, strings]
+		() => resolveEntries({ apps, context, environment, links, current, lines, unlinked, exclude, strings }),
+		[apps, context, environment, links, current, lines, unlinked, exclude, strings]
 	);
 	const add = useMemo(() => {
 		const item = resolveAddItem({ apps, context, environment, platformUrl, organizationHandle, settingsHref, strings });

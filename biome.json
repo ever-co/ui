@@ -16,6 +16,6 @@
   "javascript": { "formatter": { "quoteStyle": "single", "trailingCommas": "none" } },
   "json": { "formatter": { "indentStyle": "space", "indentWidth": 2 } },
   "css": { "formatter": { "quoteStyle": "single" } },
-  "linter": { "enabled": true, "rules": { "recommended": true } },
+  "linter": { "enabled": true, "rules": { "preset": "recommended", "style": { "noDescendingSpecificity": "off" } } },
   "assist": { "actions": { "source": { "organizeImports": "on" } } }
 }

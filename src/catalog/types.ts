@@ -24,6 +24,6 @@ export interface EverAppEntry {
 	status: EverAppStatus;
 	figure: EverFigure;
 	group: 'ever';
-	/** The fields whose text is a draft that still waits for the owner. */
-	draft?: ReadonlyArray<'line' | 'about'>;
+	/** The fields that still wait for the owner's yes. */
+	draft?: ReadonlyArray<'line' | 'about' | 'status'>;
 }

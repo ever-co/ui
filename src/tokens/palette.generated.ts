@@ -304,15 +304,6 @@ export const APP_FIGURES: Readonly<Record<string, EverFigure>> = {
 			"to": "#D4C2FF"
 		}
 	},
-	"jobs": {
-		"slot": "pink-5",
-		"from": "#3F002D",
-		"to": "#14000C",
-		"onDark": {
-			"from": "#FFDEF0",
-			"to": "#FF8FD5"
-		}
-	},
 	"open": {
 		"slot": "violet-5",
 		"from": "#4F0094",
@@ -322,29 +313,6 @@ export const APP_FIGURES: Readonly<Record<string, EverFigure>> = {
 			"to": "#C8AFFF"
 		}
 	},
-	"si": {
-		"slot": "magenta-4",
-		"from": "#640062",
-		"to": "#240024",
-		"onDark": {
-			"from": "#FFC8FA",
-			"to": "#FF75F9"
-		}
-	},
-	"sift": {
-		"slot": "violet-3",
-		"from": "#9300FF",
-		"to": "#6F00C4"
-	},
-	"lens": {
-		"slot": "magenta-5",
-		"from": "#240030",
-		"to": "#040009",
-		"onDark": {
-			"from": "#F7E3FF",
-			"to": "#EAB0FF"
-		}
-	},
 	"labs": {
 		"slot": "rose-5",
 		"from": "#300011",
@@ -352,6 +320,24 @@ export const APP_FIGURES: Readonly<Record<string, EverFigure>> = {
 		"onDark": {
 			"from": "#FFCFD9",
 			"to": "#FFA0B8"
+		}
+	},
+	"jobs": {
+		"slot": "pink-5",
+		"from": "#3F002D",
+		"to": "#14000C",
+		"onDark": {
+			"from": "#FFDEF0",
+			"to": "#FF8FD5"
+		}
+	},
+	"si": {
+		"slot": "magenta-4",
+		"from": "#640062",
+		"to": "#240024",
+		"onDark": {
+			"from": "#FFC8FA",
+			"to": "#FF75F9"
 		}
 	}
 };

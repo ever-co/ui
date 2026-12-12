@@ -147,8 +147,8 @@ export function startIntro(host: IntroHost): IntroHandle {
 				overlay.dataset.variant = shown;
 				overlay.style.left = `${target.left + target.width / 2}px`;
 				overlay.style.top = `${target.top + target.height / 2}px`;
-				overlay.innerHTML =
-					'<span class="ever-sw-intro-ripple"></span>' + (shown === 'pointer' ? POINTER_SVG : '<span class="ever-sw-intro-tap"></span>');
+				const drawing = shown === 'pointer' ? POINTER_SVG : '<span class="ever-sw-intro-tap"></span>';
+				overlay.innerHTML = `<span class="ever-sw-intro-ripple"></span>${drawing}`;
 				document.body.appendChild(overlay);
 				if (shown === 'pointer') {
 					const pointer = overlay.querySelector('.ever-sw-intro-pointer');

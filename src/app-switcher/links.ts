@@ -97,22 +97,36 @@ export interface ResolveEntriesOptions {
 	lines?: Readonly<Record<string, string | undefined>>;
 	/** In an app, what happens to an entry the deployment gives no link: listed as "Soon" (default) or left out. */
 	unlinked?: 'soon' | 'hide';
+	/** Ids this host never lists (a site that must not name a product). */
+	exclude?: ReadonlyArray<string>;
 	strings?: Partial<SwitcherStrings>;
 }
 
+/** The website for the environment. A "Soon" product has no link, whatever hosts it already has. */
 function siteLink(app: SwitcherApp, environment: SwitcherEnvironment): string | undefined {
-	const ownHost = environment === 'prod' ? undefined : app.siteEnv?.[environment];
-	if (ownHost) {
-		// A preview host on stage or dev: there the product is reachable before its production site is.
-		return ownHost;
+	if (app.status === 'soon') {
+		return undefined;
 	}
-	return app.status === 'soon' ? undefined : app.site;
+	const ownHost = environment === 'prod' ? undefined : app.siteEnv?.[environment];
+	return ownHost ?? app.site;
+}
+
+/**
+ * Inside an app: the entry's app for the environment, and its website when it has no app there (Ever Fire,
+ * Ever Open and Ever Labs have no app by nature). Entries a self-hosted deployment passes carry neither, so
+ * there the only links are the ones its config names.
+ */
+function appLink(app: SwitcherApp, environment: SwitcherEnvironment): string | undefined {
+	if (app.status === 'soon') {
+		return undefined;
+	}
+	return app.app?.[environment] ?? siteLink(app, environment);
 }
 
 /**
  * Turns the catalog into the cells to draw. An entry is a link only when a URL exists for where the person is:
- * on a site its website (or the host's override), in an app the deployment's link for that id. Without one it
- * is listed with a "Soon" chip. The current app is never a link.
+ * the host's link for that id, else on a site its website and in an app its app (or its website when it has no
+ * app). Without one it is listed with a "Soon" chip. The current app is never a link.
  */
 export function resolveEntries(options: ResolveEntriesOptions): SwitcherEntry[] {
 	const context = options.context ?? 'site';
@@ -122,8 +136,11 @@ export function resolveEntries(options: ResolveEntriesOptions): SwitcherEntry[] 
 	const entries: SwitcherEntry[] = [];
 
 	for (const app of options.apps) {
+		if (options.exclude?.includes(app.id)) {
+			continue;
+		}
 		const isCurrent = app.id === options.current;
-		const link = overrides[app.id] ?? (context === 'site' ? siteLink(app, environment) : undefined);
+		const link = overrides[app.id] ?? (context === 'site' ? siteLink(app, environment) : appLink(app, environment));
 		const isHidden = context === 'app' && options.unlinked === 'hide' && !link && !isCurrent;
 		if (isHidden) {
 			continue;
@@ -155,8 +172,14 @@ export function resolveEntries(options: ResolveEntriesOptions): SwitcherEntry[] 
 	return entries;
 }
 
-/** Where the add item leads in Ever Platform: the page that adds an app. */
+/** Where the add item leads in Ever Platform from inside an app: the page that adds an app (signed in). */
 export const PLATFORM_ADD_APP_PATH = '/apps?add=app';
+
+/**
+ * Where "+ Create your App" leads from a public site: Ever Platform's start page, which takes a visitor without
+ * an account. (The add page asks for a sign-in first; lane P0 measured it on 2026-12-12.)
+ */
+export const PLATFORM_START_PATH = '/start';
 
 /** The section of an app's own Apps settings page that the add item opens when there is no platform link. */
 export const SETTINGS_ADD_ANCHOR = '#add-an-app';
@@ -188,18 +211,21 @@ export interface ResolveAddItemOptions {
 	strings?: Partial<SwitcherStrings>;
 }
 
-function platformAddUrl(platformUrl: string, organizationHandle: string | null | undefined): string | undefined {
+function platformAddUrl(platformUrl: string, organizationHandle: string | null | undefined, context: SwitcherContext): string | undefined {
 	const base = httpUrl(platformUrl);
 	if (!base) {
 		return undefined;
+	}
+	if (context === 'site') {
+		return new URL(PLATFORM_START_PATH, base).href;
 	}
 	const path = organizationHandle ? `/o/${encodeURIComponent(organizationHandle)}${PLATFORM_ADD_APP_PATH}` : PLATFORM_ADD_APP_PATH;
 	return new URL(path, base).href;
 }
 
 /**
- * The add item, which is always there (PLAN §2.7). Site: "+ Create your App" → Ever Platform's add page for the
- * environment. App connected to Ever Platform: "+ Add" → that platform's add page. App on its own: "+ Add" →
+ * The add item, which is always there (PLAN §2.7). Site: "+ Create your App" → Ever Platform's start page for the
+ * environment (no sign-up needed). App connected to Ever Platform: "+ Add" → that platform's add page. App on its own: "+ Add" →
  * the app's own Apps settings page, and no Ever host is named.
  */
 export function resolveAddItem(options: ResolveAddItemOptions = {}): AddItem {
@@ -212,7 +238,7 @@ export function resolveAddItem(options: ResolveAddItemOptions = {}): AddItem {
 		const platform = options.apps?.find((app) => app.id === 'platform');
 		platformUrl = platform?.app?.[environment] ?? platform?.app?.prod;
 	}
-	const platformHref = platformUrl ? platformAddUrl(platformUrl, options.organizationHandle) : undefined;
+	const platformHref = platformUrl ? platformAddUrl(platformUrl, options.organizationHandle, context) : undefined;
 
 	if (context === 'site') {
 		return {

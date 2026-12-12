@@ -3,7 +3,7 @@
  * that self-hosters run must not import it: they pass their own entries to the switcher instead.
  */
 import { EVER_APPS } from './apps.generated.js';
-import type { EverAppEntry } from './types.js';
+import type { EverAppEntry, EverEnvironment } from './types.js';
 
 export type { EverAppId } from './apps.generated.js';
 export { EVER_APPS } from './apps.generated.js';
@@ -33,4 +33,24 @@ export function englishLines(): Record<string, string> {
 		lines[lineKey(app.id)] = app.line;
 	}
 	return lines;
+}
+
+/**
+ * The link of every Ever app on Ever's own hosting, for an environment: its app, or its website when it has no
+ * app there (Ever Fire, Ever Open and Ever Labs have none by nature). "Soon" entries have no link. This is what
+ * Ever's own deployments give the switcher inside an app; a self-hosted deployment gives its own links, or none.
+ */
+export function everAppLinks(environment: EverEnvironment = 'prod'): Record<string, string> {
+	const links: Record<string, string> = {};
+	for (const app of EVER_APPS) {
+		if (app.status === 'soon') {
+			continue;
+		}
+		const site = environment === 'prod' ? app.site : (app.siteEnv?.[environment] ?? app.site);
+		const link = app.app?.[environment] ?? site;
+		if (link) {
+			links[app.id] = link;
+		}
+	}
+	return links;
 }

@@ -23,7 +23,11 @@ export interface RectLike {
 
 export const PANEL_GAP = 8;
 
+/** The least room between the popup and the window's top and bottom edges. */
 export const PANEL_PADDING = 8;
+
+/** The least room at the sides: half of what the popup's width leaves on a phone, so it sits centred there. */
+export const PANEL_MARGIN_X = 12;
 
 const MIN_USEFUL_HEIGHT = 220;
 
@@ -32,8 +36,8 @@ export function placePanel(
 	viewport: { width: number; height: number },
 	panel: { width: number; height: number }
 ): PanelPlacement {
-	const maxLeft = Math.max(PANEL_PADDING, viewport.width - panel.width - PANEL_PADDING);
-	const left = Math.min(Math.max(PANEL_PADDING, trigger.left), maxLeft);
+	const maxLeft = Math.max(PANEL_MARGIN_X, viewport.width - panel.width - PANEL_MARGIN_X);
+	const left = Math.min(Math.max(PANEL_MARGIN_X, trigger.left), maxLeft);
 	const below = viewport.height - trigger.bottom - PANEL_GAP - PANEL_PADDING;
 	const above = trigger.top - PANEL_GAP - PANEL_PADDING;
 	const side = below < MIN_USEFUL_HEIGHT && above > below ? 'top' : 'bottom';

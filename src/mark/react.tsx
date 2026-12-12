@@ -48,6 +48,7 @@ export const EverMark = forwardRef<SVGSVGElement, EverMarkProps>(function EverMa
 	const naming = title ? { role: 'img', 'aria-label': title } : { 'aria-hidden': true };
 
 	return (
+		// biome-ignore lint/a11y/noSvgWithoutTitle: the figure is decoration (aria-hidden) unless `title` gives it role="img" and a name
 		<svg
 			ref={ref}
 			xmlns="http://www.w3.org/2000/svg"
