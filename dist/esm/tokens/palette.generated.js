@@ -195,6 +195,11 @@ const FIGURE_SLOTS = /* @__PURE__ */ deepFreeze({
   }
 });
 const APP_FIGURES = /* @__PURE__ */ deepFreeze({
+  "platform": {
+    "slot": "platform",
+    "from": "#FF1CF7",
+    "to": "#00F0FF"
+  },
   "si": {
     "slot": "magenta-4",
     "from": "#640062",
@@ -203,11 +208,6 @@ const APP_FIGURES = /* @__PURE__ */ deepFreeze({
       "from": "#FFC8FA",
       "to": "#FF75F9"
     }
-  },
-  "platform": {
-    "slot": "platform",
-    "from": "#FF1CF7",
-    "to": "#00F0FF"
   },
   "works": {
     "slot": "pink-1",
@@ -371,15 +371,15 @@ const DEFAULT_TILE = /* @__PURE__ */ deepFreeze({
   "figure": "white"
 });
 const APP_TILES = /* @__PURE__ */ deepFreeze({
-  "si": {
-    "bg": "#000B2F",
-    "border": "rgba(255,255,255,0.18)",
-    "figure": "white"
-  },
   "platform": {
     "bg": "#000000",
     "border": "rgba(255,255,255,0.18)",
     "figure": "gradient"
+  },
+  "si": {
+    "bg": "#000B2F",
+    "border": "rgba(255,255,255,0.18)",
+    "figure": "white"
   },
   "works": {
     "bg": "#2A152B",

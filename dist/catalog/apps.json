@@ -1,30 +1,6 @@
 {
-  "$notice": "Ever brand assets — not licensed under Apache-2.0, see TRADEMARKS.md",
+  "$notice": "Ever brand assets — not covered by the code licence, see TRADEMARKS.md",
   "apps": [
-    {
-      "id": "si",
-      "shortName": "SI",
-      "name": "Ever SI",
-      "line": "Shared intelligence for every company",
-      "site": "https://ever.si",
-      "status": "soon",
-      "group": "main",
-      "figure": {
-        "slot": "magenta-4",
-        "from": "#640062",
-        "to": "#240024",
-        "onDark": {
-          "from": "#FFC8FA",
-          "to": "#FF75F9"
-        }
-      },
-      "tile": {
-        "bg": "#000B2F",
-        "border": "rgba(255,255,255,0.18)",
-        "figure": "white"
-      },
-      "about": "Ever SI gives a company its own shared intelligence."
-    },
     {
       "id": "platform",
       "shortName": "Platform",
@@ -53,6 +29,30 @@
         "figure": "gradient"
       },
       "about": "Ever Platform holds your account, your organizations and your billing. Every other Ever app signs in through it, and your own apps live there too."
+    },
+    {
+      "id": "si",
+      "shortName": "SI",
+      "name": "Ever SI",
+      "line": "Shared intelligence for companies",
+      "site": "https://ever.si",
+      "status": "soon",
+      "group": "main",
+      "figure": {
+        "slot": "magenta-4",
+        "from": "#640062",
+        "to": "#240024",
+        "onDark": {
+          "from": "#FFC8FA",
+          "to": "#FF75F9"
+        }
+      },
+      "tile": {
+        "bg": "#000B2F",
+        "border": "rgba(255,255,255,0.18)",
+        "figure": "white"
+      },
+      "about": "Ever SI gives a company its own shared intelligence."
     },
     {
       "id": "works",

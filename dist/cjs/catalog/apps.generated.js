@@ -26,29 +26,6 @@ module.exports = __toCommonJS(apps_generated_exports);
 var import_freeze = require("../freeze.js");
 const EVER_APPS = /* @__PURE__ */ (0, import_freeze.deepFreeze)([
   {
-    "id": "si",
-    "shortName": "SI",
-    "name": "Ever SI",
-    "line": "Shared intelligence for every company",
-    "site": "https://ever.si",
-    "status": "soon",
-    "group": "main",
-    "figure": {
-      "slot": "magenta-4",
-      "from": "#640062",
-      "to": "#240024",
-      "onDark": {
-        "from": "#FFC8FA",
-        "to": "#FF75F9"
-      }
-    },
-    "tile": {
-      "bg": "#000B2F",
-      "border": "rgba(255,255,255,0.18)",
-      "figure": "white"
-    }
-  },
-  {
     "id": "platform",
     "shortName": "Platform",
     "name": "Ever Platform",
@@ -74,6 +51,29 @@ const EVER_APPS = /* @__PURE__ */ (0, import_freeze.deepFreeze)([
       "bg": "#000000",
       "border": "rgba(255,255,255,0.18)",
       "figure": "gradient"
+    }
+  },
+  {
+    "id": "si",
+    "shortName": "SI",
+    "name": "Ever SI",
+    "line": "Shared intelligence for companies",
+    "site": "https://ever.si",
+    "status": "soon",
+    "group": "main",
+    "figure": {
+      "slot": "magenta-4",
+      "from": "#640062",
+      "to": "#240024",
+      "onDark": {
+        "from": "#FFC8FA",
+        "to": "#FF75F9"
+      }
+    },
+    "tile": {
+      "bg": "#000B2F",
+      "border": "rgba(255,255,255,0.18)",
+      "figure": "white"
     }
   },
   {
@@ -574,8 +574,8 @@ const EVER_APP_GROUPS = /* @__PURE__ */ (0, import_freeze.deepFreeze)([
   {
     "id": "main",
     "apps": [
-      "si",
       "platform",
+      "si",
       "works",
       "teams",
       "gauzy",
@@ -602,11 +602,11 @@ const EVER_APP_GROUPS = /* @__PURE__ */ (0, import_freeze.deepFreeze)([
   }
 ]);
 const EVER_APP_DRAFTS = /* @__PURE__ */ (0, import_freeze.deepFreeze)({
-  "si": [
-    "line",
+  "platform": [
     "about"
   ],
-  "platform": [
+  "si": [
+    "line",
     "about"
   ],
   "works": [

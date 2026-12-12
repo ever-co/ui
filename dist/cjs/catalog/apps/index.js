@@ -39,8 +39,8 @@ __export(apps_exports, {
   EVER_WORKS: () => import_works.EVER_WORKS
 });
 module.exports = __toCommonJS(apps_exports);
-var import_si = require("./si.js");
 var import_platform = require("./platform.js");
+var import_si = require("./si.js");
 var import_works = require("./works.js");
 var import_teams = require("./teams.js");
 var import_gauzy = require("./gauzy.js");

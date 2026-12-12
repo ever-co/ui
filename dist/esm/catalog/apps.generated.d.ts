@@ -1,5 +1,5 @@
 import type { EverAppEntry, EverAppGroup } from './types.js';
-export type EverAppId = 'si' | 'platform' | 'works' | 'teams' | 'gauzy' | 'demand' | 'rec' | 'traduora' | 'one' | 'ops' | 'pay' | 'fire' | 'pinler' | 'async' | 'hust' | 'now' | 'tech' | 'labs' | 'open';
+export type EverAppId = 'platform' | 'si' | 'works' | 'teams' | 'gauzy' | 'demand' | 'rec' | 'traduora' | 'one' | 'ops' | 'pay' | 'fire' | 'pinler' | 'async' | 'hust' | 'now' | 'tech' | 'labs' | 'open';
 /** Every Ever product, in display order. */
 export declare const EVER_APPS: ReadonlyArray<EverAppEntry & {
     id: EverAppId;

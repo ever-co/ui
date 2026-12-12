@@ -120,20 +120,66 @@ function startIntro(host) {
     }
   };
 }
+function zoneOf(host) {
+  const { trigger } = host;
+  const given = host.cancelZone;
+  if (given instanceof Element) {
+    return given;
+  }
+  if (typeof given === "string" && given.trim() !== "") {
+    try {
+      const found = trigger.closest(given) ?? document.querySelector(given);
+      if (found) {
+        return found;
+      }
+    } catch {
+    }
+  }
+  return trigger.closest("[data-ever-sw-cancel-zone]") ?? trigger.closest('header, [role="banner"]') ?? trigger.closest("nav") ?? trigger.parentElement;
+}
 const ACTS = ["pointerdown", "keydown", "wheel"];
+function fixedLayer(host, left, top) {
+  const width = Math.min(import_intro.INTRO_PANEL_ROOM.width, window.innerWidth - left);
+  const height = Math.min(import_intro.INTRO_PANEL_ROOM.height, window.innerHeight - top);
+  const zone = zoneOf(host);
+  const seen = /* @__PURE__ */ new Set();
+  for (const row of [0.08, 0.38, 0.68, 0.97]) {
+    for (const column of [0.1, 0.5, 0.9]) {
+      let node = document.elementFromPoint(left + column * width, top + row * height);
+      for (; node && !node.contains(host.trigger) && !zone?.contains(node); node = node.parentElement) {
+        if (getComputedStyle(node).position === "fixed") {
+          if (node.closest(".ever-sw-panel,[data-ever-sw-defer=false],[aria-hidden=true]")) {
+            break;
+          }
+          if (seen.has(node)) {
+            return node;
+          }
+          seen.add(node);
+          break;
+        }
+      }
+    }
+  }
+  return void 0;
+}
 function layerInTheWay(host) {
   const box = host.trigger.getBoundingClientRect();
+  if (!box.width) {
+    return void 0;
+  }
   const left = Math.max(0, Math.min(box.left, window.innerWidth - import_intro.INTRO_PANEL_ROOM.width));
   const find = (selector) => Array.from(document.querySelectorAll(selector)).find((element) => {
     const rect = element.getBoundingClientRect();
     return rect.width > 0 && rect.height > 0 && rect.bottom > box.bottom && rect.top < box.bottom + import_intro.INTRO_PANEL_ROOM.height && rect.right > left && rect.left < left + import_intro.INTRO_PANEL_ROOM.width && // An open list of this package is a dialog too, and is no reason to wait.
     !element.classList.contains("ever-sw-panel") && element.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) !== false;
   });
+  let marked;
   try {
-    return find(host.deferWhile ? `${import_intro.INTRO_DEFER_SELECTOR},${host.deferWhile}` : import_intro.INTRO_DEFER_SELECTOR);
+    marked = find(host.deferWhile ? `${import_intro.INTRO_DEFER_SELECTOR},${host.deferWhile}` : import_intro.INTRO_DEFER_SELECTOR);
   } catch {
-    return find(import_intro.INTRO_DEFER_SELECTOR);
+    marked = find(import_intro.INTRO_DEFER_SELECTOR);
   }
+  return marked ?? fixedLayer(host, left, box.bottom);
 }
 function run(host, onLayer) {
   const gate = host.gate ?? (0, import_intro.pageIntroGate)();
@@ -246,24 +292,8 @@ function run(host, onLayer) {
     }
   });
   const cancel = (reason) => machine.cancel(reason);
-  const zone = () => {
-    const given = host.cancelZone;
-    if (given instanceof Element) {
-      return given;
-    }
-    if (typeof given === "string" && given.trim() !== "") {
-      try {
-        const found = trigger.closest(given) ?? document.querySelector(given);
-        if (found) {
-          return found;
-        }
-      } catch {
-      }
-    }
-    return trigger.closest("[data-ever-sw-cancel-zone]") ?? trigger.closest('header, [role="banner"]') ?? trigger.closest("nav") ?? trigger.parentElement;
-  };
   const onPointerMove = (event) => {
-    const isMouseInZone = event.pointerType === "mouse" && event.target instanceof Node && zone()?.contains(event.target);
+    const isMouseInZone = event.pointerType === "mouse" && event.target instanceof Node && zoneOf(host)?.contains(event.target);
     if (isMouseInZone) {
       cancel("pointer");
     }

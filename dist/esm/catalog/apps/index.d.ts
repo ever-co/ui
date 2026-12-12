@@ -1,5 +1,5 @@
-export { EVER_SI } from './si.js';
 export { EVER_PLATFORM } from './platform.js';
+export { EVER_SI } from './si.js';
 export { EVER_WORKS } from './works.js';
 export { EVER_TEAMS } from './teams.js';
 export { EVER_GAUZY } from './gauzy.js';

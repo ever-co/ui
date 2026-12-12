@@ -63,7 +63,7 @@ const INTRO_RIPPLE_SIZE = 24;
 const INTRO_DRIFT_PX = 16;
 const INTRO_SCROLL_CANCEL_PX = 40;
 const INTRO_STORAGE_KEY = "ever-switcher-intro-seen";
-const INTRO_DEFER_SELECTOR = "[data-ever-sw-defer],[role=dialog],[role=alertdialog],[aria-modal=true],dialog[open]";
+const INTRO_DEFER_SELECTOR = "[data-ever-sw-defer]:not([data-ever-sw-defer=false]),[role=dialog],[role=alertdialog],[aria-modal=true],dialog[open]";
 const INTRO_DEFER_POLL_MS = 400;
 const INTRO_DEFER_LIMIT_MS = 3e5;
 const INTRO_PANEL_ROOM = { width: 544, height: 640 };

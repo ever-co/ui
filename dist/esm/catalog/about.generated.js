@@ -1,7 +1,7 @@
 import { deepFreeze } from "../freeze.js";
 const EVER_APP_ABOUT = /* @__PURE__ */ deepFreeze({
-  "si": "Ever SI gives a company its own shared intelligence.",
   "platform": "Ever Platform holds your account, your organizations and your billing. Every other Ever app signs in through it, and your own apps live there too.",
+  "si": "Ever SI gives a company its own shared intelligence.",
   "works": "Ever Works gives your company AI agents that do day-to-day work. You set the goals, review what they did and stay in charge.",
   "teams": "Ever Teams is where a team plans projects, tracks tasks and time, and sees who is working on what.",
   "gauzy": "Ever Gauzy runs the business side of a company: people, time, clients, invoices and accounting in one app.",

@@ -3,7 +3,7 @@ const EVER_SI = /* @__PURE__ */ deepFreeze({
   "id": "si",
   "shortName": "SI",
   "name": "Ever SI",
-  "line": "Shared intelligence for every company",
+  "line": "Shared intelligence for companies",
   "site": "https://ever.si",
   "status": "soon",
   "group": "main",
