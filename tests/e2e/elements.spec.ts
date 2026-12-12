@@ -56,7 +56,7 @@ for (const host of HOSTS) {
 			await expect(tip(page).locator('.ever-tip-title')).toHaveText('Ever Gauzy');
 			expect(await axeViolations(page)).toEqual([]);
 			await page.keyboard.press('ArrowDown');
-			await expect(railTile(page, 'si')).toBeFocused();
+			await expect(railTile(page, 'platform')).toBeFocused();
 			await page.keyboard.press('End');
 			await expect(railTile(page, 'own-wiki')).toBeFocused();
 			await page.keyboard.press('t');
@@ -201,11 +201,11 @@ for (const host of HOSTS) {
 			// Down from the first grid's second column lands in the second column of the next grid; Up from there goes
 			// to the last cell of the grid above, whose last row is shorter; Down again keeps that cell's column.
 			await page.keyboard.press('ArrowDown');
-			expect(await focusedName(page)).toBe('Platform');
+			expect(await focusedName(page)).toBe('SI');
 			await page.keyboard.press('ArrowUp');
 			expect(await focusedName(page)).toBe('Wiki');
 			await page.keyboard.press('ArrowDown');
-			expect(await focusedName(page)).toBe('SI');
+			expect(await focusedName(page)).toBe('Platform');
 			await page.keyboard.press('End');
 			expect(await focusedName(page)).toBe('Help Desk');
 			await page.keyboard.press('Tab');
@@ -336,11 +336,11 @@ for (const host of HOSTS) {
 			await control(page, 'pin:works').click();
 			await expect.poll(() => ids(railZone(page, 'top'))).toEqual(['gauzy', 'works']);
 
-			await control(page, 'grip:platform').focus();
+			await control(page, 'grip:si').focus();
 			await page.keyboard.press('ArrowDown');
-			expect((await ids(rows(page, 'ever'))).slice(0, 3)).toEqual(['si', 'works', 'platform']);
-			await expect(control(page, 'grip:platform')).toBeFocused();
-			await expect(page.locator('.ever-set-live')).toHaveText('Ever Platform moved to place 3 of 15.');
+			expect((await ids(rows(page, 'ever'))).slice(0, 3)).toEqual(['platform', 'works', 'si']);
+			await expect(control(page, 'grip:si')).toBeFocused();
+			await expect(page.locator('.ever-set-live')).toHaveText('Ever SI moved to place 3 of 15.');
 
 			await control(page, 'details:teams').click();
 			await expect(page.getByRole('dialog', { name: 'Ever Teams' })).toContainText('Ever Teams is where a team plans projects');
@@ -387,13 +387,13 @@ test.describe('<ever-apps-settings> without a session', () => {
 	test('the host keeps the set itself: every change arrives as ever-prefs-change with the new set', async ({ page }) => {
 		await openHost(page, 'angular', 'view=settings&store=none');
 		await control(page, 'show:rec').click();
-		await control(page, 'down:platform').click();
+		await control(page, 'down:si').click();
 		const told = await hostEvents(page, 'ever-prefs-change');
 		expect(told.map((event) => (event.detail.what as { kind: string }).kind)).toEqual(['show', 'move']);
 		expect(told[0]?.detail.prefs).toMatchObject({ hidden: ['rec'] });
 		const moved = (told[1]?.detail.prefs ?? {}) as { hidden?: string[]; order?: string[] };
 		expect(moved.hidden).toEqual(['rec']);
-		expect(moved.order?.slice(0, 3)).toEqual(['si', 'works', 'platform']);
+		expect(moved.order?.slice(0, 3)).toEqual(['platform', 'works', 'si']);
 		// The host set `prefs` on both elements: the blocks and the rail show the change.
 		await expect(control(page, 'show:rec')).toHaveAttribute('aria-checked', 'false');
 		await expect(railTile(page, 'rec')).toHaveCount(0);

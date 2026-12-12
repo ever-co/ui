@@ -556,14 +556,14 @@ product's name anywhere imports the others by name and passes its own list, in t
 
 ```ts
 import {
-	EVER_SI,
 	EVER_PLATFORM,
+	EVER_SI,
 	EVER_WORKS,
 	EVER_TEAMS,
 	EVER_GAUZY /* … every product but the ones left out */
 } from '@ever-co/ui/catalog/apps';
 
-export const APPS = [EVER_SI, EVER_PLATFORM, EVER_WORKS, EVER_TEAMS, EVER_GAUZY /* … */];
+export const APPS = [EVER_PLATFORM, EVER_SI, EVER_WORKS, EVER_TEAMS, EVER_GAUZY /* … */];
 // <EverAppSwitcher apps={APPS} … />
 ```
 

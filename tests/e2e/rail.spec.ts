@@ -10,8 +10,10 @@ for (const theme of THEMES) {
 			await openShell(page, `own=6&theme=${theme}`);
 			await expect(page.locator('.ever-rail-tile[data-ever-rail-item]')).toHaveCount(25);
 			await expect(page.locator('.ever-rail')).toHaveScreenshot(`rail-25-${theme}.png`);
-			// From the keyboard the tooltip shows at once: no timing in the picture.
+			// From the keyboard the tooltip shows at once: no timing in the picture. Ever SI, the second tile of the
+			// list, has a chip.
 			await page.keyboard.press('Tab');
+			await page.keyboard.press('ArrowDown');
 			await page.keyboard.press('ArrowDown');
 			await expect(tip(page)).toContainText('Ever SI');
 			await expect(tip(page).locator('.ever-tip-chip')).toHaveText('Soon');
@@ -252,6 +254,8 @@ test.describe('rail tooltips', () => {
 		await expect(railTile(page, 'gauzy')).toBeFocused();
 		await expect(tip(page).locator('.ever-tip-title')).toHaveText('Ever Gauzy');
 		await page.keyboard.press('ArrowDown');
+		await expect(tip(page).locator('.ever-tip-title')).toHaveText('Ever Platform');
+		await page.keyboard.press('ArrowDown');
 		await expect(tip(page).locator('.ever-tip-title')).toHaveText('Ever SI');
 		await expect(tip(page).locator('.ever-tip-chip')).toHaveText('Soon');
 		await expect(tip(page)).toHaveCount(1);
@@ -302,7 +306,7 @@ test.describe('rail keyboard', () => {
 		await page.keyboard.press('Tab');
 		await expect(railTile(page, 'gauzy')).toBeFocused();
 		await page.keyboard.press('Tab');
-		await expect(railTile(page, 'si')).toBeFocused();
+		await expect(railTile(page, 'platform')).toBeFocused();
 		await page.keyboard.press('Tab');
 		await expect(page.locator('.ever-rail-add')).toBeFocused();
 		await page.keyboard.press('Tab');
@@ -326,7 +330,7 @@ test.describe('rail keyboard', () => {
 		await page.keyboard.press('ArrowDown');
 		await expect(railTile(page, 'works')).toBeFocused();
 		await page.keyboard.press('ArrowDown');
-		await expect(railTile(page, 'si')).toBeFocused();
+		await expect(railTile(page, 'platform')).toBeFocused();
 		await page.keyboard.press('End');
 		await expect(railTile(page, 'own-wiki')).toBeFocused();
 		await page.keyboard.press('ArrowDown');
@@ -410,6 +414,6 @@ test.describe('rail renderers', () => {
 		await expect(page.locator('.ever-rail-tile[data-ever-rail-item]')).toHaveCount(EVER_COUNT + 2);
 		await page.keyboard.press('Tab');
 		await page.keyboard.press('ArrowDown');
-		await expect(railTile(page, 'si')).toBeFocused();
+		await expect(railTile(page, 'platform')).toBeFocused();
 	});
 });
