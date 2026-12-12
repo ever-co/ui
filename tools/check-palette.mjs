@@ -59,7 +59,7 @@ function pairs(figures, pick, midFloor, fromFloor, label, errors) {
 	return list.sort((x, y) => x.mid / midFloor - y.mid / midFloor);
 }
 
-/** Returns { errors, figures, lightPairs, darkPairs, freeSlots }. No errors = the palette may ship. */
+/** Returns { errors, figures, lightPairs, darkPairs, freeSlots, reservedSlots }. No errors = the palette may ship. */
 export function checkPalette(sources) {
 	const catalog = sources?.catalog ?? JSON.parse(readFileSync(join(root, 'catalog/apps.json'), 'utf8'));
 	const palette = sources?.palette ?? JSON.parse(readFileSync(join(root, 'tokens/palette.json'), 'utf8'));
@@ -130,9 +130,20 @@ export function checkPalette(sources) {
 
 	const lightPairs = pairs(figures, (figure) => figure, RULES.midDeltaE, RULES.fromDeltaE, 'light', errors);
 	const darkPairs = pairs(figures, (figure) => figure.darkPair, RULES.darkMidDeltaE, RULES.darkFromDeltaE, 'dark', errors);
-	const freeSlots = Object.keys(palette.slots).filter((slot) => !used.has(slot));
+	// A reserved slot is held for a product that is not listed yet: nobody else may take it.
+	const reservedSlots = palette.reserved ?? {};
+	for (const [slot, holder] of Object.entries(reservedSlots)) {
+		if (!palette.slots[slot]) {
+			errors.push(`reserved: the slot "${slot}" (held for ${holder}) does not exist`);
+		}
+		const taker = catalog.apps.find((app) => app.slot === slot && app.id !== holder);
+		if (taker) {
+			errors.push(`${taker.id}: the slot "${slot}" is reserved for ${holder}`);
+		}
+	}
+	const freeSlots = Object.keys(palette.slots).filter((slot) => !used.has(slot) && !(slot in reservedSlots));
 
-	return { errors, figures, lightPairs, darkPairs, freeSlots };
+	return { errors, figures, lightPairs, darkPairs, freeSlots, reservedSlots };
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
@@ -159,6 +170,10 @@ if (isMain) {
 			console.log(`  ${show(pair)}`);
 		}
 		console.log(`\nFree slots: ${result.freeSlots.length === 0 ? 'none (a new app needs a new slot first)' : result.freeSlots.join(', ')}`);
+		const reserved = Object.entries(result.reservedSlots).map(([slot, holder]) => `${slot} (for ${holder})`);
+		if (reserved.length > 0) {
+			console.log(`Reserved slots: ${reserved.join(', ')}`);
+		}
 	}
 	if (result.errors.length > 0) {
 		console.error(`\n${result.errors.length} palette error(s):`);
