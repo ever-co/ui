@@ -5,7 +5,9 @@
 // The figure rules (PLAN §2.2), all of them errors:
 //   1. Platform is exactly #FF1CF7 → #00F0FF, and it is the only figure with cyan in it.
 //   2. No stop in the blue band. PLAN says OKLCH hue 195°–262°; sRGB blue itself sits at 264° and colours up to
-//      about 285° still read as blue, so the band here is 195°–285°.
+//      about 285° still read as blue, so the band here is 195°–285°. One figure is blue by the owner's choice:
+//      Ever Gauzy's. Its stops stay between 245° and 270°, clear of Platform's cyan end (203°) and of the violets
+//      (from 285° up), and no other product may take a blue.
 //   3. Any two figures differ: ΔE2000 ≥ 10 between their mid-colours and ≥ 8 between their `from` stops.
 //   4. Every figure has ≥ 3:1 contrast on the light header (#FFFFFF) and on the dark one (#000000), or it has an
 //      `onDark` pair that does. Platform is exempt: the owner keeps today's rendering.
@@ -20,7 +22,7 @@
 //   T2. Every other tile is a near-black tint: OKLCH lightness 0.14–0.25, chroma ≤ 0.09, and never red (hue
 //       outside 330°–40°; a tint with almost no chroma has no hue to judge).
 //   T3. Every catalog entry names a tile; a tile is never shared; the tile a host's own entries fall back to exists.
-//   T4. Any two tile backgrounds, black included, differ by ΔE2000 ≥ 5.5.
+//   T4. Any two tile backgrounds, black included, differ by ΔE2000 ≥ 6.
 //   T5. The white figure has ≥ 12:1 contrast on every tile.
 //   T6. The hairline is white at 14–20% alpha. Drawn over its tile it has ≥ 1.4:1 against the tile and ≥ 1.3:1
 //       against the dark panel, where it is what separates a near-black tile from a near-black surface. On the
@@ -36,6 +38,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const RULES = {
 	platform: { from: '#FF1CF7', to: '#00F0FF' },
 	blueBand: [195, 285],
+	/** The one blue figure, and where in the band its stops must stay. */
+	blueFigure: { app: 'gauzy', hue: [245, 270] },
 	/** Below this chroma a colour is black or grey to the eye and has no hue to judge. */
 	hueChromaFloor: 0.02,
 	midDeltaE: 10,
@@ -53,7 +57,7 @@ export const TILE_RULES = {
 	maxChroma: 0.09,
 	/** Hues from 330° through 0° to 40°: red, wine, rose, brown-red. */
 	redBand: [330, 40],
-	deltaE: 5.5,
+	deltaE: 6,
 	figure: '#FFFFFF',
 	figureContrast: 12,
 	borderAlpha: [0.14, 0.2],
@@ -264,8 +268,17 @@ export function checkPalette(sources) {
 		}
 		for (const [name, hex] of stops) {
 			const isPlatformCyan = figure.isPlatform && name === 'to';
-			if (!isPlatformCyan && isBlue(hex)) {
-				errors.push(`${figure.id}: ${name} ${hex} is in the blue band (hue ${hexToOklch(hex).h.toFixed(0)}°)`);
+			const { h } = hexToOklch(hex);
+			if (figure.id === RULES.blueFigure.app) {
+				// Blue all the way: neither towards Platform's cyan nor towards the violets, and never another family.
+				const [low, high] = RULES.blueFigure.hue;
+				if (isBlue(hex) && (h < low || h > high)) {
+					errors.push(`${figure.id}: ${name} ${hex} is in the blue band (hue ${h.toFixed(0)}°) outside its own blue, ${low}°–${high}°`);
+				} else if (!isBlue(hex)) {
+					errors.push(`${figure.id}: ${name} ${hex} is not blue (hue ${h.toFixed(0)}°): its figure is the blue one, ${low}°–${high}°`);
+				}
+			} else if (!isPlatformCyan && isBlue(hex)) {
+				errors.push(`${figure.id}: ${name} ${hex} is in the blue band (hue ${h.toFixed(0)}°)`);
 			}
 		}
 

@@ -70,7 +70,7 @@
       "siteEnv": { "stage": "https://website-stage.gauzy.co", "dev": "https://website-dev.gauzy.co" },
       "app": { "prod": "https://app.gauzy.co", "stage": "https://stage.gauzy.co", "dev": "https://demo.gauzy.co" },
       "status": "live",
-      "slot": "rose-1",
+      "slot": "blue-1",
       "tile": "navy",
       "group": "main",
       "draft": ["about"]
@@ -130,7 +130,7 @@
       "app": { "prod": "https://one-app.ever.co", "stage": "https://one-app-stage.ever.co", "dev": "https://one-app-dev.ever.co" },
       "status": "soon",
       "slot": "rose-3",
-      "tile": "ink",
+      "tile": "moss",
       "group": "main",
       "draft": ["status", "about"]
     },

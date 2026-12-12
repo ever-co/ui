@@ -22,9 +22,13 @@ export const EVER_GAUZY: EverAppEntry & { id: 'gauzy' } = /* @__PURE__ */ deepFr
 	"status": "live",
 	"group": "main",
 	"figure": {
-		"slot": "rose-1",
-		"from": "#FF5E95",
-		"to": "#E80074"
+		"slot": "blue-1",
+		"from": "#005DCA",
+		"to": "#00367D",
+		"onDark": {
+			"from": "#6FADFF",
+			"to": "#278AFF"
+		}
 	},
 	"tile": {
 		"bg": "#001F41",

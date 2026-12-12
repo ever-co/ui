@@ -3,7 +3,7 @@
 import { deepFreeze } from '../freeze.js';
 import type { EverFigure, EverTile, FigureSlot } from './types.js';
 
-export type FigureSlotId = 'violet-1' | 'violet-2' | 'violet-3' | 'violet-4' | 'violet-5' | 'violet-6' | 'magenta-1' | 'magenta-2' | 'magenta-3' | 'magenta-4' | 'magenta-5' | 'pink-1' | 'pink-2' | 'pink-3' | 'pink-4' | 'pink-5' | 'rose-1' | 'rose-2' | 'rose-3' | 'rose-4' | 'rose-5';
+export type FigureSlotId = 'violet-1' | 'violet-2' | 'violet-3' | 'violet-4' | 'violet-5' | 'violet-6' | 'magenta-1' | 'magenta-2' | 'magenta-3' | 'magenta-4' | 'magenta-5' | 'pink-1' | 'pink-2' | 'pink-3' | 'pink-4' | 'pink-5' | 'rose-1' | 'rose-2' | 'rose-3' | 'rose-4' | 'rose-5' | 'blue-1';
 
 export const PLATFORM_FIGURE: EverFigure = /* @__PURE__ */ deepFreeze({
 	"slot": "platform",
@@ -189,6 +189,16 @@ export const FIGURE_SLOTS: Readonly<Record<FigureSlotId, FigureSlot>> = /* @__PU
 			"from": "#FFCFD9",
 			"to": "#FFA0B8"
 		}
+	},
+	"blue-1": {
+		"family": "blue",
+		"depth": 1,
+		"from": "#005DCA",
+		"to": "#00367D",
+		"onDark": {
+			"from": "#6FADFF",
+			"to": "#278AFF"
+		}
 	}
 });
 
@@ -219,9 +229,13 @@ export const APP_FIGURES: Readonly<Record<string, EverFigure>> = /* @__PURE__ */
 		"to": "#994FFF"
 	},
 	"gauzy": {
-		"slot": "rose-1",
-		"from": "#FF5E95",
-		"to": "#E80074"
+		"slot": "blue-1",
+		"from": "#005DCA",
+		"to": "#00367D",
+		"onDark": {
+			"from": "#6FADFF",
+			"to": "#278AFF"
+		}
 	},
 	"demand": {
 		"slot": "magenta-1",
@@ -338,12 +352,12 @@ export const APP_FIGURES: Readonly<Record<string, EverFigure>> = /* @__PURE__ */
 /** The hairline around every tile. */
 export const TILE_BORDER = 'rgba(255,255,255,0.18)';
 
-export type TileTintId = 'graphite' | 'ink' | 'slate' | 'forest' | 'pine' | 'jade' | 'teal' | 'lagoon' | 'petrol' | 'ocean' | 'navy' | 'midnight' | 'cobalt' | 'indigo' | 'twilight' | 'violet' | 'aubergine' | 'plum';
+export type TileTintId = 'graphite' | 'moss' | 'slate' | 'forest' | 'pine' | 'jade' | 'teal' | 'lagoon' | 'petrol' | 'ocean' | 'navy' | 'midnight' | 'cobalt' | 'indigo' | 'twilight' | 'violet' | 'aubergine' | 'plum';
 
 /** The near-black tile backgrounds by name. */
 export const TILE_TINTS: Readonly<Record<TileTintId, string>> = /* @__PURE__ */ deepFreeze({
 	"graphite": "#1F1F21",
-	"ink": "#110F17",
+	"moss": "#1E210F",
 	"slate": "#15212A",
 	"forest": "#091E0B",
 	"pine": "#001308",
@@ -353,7 +367,7 @@ export const TILE_TINTS: Readonly<Record<TileTintId, string>> = /* @__PURE__ */ 
 	"petrol": "#00232D",
 	"ocean": "#00182B",
 	"navy": "#001F41",
-	"midnight": "#040A20",
+	"midnight": "#090A19",
 	"cobalt": "#000B2F",
 	"indigo": "#1C1841",
 	"twilight": "#100223",
@@ -419,7 +433,7 @@ export const APP_TILES: Readonly<Record<string, EverTile>> = /* @__PURE__ */ dee
 		"figure": "white"
 	},
 	"one": {
-		"bg": "#110F17",
+		"bg": "#1E210F",
 		"border": "rgba(255,255,255,0.18)",
 		"figure": "white"
 	},
@@ -469,7 +483,7 @@ export const APP_TILES: Readonly<Record<string, EverTile>> = /* @__PURE__ */ dee
 		"figure": "white"
 	},
 	"open": {
-		"bg": "#040A20",
+		"bg": "#090A19",
 		"border": "rgba(255,255,255,0.18)",
 		"figure": "white"
 	}

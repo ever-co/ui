@@ -6,7 +6,11 @@
 import { bump } from '../mark/index.js';
 import {
 	createIntroMachine,
+	INTRO_DEFER_LIMIT_MS,
+	INTRO_DEFER_POLL_MS,
+	INTRO_DEFER_SELECTOR,
 	INTRO_DRIFT_PX,
+	INTRO_PANEL_ROOM,
 	INTRO_POINTER_START,
 	INTRO_RIPPLE_SIZE,
 	INTRO_SCROLL_CANCEL_PX,
@@ -17,7 +21,7 @@ import {
 	pageIntroGate,
 	pickIntroVariant
 } from './intro.js';
-import type { TimerApi } from './timers.js';
+import { systemTimers, type TimerApi } from './timers.js';
 
 export interface IntroHost {
 	/** The button that opens the list. */
@@ -39,6 +43,11 @@ export interface IntroHost {
 	 * `<nav>`), else the figure's parent.
 	 */
 	cancelZone?: Element | string | null | undefined;
+	/**
+	 * A selector for layers that may cover the list's place, besides the built-in ones (a `data-ever-sw-defer`
+	 * mark, dialogs): while one of them is on screen there, the sequence waits.
+	 */
+	deferWhile?: string | null | undefined;
 	gate?: IntroGate;
 	timers?: TimerApi;
 	onPhase?: (phase: IntroPhase) => void;
@@ -102,29 +111,100 @@ export function startIntro(host: IntroHost): IntroHandle {
 	if (typeof window === 'undefined' || typeof document === 'undefined') {
 		return NO_INTRO;
 	}
-	if (isPageVisible()) {
-		return run(host);
+	// A visitor who has seen it has nothing to wait for.
+	if ((host.gate ?? pageIntroGate()).isOpen?.() === false) {
+		return NO_INTRO;
 	}
-	// Loaded in a background tab: nothing is decided, and the once-per-visitor flag is not written, until the
-	// tab is looked at. A tab that is closed unseen has not spent the visitor's one showing.
+	const timers = host.timers ?? systemTimers;
 	let started: IntroHandle | null = null;
-	const onFirstVisible = () => {
-		if (isPageVisible()) {
-			document.removeEventListener('visibilitychange', onFirstVisible);
-			started = run(host);
+	let layer: Element | undefined;
+	let timer: unknown;
+	let looks = 0;
+
+	// Nothing is decided, and the once-per-visitor flag is not written, while the page cannot be seen (a tab
+	// opened in the background) or a layer covers the place where the list opens (a consent box). A tab closed
+	// unseen, or a visitor who goes on without closing the box, has not spent the one showing.
+	const stop = () => {
+		timers.clear(timer);
+		document.removeEventListener('visibilitychange', look);
+		for (const type of ACTS) {
+			document.removeEventListener(type, onAct, true);
 		}
 	};
-	document.addEventListener('visibilitychange', onFirstVisible);
+	const wait = () => {
+		document.addEventListener('visibilitychange', look);
+		for (const type of ACTS) {
+			document.addEventListener(type, onAct, true);
+		}
+		look();
+	};
+	const look = () => {
+		timers.clear(timer);
+		if (!isPageVisible()) {
+			return;
+		}
+		// The visitor opened the list while the layer was up, or it never went: nothing runs, nothing is written.
+		if ((layer && host.hasShown()) || looks * INTRO_DEFER_POLL_MS > INTRO_DEFER_LIMIT_MS) {
+			stop();
+			return;
+		}
+		layer = layerInTheWay(host);
+		if (layer) {
+			looks += 1;
+			timer = timers.set(look, INTRO_DEFER_POLL_MS);
+			return;
+		}
+		stop();
+		// A layer that comes up after this, before the pointer shows, sends the sequence back to waiting.
+		started = run(host, () => {
+			started = null;
+			wait();
+		});
+	};
+	// A press, a key or the wheel anywhere but in the layer: the visitor went on with the page.
+	const onAct = (event: Event) => {
+		if (layer && !(event.target instanceof Node && layer.contains(event.target))) {
+			stop();
+		}
+	};
+	wait();
 	return {
 		taken: () => started?.taken(),
 		dispose() {
-			document.removeEventListener('visibilitychange', onFirstVisible);
+			stop();
 			started?.dispose();
 		}
 	};
 }
 
-function run(host: IntroHost): IntroHandle {
+const ACTS = ['pointerdown', 'keydown', 'wheel'] as const;
+
+/** A consent box or a dialog that is on screen where the list is about to open. */
+function layerInTheWay(host: IntroHost): Element | undefined {
+	const box = host.trigger.getBoundingClientRect();
+	const left = Math.max(0, Math.min(box.left, window.innerWidth - INTRO_PANEL_ROOM.width));
+	const find = (selector: string): Element | undefined =>
+		Array.from(document.querySelectorAll(selector)).find((element) => {
+			const rect = element.getBoundingClientRect();
+			return (
+				rect.width > 0 &&
+				rect.height > 0 &&
+				rect.bottom > box.bottom &&
+				rect.top < box.bottom + INTRO_PANEL_ROOM.height &&
+				rect.right > left &&
+				rect.left < left + INTRO_PANEL_ROOM.width &&
+				element.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) !== false
+			);
+		});
+	try {
+		return find(host.deferWhile ? `${INTRO_DEFER_SELECTOR},${host.deferWhile}` : INTRO_DEFER_SELECTOR);
+	} catch {
+		// Not a selector: the built-in ones apply.
+		return find(INTRO_DEFER_SELECTOR);
+	}
+}
+
+function run(host: IntroHost, onLayer: () => void): IntroHandle {
 	const gate = host.gate ?? pageIntroGate();
 	if (!gate.isFirstLoad()) {
 		return NO_INTRO;
@@ -163,6 +243,11 @@ function run(host: IntroHost): IntroHandle {
 					return isReady;
 				}
 				if (!isReady || host.hasShown()) {
+					return false;
+				}
+				if (layerInTheWay(host)) {
+					gate.giveBack?.();
+					onLayer();
 					return false;
 				}
 				hasTaken = gate.take();

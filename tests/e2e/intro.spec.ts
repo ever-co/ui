@@ -161,6 +161,121 @@ test.describe('first-visit sequence', () => {
 		}
 	});
 
+	for (const kind of ['dialog', 'hook', 'named'] as const) {
+		test(`a consent box where the list opens (${kind}): the sequence waits and stores nothing; once the box is answered it runs`, async ({
+			page
+		}) => {
+			const seen = () => page.evaluate(() => localStorage.getItem('ever-switcher-intro-seen'));
+			await recordIntro(page);
+			await page.goto(`/index.html?consent=${kind}`);
+			await expect(page.locator('.pg-consent')).toBeVisible();
+			await page.waitForTimeout(3000);
+			expect(await introLog(page)).toEqual([]);
+			expect(await seen(), 'a load that could not show it does not spend the one showing').toBeNull();
+			// The answer is a press inside the box: that is not going on with the page.
+			await page.getByRole('button', { name: 'Accept' }).click();
+			await expect(page.locator('.pg-consent')).toHaveCount(0);
+			await expect(page.locator('.ever-sw-intro')).toBeAttached({ timeout: 4000 });
+			expect(await seen()).not.toBeNull();
+			await expect(panel(page)).toBeVisible({ timeout: 3000 });
+			await expect(panel(page)).toHaveCount(0, { timeout: 6000 });
+			expect(await introLog(page)).toEqual(SEQUENCE);
+			expect(await layoutShift(page)).toBe(0);
+		});
+	}
+
+	test('a consent box answered with the keyboard: the sequence runs after it too', async ({ page }) => {
+		await recordIntro(page);
+		await page.goto('/index.html?consent=dialog');
+		await page.getByRole('button', { name: 'Accept' }).focus();
+		await page.waitForTimeout(1500);
+		await page.keyboard.press('Enter');
+		await expect(page.locator('.pg-consent')).toHaveCount(0);
+		await expect(panel(page)).toBeVisible({ timeout: 5000 });
+		await expect(panel(page)).toHaveCount(0, { timeout: 6000 });
+		expect(await introLog(page)).toEqual(SEQUENCE);
+	});
+
+	test('a box that comes up after the page, before the pointer shows: the flag is given back and the sequence waits for it', async ({
+		page
+	}) => {
+		const seen = () => page.evaluate(() => localStorage.getItem('ever-switcher-intro-seen'));
+		await recordIntro(page);
+		await page.goto('/index.html?consent=dialog&consentAfter=350');
+		// Decided at the start, as on any first load: the box is not there yet.
+		expect(await seen()).not.toBeNull();
+		await expect(page.locator('.pg-consent')).toBeVisible();
+		await page.waitForTimeout(2500);
+		expect(await introLog(page)).toEqual([]);
+		expect(await seen(), 'given back when the box was found in the way').toBeNull();
+		await page.getByRole('button', { name: 'Accept' }).click();
+		await expect(panel(page)).toBeVisible({ timeout: 5000 });
+		expect(await seen()).not.toBeNull();
+		await expect(panel(page)).toHaveCount(0, { timeout: 6000 });
+		expect(await introLog(page)).toEqual(SEQUENCE);
+	});
+
+	for (const act of ['press', 'key', 'wheel', 'open'] as const) {
+		test(`the visitor goes on with the page while the box is up (${act}): nothing runs on this load, and the showing is kept for the next`, async ({
+			page
+		}) => {
+			const seen = () => page.evaluate(() => localStorage.getItem('ever-switcher-intro-seen'));
+			await recordIntro(page);
+			await page.goto('/index.html?consent=dialog');
+			await expect(page.locator('.pg-consent')).toBeVisible();
+			await page.waitForTimeout(700);
+			// Moving the mouse is not going on with the page: the visitor has to move it to answer the box.
+			await page.mouse.move(900, 300);
+			if (act === 'press') {
+				await page.mouse.click(900, 300);
+			} else if (act === 'key') {
+				await page.keyboard.press('ArrowDown');
+			} else if (act === 'wheel') {
+				await page.mouse.wheel(0, 30);
+			} else {
+				await trigger(page).hover();
+				await expect(panel(page)).toBeVisible();
+				await page.mouse.move(900, 300);
+				await expect(panel(page)).toHaveCount(0);
+			}
+			await page.getByRole('button', { name: 'Accept' }).click();
+			await expect(page.locator('.pg-consent')).toHaveCount(0);
+			await page.waitForTimeout(3000);
+			expect((await introLog(page)).filter((what) => what.startsWith('pointer'))).toEqual([]);
+			await expect(panel(page)).toHaveCount(0);
+			expect(await seen()).toBeNull();
+
+			// The next load has no box: it is the first load, and it runs.
+			await page.goto('/index.html');
+			await expect(panel(page)).toBeVisible({ timeout: 4000 });
+			expect(await seen()).not.toBeNull();
+		});
+	}
+
+	test('a dialog away from the list, or a box nothing marks as one, does not hold the sequence back', async ({ page }) => {
+		for (const kind of ['aside', 'plain']) {
+			await page.evaluate(() => localStorage.clear()).catch(() => undefined);
+			await recordIntro(page);
+			await page.goto(`/index.html?consent=${kind}`);
+			await page.evaluate(() => localStorage.clear());
+			await page.reload();
+			await expect(page.locator('.pg-consent')).toBeVisible();
+			await expect(page.locator('.ever-sw-intro'), kind).toBeAttached({ timeout: 3000 });
+			await expect(panel(page)).toBeVisible({ timeout: 3000 });
+		}
+	});
+
+	test('a visitor who has seen it: a consent box changes nothing, and nothing runs after it', async ({ page }) => {
+		await page.goto('/index.html');
+		await expect(panel(page)).toBeVisible({ timeout: 4000 });
+		await expect(panel(page)).toHaveCount(0, { timeout: 6000 });
+		await recordIntro(page);
+		await page.goto('/index.html?consent=dialog');
+		await page.getByRole('button', { name: 'Accept' }).click();
+		await page.waitForTimeout(2500);
+		expect(await introLog(page)).toEqual([]);
+	});
+
 	test('storage that cannot be used: the sequence does not run', async ({ page }) => {
 		await page.addInitScript(() => {
 			Storage.prototype.getItem = () => {

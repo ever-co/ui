@@ -26,7 +26,7 @@ export const EVER_OPEN: EverAppEntry & { id: 'open' } = /* @__PURE__ */ deepFree
 		}
 	},
 	"tile": {
-		"bg": "#040A20",
+		"bg": "#090A19",
 		"border": "rgba(255,255,255,0.18)",
 		"figure": "white"
 	}

@@ -290,8 +290,8 @@ interface LauncherPrefsStore {
 | `createBrowserPrefsStore()`             | signed out, or the backend cannot be read            | `localStorage`, under `ever-launcher:<userId>`; signed out, `ever-launcher:anon` |
 
 The package never calls a host. `transport` is two functions your app passes in: `read(userId)` and
-`write(userId, next, baseVersion)`. Answer a version conflict by rejecting with `status: 409` (an HTTP client's
-error already has it) or by throwing `PrefsConflictError`.
+`write(userId, next, baseVersion)`. Answer a version conflict by rejecting with `status: 409` or `412` (an HTTP
+client's error already has it; `code: 'stale_version'` counts too) or by throwing `PrefsConflictError`.
 
 `createPrefsSession({ userId, store })` is what the components use. It carries the rules, each one tested:
 

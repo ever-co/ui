@@ -1,11 +1,12 @@
 {
-  "$comment": "Figure palette. Frozen values: tools/check-palette.mjs enforces the rules. One slot per product; platform is today's ever.co figure and is never reassigned.",
+  "$comment": "Figure palette. Frozen values: tools/check-palette.mjs enforces the rules. One slot per product; platform is today's ever.co figure and is never reassigned. The blue family has one slot and one owner, Ever Gauzy: no other figure is blue.",
   "$notice": "Ever brand assets — not licensed under Apache-2.0, see TRADEMARKS.md",
   "families": {
     "violet": "hue about 297 to 300",
     "magenta": "hue about 317 to 329",
     "pink": "hue about 343 to 350",
-    "rose": "hue about 2 to 4"
+    "rose": "hue about 2 to 4",
+    "blue": "hue about 256 to 258; Ever Gauzy only"
   },
   "platform": { "from": "#FF1CF7", "to": "#00F0FF" },
   "slots": {
@@ -356,6 +357,26 @@
         "from": "#FFCFD9",
         "to": "#FFA0B8"
       }
+    },
+    "blue-1": {
+      "family": "blue",
+      "depth": 1,
+      "oklch": {
+        "l": 0.501,
+        "h": 258,
+        "drop": 0.151
+      },
+      "from": "#005DCA",
+      "to": "#00367D",
+      "onDark": {
+        "oklch": {
+          "l": 0.74,
+          "h": 255.9,
+          "drop": 0.099
+        },
+        "from": "#6FADFF",
+        "to": "#278AFF"
+      }
     }
   },
   "tiles": {
@@ -365,7 +386,7 @@
     "fallback": "graphite",
     "tints": {
       "graphite": "#1F1F21",
-      "ink": "#110F17",
+      "moss": "#1E210F",
       "slate": "#15212A",
       "forest": "#091E0B",
       "pine": "#001308",
@@ -375,7 +396,7 @@
       "petrol": "#00232D",
       "ocean": "#00182B",
       "navy": "#001F41",
-      "midnight": "#040A20",
+      "midnight": "#090A19",
       "cobalt": "#000B2F",
       "indigo": "#1C1841",
       "twilight": "#100223",

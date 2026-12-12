@@ -82,6 +82,11 @@ export interface EverAppSwitcherProps {
 	 * the figure is in (`<header>` or `role="banner"`, else the closest `<nav>`).
 	 */
 	cancelZone?: Element | string | null;
+	/**
+	 * A selector for layers that may cover the place where the list opens (a consent box). While one is on screen
+	 * there, the first-visit sequence waits. Dialogs and anything marked `data-ever-sw-defer` count without it.
+	 */
+	introDeferWhile?: string | null;
 	/** Pins the light or dark look instead of following a `.dark` / `[data-theme="dark"]` ancestor. */
 	theme?: 'light' | 'dark';
 	/** The header figure's size in pixels. Default 32. */
@@ -534,6 +539,7 @@ export function EverAppSwitcher({
 	prefs,
 	intro,
 	cancelZone,
+	introDeferWhile,
 	theme,
 	markSize = 32,
 	mark,
@@ -551,6 +557,8 @@ export function EverAppSwitcher({
 	const introRef = useRef<IntroHandle | null>(null);
 	const cancelZoneRef = useRef(cancelZone);
 	cancelZoneRef.current = cancelZone;
+	const deferWhileRef = useRef(introDeferWhile);
+	deferWhileRef.current = introDeferWhile;
 	const panelId = `ever-sw-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
 	if (controllerRef.current === null) {
@@ -651,6 +659,9 @@ export function EverAppSwitcher({
 			// Read when the mouse moves, so a zone given later is the one that counts.
 			get cancelZone() {
 				return cancelZoneRef.current;
+			},
+			get deferWhile() {
+				return deferWhileRef.current;
 			}
 		});
 		introRef.current = handle;

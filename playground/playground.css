@@ -151,3 +151,37 @@ html.pg-body-scroll body {
 	display: flex;
 	flex: none;
 }
+
+/* A consent box, for the first-visit sequence's wait: a bar over the lower part of the page, or a small box in
+   the far corner. */
+.pg-consent {
+	position: fixed;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 2000;
+	display: flex;
+	gap: 16px;
+	align-items: center;
+	justify-content: space-between;
+	box-sizing: border-box;
+	min-height: 220px;
+	padding: 24px 32px;
+	border-top: 1px solid #d4d4d8;
+	background: #fff;
+	color: #18181b;
+}
+
+.pg-consent-aside {
+	right: 16px;
+	bottom: 16px;
+	left: auto;
+	width: 280px;
+	min-height: 0;
+	border: 1px solid #d4d4d8;
+}
+
+.pg-consent button {
+	padding: 8px 16px;
+	font: inherit;
+}
