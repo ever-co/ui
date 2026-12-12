@@ -2,15 +2,51 @@
 
 ## 0.2.0 (2026-12-12)
 
-Milestone M2 of the Ever app switcher v2: everything an app needs. Nothing changes for a site that only uses the
-list and the figure, apart from the fix under "First-visit sequence".
+The list after the owner's review, and milestone M2 of the Ever app switcher v2: everything an app needs.
+
+A site on 0.1.x changes nothing in its code to take this version: same imports, same props. What it sees:
+
+- **Tiles.** In the list, the rail and the settings blocks every product sits on its own tile, the same in light
+  and dark: a near-black square in the product's tint, a 1 px border of white at 18% and the figure in white.
+  Ever Platform's tile is pure black with its two-colour figure. The per-product figure colours stay for the
+  figure on its own (the header, favicons, `<EverMark>`). New exports, so nobody copies colours:
+  `tile: { bg, border, figure: 'white' | 'gradient' }` on every entry of `EVER_APPS`;
+  `APP_TILES`, `TILE_TINTS`, `TILE_BORDER`, `PLATFORM_TILE`, `DEFAULT_TILE`, `tileOfApp(id)` in
+  `@ever-co/ui/tokens`; `tileSvg()` in `@ever-co/ui/mark`; `<EverAppTile app size />` in
+  `@ever-co/ui/mark/react`; `<ever-app-tile app size>` (`defineEverAppTile()`). `pnpm check:palette` checks the
+  tile palette too and prints its table. `--ever-sw-tile-bg` now colours the letter tile of an app that is not
+  an Ever product (it was the white tile behind every figure); `--ever-sw-tile-border` is new.
+- **Rows of one height.** A product's line is one line: cut with an ellipsis when a row is too narrow, whole in
+  `title`. The lines of Demand, Tech and Ops are shorter, so none is cut at 1470 or 1536 px.
+- **Two lists.** Now, Tech, Labs and Open follow the others under a hairline, in the list and in the rail.
+  The catalog has `group: 'main' | 'more'`; `EVER_APP_GROUPS` exports both lists by id. In the settings blocks
+  a person reorders inside each list.
+- **"Browse All Apps"** in the footer row on a site, beside "+ Create your App": the ever.co website of the
+  environment plus `/apps`. New prop `browseHref` (attribute `browse-href`): another address, or `false` to
+  leave it out. New string `browseAll`. `ever-navigate` reports it as `kind: 'browse'`. Not shown in an app.
+- **Catalog.** Ever Jobs is gone. Ever SI is listed, first, with `https://ever.si`. "Beta" is now "Soon", and a
+  product marked "Soon" is a link wherever it has an address (it was listed without one). In an app an entry
+  with no link at all still gets the chip and no link (`unlinked`).
+- **First-visit sequence.** A page loaded in a tab nobody is looking at decides, and writes the flag, when the
+  tab is first seen. `?ever-intro=1` in the address plays the sequence on that load whatever the visitor has
+  seen, and stores nothing. A mouse over the header now stops it also where the header is a `<nav>` or has
+  `role="banner"` and there is no `<header>` element around the figure (found on ever.co); a
+  `data-ever-sw-cancel-zone` attribute or the new `cancelZone` prop (an element or a selector, attribute
+  `cancel-zone`) names the area on any other markup.
+- **One module for each product** (`@ever-co/ui/catalog/apps`, `@ever-co/ui/catalog/apps/<id>`): `EVER_GAUZY`,
+  `EVER_TEAMS`, … A host that must not ship some products builds its list from these; `exclude` only keeps a
+  product off the screen. `EVER_APPS`, `EVER_APP_GROUPS` and the colour tables are frozen at run time.
+  Draft notes moved from the entries to `EVER_APP_DRAFTS`.
+
+For apps (new in this version; the settings blocks and the custom elements may still change in 0.2.x):
 
 - **Rail** (`@ever-co/ui/app-switcher/rail`, `rail.css`): `<EverAppRail>`, a 56 px column with three zones. On
   top the app the person is in and what they pinned; in the middle the rest, scrolling with a fade on the edge
   that has more; at the bottom, always in view, the add tile and the gear. Tooltips at the end of `<body>` show
   the full name and the line after 300 ms of rest and at once on keyboard focus. 25 entries work at 695 px.
-- **Sections in apps**: with `context="app"` the list shows Pinned, Ever apps and Your apps (the host passes
-  `yourApps`), and takes `prefs`. A person's own app shows its picture or its first letter.
+- **Sections in apps**: with `context="app"` the list shows Pinned, Ever apps (its second list under a hairline)
+  and Your apps (the host passes `yourApps`), and takes `prefs`. A person's own app shows its picture or its
+  first letter.
 - **Preferences**: `LauncherPrefs` with `placement: 'sidebar' | 'header' | 'rail'`, and three stores:
   `createAccountPrefsStore(transport)`, `createStandalonePrefsStore(transport)` (the host passes the two
   functions; the package calls no host) and `createBrowserPrefsStore()` (`ever-launcher:<userId>`,
@@ -30,13 +66,9 @@ list and the figure, apart from the fix under "First-visit sequence".
 - **Renderers without a framework** (`@ever-co/ui/app-switcher/dom`): `mountSwitcher`, `mountRail`,
   `mountSettings`, and `triggerHtml`, `railHtml`, `settingsHtml` for a server.
 - `@ever-co/ui/app.css`: the figure, the list, the rail and the settings blocks in one file.
-- **First-visit sequence**: a mouse over the header now stops it also where the header is a `<nav>` or has
-  `role="banner"` and there is no `<header>` element around the figure (found on ever.co). New `cancelZone`
-  (an element or a selector) names the area on any other markup.
 - `SwitcherApp` and `YourApp` may carry `about`; `siteLink(app, environment)` is exported.
-- Size on a site, gzipped with the catalog: SIZE_SITE_REACT kB for React, SIZE_SITE_ELEMENT kB as custom elements
-  (budget 15). An app's shell with the rail: SIZE_APP_REACT kB. The settings blocks: SIZE_SETTINGS kB, loaded by
-  the settings page only.
+- Size on a site, gzipped with the catalog: 13.62 kB for React, 14.97 kB as custom elements (budget 15). An
+  app's shell with the rail: 17.36 kB. The settings blocks: 11.30 kB, loaded by the settings page only.
 
 ## 0.1.2 (2026-12-12)
 

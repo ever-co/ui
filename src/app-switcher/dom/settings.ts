@@ -597,22 +597,26 @@ export function mountSettings(host: HTMLElement, initial: SettingsOptions): Sett
 
 		const apply = () => {
 			const wanted = pointerY - list.getBoundingClientRect().top - startInList;
-			const offset = Math.min(
-				Math.max(wanted, (tops[0] ?? 0) - (tops[from] ?? 0)),
-				(tops[last] ?? 0) + (heights[last] ?? 0) - (heights[from] ?? 0) - (tops[from] ?? 0)
-			);
+			const lowest = (tops[0] ?? 0) - (tops[from] ?? 0);
+			const highest = (tops[last] ?? 0) + (heights[last] ?? 0) - (heights[from] ?? 0) - (tops[from] ?? 0);
+			const offset = Math.min(Math.max(wanted, lowest), highest);
 			const middle = (tops[from] ?? 0) + offset + (heights[from] ?? 0) / 2;
 			to = from;
 			rows.forEach((_, index) => {
 				const itsMiddle = (tops[index] ?? 0) + (heights[index] ?? 0) / 2;
-				// "Reached", not "passed": held at the list's first or last place, the row's middle is exactly that
-				// row's middle, and that is where it goes.
 				if (index > from && middle >= itsMiddle) {
 					to = Math.max(to, index);
 				} else if (index < from && middle <= itsMiddle) {
 					to = Math.min(to, index);
 				}
 			});
+			// Held against the list's first or last place, the row goes there. The middles alone do not say so: there
+			// the row's middle is the end row's middle, give or take the pixel of a row's border.
+			if (wanted <= lowest) {
+				to = 0;
+			} else if (wanted >= highest) {
+				to = last;
+			}
 			rows.forEach((item, index) => {
 				if (index === from) {
 					item.style.transform = `translateY(${offset}px)`;
