@@ -13,6 +13,8 @@ export interface SwitcherStrings {
     current: string;
     /** The add item on public sites (the "+" is drawn, not typed). */
     createApp: string;
+    /** The link under the list on public sites, to the page that shows every app. */
+    browseAll: string;
     /** The add item inside apps. */
     add: string;
     /** Its accessible name when it leads to Ever Platform. */
@@ -21,5 +23,11 @@ export interface SwitcherStrings {
     addHere: string;
     /** The gear, inside apps only. */
     settings: string;
+    /** Section headings inside apps. */
+    pinned: string;
+    everApps: string;
+    yourApps: string;
+    /** The accessible name of the second list, the one under the divider. It has no heading on screen. */
+    moreApps: string;
 }
 export declare const SWITCHER_STRINGS_EN: SwitcherStrings;

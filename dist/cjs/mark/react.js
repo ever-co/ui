@@ -18,11 +18,14 @@ var __copyProps = (to, from, except, desc) => {
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 var react_exports = {};
 __export(react_exports, {
-  EverMark: () => EverMark
+  EverAppTile: () => EverAppTile,
+  EverMark: () => EverMark,
+  EverTilePicture: () => EverTilePicture
 });
 module.exports = __toCommonJS(react_exports);
 var import_jsx_runtime = require("react/jsx-runtime");
 var import_react = require("react");
+var import_tokens = require("../tokens/index.js");
 var import_index = require("./index.js");
 const EverMark = (0, import_react.forwardRef)(function EverMark2({
   app,
@@ -99,3 +102,61 @@ const EverMark = (0, import_react.forwardRef)(function EverMark2({
     )
   );
 });
+function EverTilePicture({ tile, size = import_index.MARK_DEFAULT_SIZE, weight = 0, title, className, ...rest }) {
+  const reactId = (0, import_react.useId)();
+  const id = `ever-tile-${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const box = (0, import_index.tileBox)(size);
+  const isGradient = tile.figure === "gradient";
+  const paint = isGradient ? `url(#${id})` : "#fff";
+  const platform = (0, import_index.markColors)();
+  const naming = title ? { role: "img", "aria-label": title } : { "aria-hidden": true };
+  return (
+    // biome-ignore lint/a11y/noSvgWithoutTitle: the tile is decoration (aria-hidden) unless `title` gives it role="img" and a name
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+      "svg",
+      {
+        xmlns: "http://www.w3.org/2000/svg",
+        className: className ? `ever-tile ${className}` : "ever-tile",
+        width: size,
+        height: size,
+        viewBox: `0 0 ${size} ${size}`,
+        fill: "none",
+        ...naming,
+        ...rest,
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", { x: 0.5, y: 0.5, width: size - 1, height: size - 1, rx: box.corner - 0.5, fill: tile.bg, stroke: tile.border }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", { x: box.x, y: box.y, width: box.width, height: box.height, viewBox: import_index.MARK_VIEW_BOX, overflow: "visible", "aria-hidden": "true", children: [
+            isGradient ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("defs", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+              "linearGradient",
+              {
+                id,
+                x1: import_index.MARK_GRADIENT.x1,
+                y1: import_index.MARK_GRADIENT.y1,
+                x2: import_index.MARK_GRADIENT.x2,
+                y2: import_index.MARK_GRADIENT.y2,
+                gradientUnits: "userSpaceOnUse",
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", { stopColor: platform.from }),
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", { offset: 1, stopColor: platform.to })
+                ]
+              }
+            ) }) : null,
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+              "path",
+              {
+                fill: paint,
+                fillRule: "evenodd",
+                clipRule: "evenodd",
+                d: import_index.MARK_PATH,
+                ...weight > 0 ? { stroke: paint, strokeWidth: weight, strokeLinejoin: "round" } : null
+              }
+            )
+          ] })
+        ]
+      }
+    )
+  );
+}
+function EverAppTile({ app, tile, ...rest }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EverTilePicture, { tile: tile ?? (0, import_tokens.tileOfApp)(app), ...rest });
+}

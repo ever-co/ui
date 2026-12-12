@@ -19,16 +19,22 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var palette_generated_exports = {};
 __export(palette_generated_exports, {
   APP_FIGURES: () => APP_FIGURES,
+  APP_TILES: () => APP_TILES,
+  DEFAULT_TILE: () => DEFAULT_TILE,
   FIGURE_SLOTS: () => FIGURE_SLOTS,
-  PLATFORM_FIGURE: () => PLATFORM_FIGURE
+  PLATFORM_FIGURE: () => PLATFORM_FIGURE,
+  PLATFORM_TILE: () => PLATFORM_TILE,
+  TILE_BORDER: () => TILE_BORDER,
+  TILE_TINTS: () => TILE_TINTS
 });
 module.exports = __toCommonJS(palette_generated_exports);
-const PLATFORM_FIGURE = {
+var import_freeze = require("../freeze.js");
+const PLATFORM_FIGURE = /* @__PURE__ */ (0, import_freeze.deepFreeze)({
   "slot": "platform",
   "from": "#FF1CF7",
   "to": "#00F0FF"
-};
-const FIGURE_SLOTS = {
+});
+const FIGURE_SLOTS = /* @__PURE__ */ (0, import_freeze.deepFreeze)({
   "violet-1": {
     "family": "violet",
     "depth": 1,
@@ -207,8 +213,17 @@ const FIGURE_SLOTS = {
       "to": "#FFA0B8"
     }
   }
-};
-const APP_FIGURES = {
+});
+const APP_FIGURES = /* @__PURE__ */ (0, import_freeze.deepFreeze)({
+  "si": {
+    "slot": "magenta-4",
+    "from": "#640062",
+    "to": "#240024",
+    "onDark": {
+      "from": "#FFC8FA",
+      "to": "#FF75F9"
+    }
+  },
   "platform": {
     "slot": "platform",
     "from": "#FF1CF7",
@@ -244,11 +259,6 @@ const APP_FIGURES = {
     "from": "#9F67FF",
     "to": "#8400F5"
   },
-  "tech": {
-    "slot": "pink-2",
-    "from": "#EB00AE",
-    "to": "#AA007D"
-  },
   "one": {
     "slot": "rose-3",
     "from": "#C1005B",
@@ -256,15 +266,6 @@ const APP_FIGURES = {
     "onDark": {
       "from": "#FF8CAA",
       "to": "#FF4186"
-    }
-  },
-  "now": {
-    "slot": "pink-4",
-    "from": "#8F005D",
-    "to": "#4D0030",
-    "onDark": {
-      "from": "#FFC0DD",
-      "to": "#FF7EC1"
     }
   },
   "ops": {
@@ -321,14 +322,19 @@ const APP_FIGURES = {
       "to": "#D4C2FF"
     }
   },
-  "open": {
-    "slot": "violet-5",
-    "from": "#4F0094",
-    "to": "#1F0041",
+  "now": {
+    "slot": "pink-4",
+    "from": "#8F005D",
+    "to": "#4D0030",
     "onDark": {
-      "from": "#E0D4FF",
-      "to": "#C8AFFF"
+      "from": "#FFC0DD",
+      "to": "#FF7EC1"
     }
+  },
+  "tech": {
+    "slot": "pink-2",
+    "from": "#EB00AE",
+    "to": "#AA007D"
   },
   "labs": {
     "slot": "rose-5",
@@ -339,13 +345,141 @@ const APP_FIGURES = {
       "to": "#FFA0B8"
     }
   },
-  "jobs": {
-    "slot": "pink-5",
-    "from": "#3F002D",
-    "to": "#14000C",
+  "open": {
+    "slot": "violet-5",
+    "from": "#4F0094",
+    "to": "#1F0041",
     "onDark": {
-      "from": "#FFDEF0",
-      "to": "#FF8FD5"
+      "from": "#E0D4FF",
+      "to": "#C8AFFF"
     }
   }
-};
+});
+const TILE_BORDER = "rgba(255,255,255,0.18)";
+const TILE_TINTS = /* @__PURE__ */ (0, import_freeze.deepFreeze)({
+  "graphite": "#1F1F21",
+  "ink": "#110F17",
+  "slate": "#15212A",
+  "forest": "#091E0B",
+  "pine": "#001308",
+  "jade": "#00261E",
+  "teal": "#001C1C",
+  "lagoon": "#011114",
+  "petrol": "#00232D",
+  "ocean": "#00182B",
+  "navy": "#001F41",
+  "midnight": "#040A20",
+  "cobalt": "#000B2F",
+  "indigo": "#1C1841",
+  "twilight": "#100223",
+  "violet": "#210A30",
+  "aubergine": "#160317",
+  "plum": "#2A152B"
+});
+const PLATFORM_TILE = /* @__PURE__ */ (0, import_freeze.deepFreeze)({
+  "bg": "#000000",
+  "border": "rgba(255,255,255,0.18)",
+  "figure": "gradient"
+});
+const DEFAULT_TILE = /* @__PURE__ */ (0, import_freeze.deepFreeze)({
+  "bg": "#1F1F21",
+  "border": "rgba(255,255,255,0.18)",
+  "figure": "white"
+});
+const APP_TILES = /* @__PURE__ */ (0, import_freeze.deepFreeze)({
+  "si": {
+    "bg": "#000B2F",
+    "border": "rgba(255,255,255,0.18)",
+    "figure": "white"
+  },
+  "platform": {
+    "bg": "#000000",
+    "border": "rgba(255,255,255,0.18)",
+    "figure": "gradient"
+  },
+  "works": {
+    "bg": "#2A152B",
+    "border": "rgba(255,255,255,0.18)",
+    "figure": "white"
+  },
+  "teams": {
+    "bg": "#001C1C",
+    "border": "rgba(255,255,255,0.18)",
+    "figure": "white"
+  },
+  "gauzy": {
+    "bg": "#001F41",
+    "border": "rgba(255,255,255,0.18)",
+    "figure": "white"
+  },
+  "demand": {
+    "bg": "#1F1F21",
+    "border": "rgba(255,255,255,0.18)",
+    "figure": "white"
+  },
+  "rec": {
+    "bg": "#00232D",
+    "border": "rgba(255,255,255,0.18)",
+    "figure": "white"
+  },
+  "traduora": {
+    "bg": "#091E0B",
+    "border": "rgba(255,255,255,0.18)",
+    "figure": "white"
+  },
+  "one": {
+    "bg": "#110F17",
+    "border": "rgba(255,255,255,0.18)",
+    "figure": "white"
+  },
+  "ops": {
+    "bg": "#100223",
+    "border": "rgba(255,255,255,0.18)",
+    "figure": "white"
+  },
+  "pay": {
+    "bg": "#00261E",
+    "border": "rgba(255,255,255,0.18)",
+    "figure": "white"
+  },
+  "fire": {
+    "bg": "#00182B",
+    "border": "rgba(255,255,255,0.18)",
+    "figure": "white"
+  },
+  "pinler": {
+    "bg": "#011114",
+    "border": "rgba(255,255,255,0.18)",
+    "figure": "white"
+  },
+  "async": {
+    "bg": "#1C1841",
+    "border": "rgba(255,255,255,0.18)",
+    "figure": "white"
+  },
+  "hust": {
+    "bg": "#160317",
+    "border": "rgba(255,255,255,0.18)",
+    "figure": "white"
+  },
+  "now": {
+    "bg": "#15212A",
+    "border": "rgba(255,255,255,0.18)",
+    "figure": "white"
+  },
+  "tech": {
+    "bg": "#001308",
+    "border": "rgba(255,255,255,0.18)",
+    "figure": "white"
+  },
+  "labs": {
+    "bg": "#210A30",
+    "border": "rgba(255,255,255,0.18)",
+    "figure": "white"
+  },
+  "open": {
+    "bg": "#040A20",
+    "border": "rgba(255,255,255,0.18)",
+    "figure": "white"
+  }
+});

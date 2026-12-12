@@ -26,15 +26,18 @@ var import_jsx_runtime = require("react/jsx-runtime");
 var import_react = require("react");
 var import_react_dom = require("react-dom");
 var import_react2 = require("../mark/react.js");
+var import_palette_generated = require("../tokens/palette.generated.js");
 var import_intro_dom = require("./intro-dom.js");
 var import_keyboard = require("./keyboard.js");
 var import_links = require("./links.js");
 var import_open_controller = require("./open-controller.js");
 var import_position = require("./position.js");
+var import_sections = require("./sections.js");
 var import_strings = require("./strings.js");
 const CLOSE_ANIMATION_MS = 160;
-const TILE_MARK_SIZE = 22;
+const TILE_SIZE = 32;
 const TILE_MARK_WEIGHT = 0.8;
+const TILE_PICTURE_SIZE = 22;
 const useBrowserLayoutEffect = typeof window === "undefined" ? import_react.useEffect : import_react.useLayoutEffect;
 function prefersReducedMotion() {
   return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -45,34 +48,42 @@ function PlusIcon() {
 function CheckIcon() {
   return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", { className: "ever-sw-check", width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "m3.5 8.5 3 3 6-7", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" }) });
 }
-const GEAR_PATH = "M6.88 3.13L7.13 1.36L8.87 1.36L9.12 3.13L10.65 3.76L12.08 2.68L13.32 3.92L12.24 5.35L12.87 6.88L14.64 7.13L14.64 8.87L12.87 9.12L12.24 10.65L13.32 12.08L12.08 13.32L10.65 12.24L9.12 12.87L8.87 14.64L7.13 14.64L6.88 12.87L5.35 12.24L3.92 13.32L2.68 12.08L3.76 10.65L3.13 9.12L1.36 8.87L1.36 7.13L3.13 6.88L3.76 5.35L2.68 3.92L3.92 2.68L5.35 3.76Z";
+const GEAR_PATH = "M6.88 3.13l.25-1.77h1.74l.25 1.77 1.53 .63 1.43-1.08 1.24 1.24-1.08 1.43 .63 1.53 1.77 .25v1.74l-1.77 .25-.63 1.53 1.08 1.43-1.24 1.24-1.43-1.08-1.53 .63-.25 1.77h-1.74l-.25-1.77-1.53-.63-1.43 1.08-1.24-1.24 1.08-1.43-.63-1.53-1.77-.25v-1.74l1.77-.25 .63-1.53-1.08-1.43 1.24-1.24 1.43 1.08z";
 function GearIcon() {
   return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", { className: "ever-sw-icon", width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", children: [
     /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: GEAR_PATH, stroke: "currentColor", strokeWidth: "1.3", strokeLinejoin: "round" }),
     /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", { cx: "8", cy: "8", r: "2", stroke: "currentColor", strokeWidth: "1.3" })
   ] });
 }
-function Cell({ entry, index, isActive, chipText, onPick, onFocusCell }) {
-  const content = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ever-sw-tile", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-      import_react2.EverMark,
+function Tile({ entry }) {
+  if (entry.tile || entry.figure) {
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ever-sw-tile", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_react2.EverTilePicture, { tile: entry.tile ?? import_palette_generated.DEFAULT_TILE, size: TILE_SIZE, weight: TILE_MARK_WEIGHT }) });
+  }
+  if (entry.icon) {
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ever-sw-tile", "data-tile": "picture", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      "img",
       {
-        from: entry.figure.from,
-        to: entry.figure.to,
-        via: entry.figure.via,
-        onDark: entry.figure.onDark,
-        size: TILE_MARK_SIZE,
-        weight: TILE_MARK_WEIGHT,
-        spin: false,
-        theme: "light"
+        className: "ever-sw-picture",
+        src: entry.icon,
+        alt: "",
+        width: TILE_PICTURE_SIZE,
+        height: TILE_PICTURE_SIZE,
+        loading: "lazy",
+        decoding: "async"
       }
-    ) }),
+    ) });
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ever-sw-tile", "data-tile": "letter", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ever-sw-letter", "aria-hidden": "true", "data-letter": Array.from(entry.shortName.trim())[0]?.toLocaleUpperCase() ?? "" }) });
+}
+function Cell({ entry, index, isActive, onPick, onFocusCell }) {
+  const content = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Tile, { entry }),
     /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "ever-sw-text", children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ever-sw-name", children: entry.shortName }),
       " ",
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ever-sw-line", children: entry.line }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ever-sw-line", title: entry.line || void 0, children: entry.line }),
       " ",
-      chipText ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ever-sw-chip", children: chipText }) : null
+      entry.chipLabel ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ever-sw-chip", children: entry.chipLabel }) : null
     ] }),
     entry.isCurrent ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CheckIcon, {}) : null
   ] });
@@ -101,10 +112,11 @@ function Cell({ entry, index, isActive, chipText, onPick, onFocusCell }) {
 function Panel({
   id,
   state,
-  entries,
+  sections,
   strings,
   context,
   add,
+  browse,
   settingsHref,
   theme,
   className,
@@ -118,6 +130,7 @@ function Panel({
   const panelRef = (0, import_react.useRef)(null);
   const bodyRef = (0, import_react.useRef)(null);
   const [placement, setPlacement] = (0, import_react.useState)(null);
+  const entries = (0, import_react.useMemo)(() => sections.flatMap((section) => section.entries), [sections]);
   const currentIndex = entries.findIndex((entry) => entry.isCurrent);
   const [activeIndex, setActiveIndex] = (0, import_react.useState)(Math.max(currentIndex, 0));
   const cells = (0, import_react.useCallback)(() => Array.from(panelRef.current?.querySelectorAll("[data-ever-sw-cell]") ?? []), []);
@@ -169,7 +182,7 @@ function Panel({
     frame.toggleAttribute("data-more-below", body.scrollTop + body.clientHeight < body.scrollHeight - 1);
   }, []);
   const roomForRows = placement?.maxHeight;
-  (0, import_react.useEffect)(updateCue, [updateCue, roomForRows, entries.length]);
+  (0, import_react.useEffect)(updateCue, [updateCue, roomForRows, entries.length, sections.length]);
   const focusCell = (index) => {
     setActiveIndex(index);
     cells()[index]?.focus();
@@ -178,8 +191,16 @@ function Panel({
     const list = cells();
     if ((0, import_keyboard.isGridKey)(event.key)) {
       event.preventDefault();
-      const columns = (0, import_keyboard.countColumns)(list.map((cell) => cell.getBoundingClientRect().top));
-      focusCell((0, import_keyboard.moveInGrid)(event.key, activeIndex, list.length, columns));
+      const grid = panelRef.current?.querySelector(".ever-sw-grid");
+      const columns = grid ? getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length : 1;
+      focusCell(
+        (0, import_keyboard.moveInSections)(
+          event.key,
+          Math.min(activeIndex, list.length - 1),
+          sections.map((section) => section.entries.length),
+          columns
+        )
+      );
       return;
     }
     if (event.key === " ") {
@@ -222,12 +243,6 @@ function Panel({
       onClose(false);
     }
   };
-  const chipText = (entry) => {
-    if (entry.chip === "soon") {
-      return strings.soon;
-    }
-    return entry.chip === "beta" ? strings.beta : void 0;
-  };
   const position = placement ? {
     left: placement.left,
     top: placement.top,
@@ -257,17 +272,23 @@ function Panel({
       children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "ever-sw-title", "aria-hidden": "true", children: strings.title }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "ever-sw-scroll", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("nav", { ref: bodyRef, className: "ever-sw-body", "aria-label": strings.listLabel, onScroll: updateCue, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", { className: "ever-sw-grid", onKeyDown: handleGridKeyDown, children: entries.map((entry, index) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { className: "ever-sw-item", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-            Cell,
-            {
-              entry,
-              index,
-              isActive: index === activeIndex,
-              chipText: chipText(entry),
-              onPick,
-              onFocusCell: setActiveIndex
-            }
-          ) }, entry.id)) }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("nav", { ref: bodyRef, className: "ever-sw-body", "aria-label": strings.listLabel, onScroll: updateCue, onKeyDown: handleGridKeyDown, children: sections.map((section) => {
+            const first = entries.indexOf(section.entries[0]);
+            const headingId = section.title ? `${id}-${section.id}` : void 0;
+            return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "ever-sw-section", "data-section": section.id, children: [
+              section.title ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "ever-sw-heading", id: headingId, children: section.title }) : null,
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", { className: "ever-sw-grid", "aria-labelledby": headingId, "aria-label": headingId ? void 0 : section.label, children: section.entries.map((entry, offset) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { className: "ever-sw-item", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                Cell,
+                {
+                  entry,
+                  index: first + offset,
+                  isActive: first + offset === Math.min(activeIndex, entries.length - 1),
+                  onPick,
+                  onFocusCell: setActiveIndex
+                }
+              ) }, entry.id)) })
+            ] }, section.id);
+          }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ever-sw-cue ever-sw-cue-top", "aria-hidden": "true" }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ever-sw-cue ever-sw-cue-bottom", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", { width: "12", height: "12", viewBox: "0 0 12 12", fill: "none", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "m2.5 4.5 3.5 3.5 3.5-3.5", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round", strokeLinejoin: "round" }) }) })
         ] }),
@@ -285,6 +306,10 @@ function Panel({
               ]
             }
           ),
+          browse ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("a", { className: "ever-sw-browse", href: browse.href, onClick: () => onClose(false), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: browse.label }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", { className: "ever-sw-icon", width: "12", height: "12", viewBox: "0 0 12 12", fill: "none", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "m4.5 2.5 3.5 3.5-3.5 3.5", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round", strokeLinejoin: "round" }) })
+          ] }) : null,
           context === "app" && settingsHref ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
             "a",
             {
@@ -313,9 +338,13 @@ function EverAppSwitcher({
   organizationHandle,
   settingsHref,
   addHref,
+  browseHref,
   unlinked,
   exclude,
+  yourApps,
+  prefs,
   intro,
+  cancelZone,
   theme,
   markSize = 32,
   mark,
@@ -331,20 +360,27 @@ function EverAppSwitcher({
   const panelRef = (0, import_react.useRef)(null);
   const controllerRef = (0, import_react.useRef)(null);
   const introRef = (0, import_react.useRef)(null);
+  const cancelZoneRef = (0, import_react.useRef)(cancelZone);
+  cancelZoneRef.current = cancelZone;
   const panelId = `ever-sw-${(0, import_react.useId)().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   if (controllerRef.current === null) {
     controllerRef.current = (0, import_open_controller.createOpenController)(setState);
   }
   const controller = controllerRef.current;
   const strings = (0, import_react.useMemo)(() => ({ ...import_strings.SWITCHER_STRINGS_EN, ...stringOverrides }), [stringOverrides]);
-  const entries = (0, import_react.useMemo)(
-    () => (0, import_links.resolveEntries)({ apps, context, environment, links, current, lines, unlinked, exclude, strings }),
-    [apps, context, environment, links, current, lines, unlinked, exclude, strings]
-  );
+  const sections = (0, import_react.useMemo)(() => {
+    const entries = (0, import_links.resolveEntries)({ apps, context, environment, links, current, lines, unlinked, exclude, strings });
+    const own = context === "app" ? (0, import_links.resolveYourApps)(yourApps, { current, strings }) : [];
+    return (0, import_sections.resolveSections)({ entries: [...entries, ...own], context, prefs, strings });
+  }, [apps, context, environment, links, current, lines, unlinked, exclude, strings, yourApps, prefs]);
   const add = (0, import_react.useMemo)(() => {
     const item = (0, import_links.resolveAddItem)({ apps, context, environment, platformUrl, organizationHandle, settingsHref, strings });
     return addHref ? { ...item, href: addHref } : item;
   }, [apps, context, environment, platformUrl, organizationHandle, settingsHref, strings, addHref]);
+  const browse = (0, import_react.useMemo)(
+    () => (0, import_links.resolveBrowseItem)({ apps, context, environment, browseHref, strings }),
+    [apps, context, environment, browseHref, strings]
+  );
   (0, import_react.useEffect)(() => () => controller.dispose(), [controller]);
   (0, import_react.useEffect)(() => {
     if (state.open) {
@@ -410,7 +446,11 @@ function EverAppSwitcher({
       panel: () => panelRef.current,
       open: () => controller.showIntro(),
       close: () => controller.endIntro(),
-      hasShown: () => controller.hasShown()
+      hasShown: () => controller.hasShown(),
+      // Read when the mouse moves, so a zone given later is the one that counts.
+      get cancelZone() {
+        return cancelZoneRef.current;
+      }
     });
     introRef.current = handle;
     return () => {
@@ -481,10 +521,11 @@ function EverAppSwitcher({
         {
           id: panelId,
           state,
-          entries,
+          sections,
           strings,
           context,
           add,
+          browse,
           settingsHref,
           theme,
           className: panelClassName,

@@ -19,6 +19,8 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var catalog_exports = {};
 __export(catalog_exports, {
   EVER_APPS: () => import_apps_generated2.EVER_APPS,
+  EVER_APP_DRAFTS: () => import_apps_generated2.EVER_APP_DRAFTS,
+  EVER_APP_GROUPS: () => import_apps_generated2.EVER_APP_GROUPS,
   LINE_MAX_LENGTH: () => LINE_MAX_LENGTH,
   aboutKey: () => aboutKey,
   englishLines: () => englishLines,
@@ -49,9 +51,6 @@ function englishLines() {
 function everAppLinks(environment = "prod") {
   const links = {};
   for (const app of import_apps_generated.EVER_APPS) {
-    if (app.status === "soon") {
-      continue;
-    }
     const site = environment === "prod" ? app.site : app.siteEnv?.[environment] ?? app.site;
     const link = app.app?.[environment] ?? site;
     if (link) {

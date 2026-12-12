@@ -21,13 +21,18 @@ __export(prefs_exports, {
   ANONYMOUS_USER: () => ANONYMOUS_USER,
   EMPTY_PREFS: () => EMPTY_PREFS,
   PrefsConflictError: () => PrefsConflictError,
+  createAccountPrefsStore: () => createAccountPrefsStore,
   createBrowserPrefsStore: () => createBrowserPrefsStore,
+  createMirroredPrefsStore: () => createMirroredPrefsStore,
+  createStandalonePrefsStore: () => createStandalonePrefsStore,
+  hasPrefs: () => hasPrefs,
   prefsKey: () => prefsKey,
-  sanitizePrefs: () => sanitizePrefs
+  sanitizePrefs: () => sanitizePrefs,
+  tolerantStorage: () => tolerantStorage
 });
 module.exports = __toCommonJS(prefs_exports);
 class PrefsConflictError extends Error {
-  constructor(stored) {
+  constructor(stored = null) {
     super("Launcher preferences changed elsewhere: read them again before writing.");
     this.name = "PrefsConflictError";
     this.stored = stored;
@@ -61,10 +66,55 @@ function sanitizePrefs(value) {
   }
   return prefs;
 }
+function hasPrefs(prefs) {
+  return !!prefs && (prefs.hidden.length > 0 || prefs.pinned.length > 0 || prefs.order.length > 0 || prefs.placement !== void 0);
+}
+function tolerantStorage(storage) {
+  const memory = /* @__PURE__ */ new Map();
+  const real = () => {
+    try {
+      return storage ?? (typeof window === "undefined" ? null : window.localStorage);
+    } catch {
+      return null;
+    }
+  };
+  return {
+    getItem(key) {
+      const kept = memory.get(key);
+      if (kept !== void 0) {
+        return kept;
+      }
+      try {
+        return real()?.getItem(key) ?? null;
+      } catch {
+        return null;
+      }
+    },
+    setItem(key, value) {
+      try {
+        const target = real();
+        if (target) {
+          target.setItem(key, value);
+          memory.delete(key);
+          return;
+        }
+      } catch {
+      }
+      memory.set(key, value);
+    },
+    removeItem(key) {
+      memory.delete(key);
+      try {
+        real()?.removeItem?.(key);
+      } catch {
+      }
+    }
+  };
+}
 function createBrowserPrefsStore(storage) {
-  const resolveStorage = () => storage ?? window.localStorage;
-  const readNow = (userId) => {
-    const text = resolveStorage().getItem(prefsKey(userId));
+  const box = tolerantStorage(storage);
+  const peek = (userId) => {
+    const text = box.getItem(prefsKey(userId));
     if (text === null) {
       return null;
     }
@@ -74,20 +124,84 @@ function createBrowserPrefsStore(storage) {
       return null;
     }
   };
+  const put = (userId, prefs) => {
+    box.setItem(prefsKey(userId), JSON.stringify(sanitizePrefs(prefs) ?? EMPTY_PREFS));
+  };
   return {
     mode: "browser",
+    peek,
+    put,
+    remove: (userId) => box.removeItem(prefsKey(userId)),
     async read(userId) {
-      return readNow(userId);
+      return peek(userId);
     },
     async write(userId, next, baseVersion) {
-      const stored = readNow(userId);
-      const storedVersion = stored?.version ?? 0;
-      if (storedVersion !== baseVersion) {
+      const stored = peek(userId);
+      if ((stored?.version ?? 0) !== baseVersion) {
         throw new PrefsConflictError(stored);
       }
-      const clean = sanitizePrefs({ ...next, version: baseVersion + 1 }) ?? { ...EMPTY_PREFS, version: baseVersion + 1 };
-      resolveStorage().setItem(prefsKey(userId), JSON.stringify(clean));
+      const clean = { ...sanitizePrefs(next) ?? EMPTY_PREFS, version: baseVersion + 1 };
+      put(userId, clean);
       return clean;
+    }
+  };
+}
+function isConflict(error) {
+  if (error instanceof PrefsConflictError) {
+    return true;
+  }
+  if (!error || typeof error !== "object") {
+    return false;
+  }
+  const raw = error;
+  return raw.status === 409 || raw.statusCode === 409 || raw.code === "conflict" || raw.code === "version_conflict" || raw.name === "PrefsConflictError";
+}
+function createHostPrefsStore(mode, transport) {
+  const person = (userId) => {
+    if (!userId || userId === ANONYMOUS_USER) {
+      throw new Error(`The ${mode} store keeps a signed-in person's set: a signed-out visitor has none there.`);
+    }
+    return userId;
+  };
+  return {
+    mode,
+    async read(userId) {
+      return sanitizePrefs(await transport.read(person(userId)));
+    },
+    async write(userId, next, baseVersion) {
+      const clean = { ...sanitizePrefs(next) ?? EMPTY_PREFS, version: baseVersion };
+      let stored;
+      try {
+        stored = await transport.write(person(userId), clean, baseVersion);
+      } catch (error) {
+        if (isConflict(error)) {
+          const held = error;
+          throw new PrefsConflictError(sanitizePrefs(held.stored ?? held.current ?? null));
+        }
+        throw error;
+      }
+      return sanitizePrefs(stored) ?? { ...clean, version: baseVersion + 1 };
+    }
+  };
+}
+function createAccountPrefsStore(transport) {
+  return createHostPrefsStore("account", transport);
+}
+function createStandalonePrefsStore(transport) {
+  return createHostPrefsStore("standalone", transport);
+}
+function createMirroredPrefsStore(primary, mirror) {
+  return {
+    mode: primary.mode,
+    read: (userId) => primary.read(userId),
+    async write(userId, next, baseVersion) {
+      const stored = await primary.write(userId, next, baseVersion);
+      try {
+        const copy = await mirror.read(userId);
+        await mirror.write(userId, stored, copy?.version ?? 0);
+      } catch {
+      }
+      return stored;
     }
   };
 }

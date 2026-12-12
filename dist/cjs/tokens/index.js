@@ -19,8 +19,13 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var tokens_exports = {};
 __export(tokens_exports, {
   APP_FIGURES: () => import_palette_generated2.APP_FIGURES,
+  APP_TILES: () => import_palette_generated2.APP_TILES,
+  DEFAULT_TILE: () => import_palette_generated2.DEFAULT_TILE,
   FIGURE_SLOTS: () => import_palette_generated2.FIGURE_SLOTS,
   PLATFORM_FIGURE: () => import_palette_generated2.PLATFORM_FIGURE,
+  PLATFORM_TILE: () => import_palette_generated2.PLATFORM_TILE,
+  TILE_BORDER: () => import_palette_generated2.TILE_BORDER,
+  TILE_TINTS: () => import_palette_generated2.TILE_TINTS,
   contrast: () => import_color.contrast,
   deltaE2000: () => import_color.deltaE2000,
   figureOfApp: () => figureOfApp,
@@ -28,12 +33,17 @@ __export(tokens_exports, {
   hexToOklch: () => import_color.hexToOklch,
   luminance: () => import_color.luminance,
   mixHex: () => import_color.mixHex,
-  oklchToHex: () => import_color.oklchToHex
+  oklchToHex: () => import_color.oklchToHex,
+  tileOfApp: () => tileOfApp
 });
 module.exports = __toCommonJS(tokens_exports);
 var import_palette_generated = require("./palette.generated.js");
 var import_color = require("./color.js");
 var import_palette_generated2 = require("./palette.generated.js");
+function tileOfApp(appId) {
+  const tile = appId ? import_palette_generated.APP_TILES[appId] : void 0;
+  return tile ?? import_palette_generated.DEFAULT_TILE;
+}
 function figureOfApp(appId) {
   const figure = appId ? import_palette_generated.APP_FIGURES[appId] : void 0;
   return figure ?? import_palette_generated.PLATFORM_FIGURE;

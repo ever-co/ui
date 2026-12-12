@@ -25,6 +25,7 @@ const INTRO_RIPPLE_SIZE = 24;
 const INTRO_DRIFT_PX = 16;
 const INTRO_SCROLL_CANCEL_PX = 40;
 const INTRO_STORAGE_KEY = "ever-switcher-intro-seen";
+const INTRO_REPLAY_PARAM = "ever-intro";
 const CLOSING_REASONS = /* @__PURE__ */ new Set(["scroll", "key", "touch", "hidden", "offscreen", "dispose"]);
 function createIntroMachine(options) {
   const { variant, effects } = options;
@@ -194,8 +195,16 @@ function createIntroGate(storage) {
   };
 }
 let pageGate;
+const REPLAY_STORAGE = { get: () => false, set: () => true };
+function isReplayAsked() {
+  try {
+    return new URLSearchParams(window.location.search).get(INTRO_REPLAY_PARAM) === "1";
+  } catch {
+    return false;
+  }
+}
 function pageIntroGate() {
-  pageGate ?? (pageGate = createIntroGate(browserIntroStorage()));
+  pageGate ?? (pageGate = createIntroGate(isReplayAsked() ? REPLAY_STORAGE : browserIntroStorage()));
   return pageGate;
 }
 function pickIntroVariant(media) {
@@ -207,6 +216,7 @@ function pickIntroVariant(media) {
 export {
   INTRO_DRIFT_PX,
   INTRO_POINTER_START,
+  INTRO_REPLAY_PARAM,
   INTRO_RIPPLE_SIZE,
   INTRO_SCROLL_CANCEL_PX,
   INTRO_STORAGE_KEY,

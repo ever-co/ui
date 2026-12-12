@@ -39,16 +39,10 @@ function normalizeLinks(links) {
   return clean;
 }
 function siteLink(app, environment) {
-  if (app.status === "soon") {
-    return void 0;
-  }
   const ownHost = environment === "prod" ? void 0 : app.siteEnv?.[environment];
   return ownHost ?? app.site;
 }
 function appLink(app, environment) {
-  if (app.status === "soon") {
-    return void 0;
-  }
   return app.app?.[environment] ?? siteLink(app, environment);
 }
 function resolveEntries(options) {
@@ -74,20 +68,79 @@ function resolveEntries(options) {
       name: app.name,
       line,
       figure: app.figure,
+      group: "ever",
       isCurrent,
       ariaLabel: `${app.name}: ${line}`
     };
+    if (app.tile) {
+      entry.tile = app.tile;
+    }
+    if (app.group === "more") {
+      entry.more = true;
+    }
     if (isCurrent) {
       entry.ariaLabel += `, ${strings.current}`;
-    } else if (link) {
-      entry.href = link;
-      if (app.status === "beta") {
-        entry.chip = "beta";
-        entry.ariaLabel += `, ${strings.beta}`;
-      }
     } else {
-      entry.chip = "soon";
-      entry.ariaLabel += `, ${strings.soon}`;
+      if (link) {
+        entry.href = link;
+      }
+      const chip = !link || app.status === "soon" ? "soon" : app.status === "beta" ? "beta" : void 0;
+      if (chip) {
+        entry.chip = chip;
+        entry.chipLabel = strings[chip];
+        entry.ariaLabel += `, ${strings[chip]}`;
+      }
+    }
+    entries.push(entry);
+  }
+  return entries;
+}
+function safeAddress(value, allowImageData = false) {
+  const text = (value ?? "").trim();
+  if (!text) {
+    return void 0;
+  }
+  if (text.startsWith("/") && !text.startsWith("//")) {
+    return text;
+  }
+  if (allowImageData && /^data:image\/(png|jpeg|gif|webp|svg\+xml|avif|x-icon)[;,]/i.test(text)) {
+    return text;
+  }
+  return httpUrl(text);
+}
+function resolveYourApps(yourApps, options = {}) {
+  const strings = { ...SWITCHER_STRINGS_EN, ...options.strings };
+  const entries = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const app of yourApps ?? []) {
+    if (!app?.id || !app.name || seen.has(app.id)) {
+      continue;
+    }
+    seen.add(app.id);
+    const isCurrent = app.id === options.current;
+    const line = app.line ?? "";
+    const entry = {
+      id: app.id,
+      shortName: app.shortName || app.name,
+      name: app.name,
+      line,
+      group: "yours",
+      isCurrent,
+      ariaLabel: line ? `${app.name}: ${line}` : app.name
+    };
+    const icon = safeAddress(app.icon, true);
+    if (icon) {
+      entry.icon = icon;
+    }
+    if (app.chip) {
+      entry.chipLabel = app.chip;
+      entry.ariaLabel += `, ${app.chip}`;
+    }
+    const href = safeAddress(app.href);
+    if (isCurrent) {
+      entry.ariaLabel += `, ${strings.current}`;
+    } else if (href) {
+      entry.href = href;
     }
     entries.push(entry);
   }
@@ -129,13 +182,33 @@ function resolveAddItem(options = {}) {
   const settings = options.settingsHref || DEFAULT_SETTINGS_PATH;
   return { label: strings.add, ariaLabel: strings.addHere, href: `${settings}${SETTINGS_ADD_ANCHOR}`, target: "settings" };
 }
+const SITE_APPS_PATH = "/apps";
+function resolveBrowseItem(options = {}) {
+  if ((options.context ?? "site") !== "site" || options.browseHref === false) {
+    return null;
+  }
+  const strings = { ...SWITCHER_STRINGS_EN, ...options.strings };
+  let href = safeAddress(options.browseHref);
+  if (!href) {
+    const platform = options.apps?.find((app) => app.id === "platform");
+    const site = platform ? siteLink(platform, options.environment ?? "prod") : void 0;
+    const base = site ? httpUrl(site) : void 0;
+    href = base ? new URL(SITE_APPS_PATH, base).href : void 0;
+  }
+  return href ? { label: strings.browseAll, href } : null;
+}
 export {
   DEFAULT_SETTINGS_PATH,
   PLATFORM_ADD_APP_PATH,
   PLATFORM_START_PATH,
   SETTINGS_ADD_ANCHOR,
+  SITE_APPS_PATH,
   normalizeLinks,
   parseAppLinks,
   resolveAddItem,
-  resolveEntries
+  resolveBrowseItem,
+  resolveEntries,
+  resolveYourApps,
+  safeAddress,
+  siteLink
 };

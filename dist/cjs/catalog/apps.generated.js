@@ -18,10 +18,36 @@ var __copyProps = (to, from, except, desc) => {
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 var apps_generated_exports = {};
 __export(apps_generated_exports, {
-  EVER_APPS: () => EVER_APPS
+  EVER_APPS: () => EVER_APPS,
+  EVER_APP_DRAFTS: () => EVER_APP_DRAFTS,
+  EVER_APP_GROUPS: () => EVER_APP_GROUPS
 });
 module.exports = __toCommonJS(apps_generated_exports);
-const EVER_APPS = [
+var import_freeze = require("../freeze.js");
+const EVER_APPS = /* @__PURE__ */ (0, import_freeze.deepFreeze)([
+  {
+    "id": "si",
+    "shortName": "SI",
+    "name": "Ever SI",
+    "line": "Shared intelligence for every company",
+    "site": "https://ever.si",
+    "status": "soon",
+    "group": "main",
+    "figure": {
+      "slot": "magenta-4",
+      "from": "#640062",
+      "to": "#240024",
+      "onDark": {
+        "from": "#FFC8FA",
+        "to": "#FF75F9"
+      }
+    },
+    "tile": {
+      "bg": "#000B2F",
+      "border": "rgba(255,255,255,0.18)",
+      "figure": "white"
+    }
+  },
   {
     "id": "platform",
     "shortName": "Platform",
@@ -38,14 +64,16 @@ const EVER_APPS = [
       "dev": "https://app-dev.ever.co"
     },
     "status": "live",
-    "group": "ever",
-    "draft": [
-      "about"
-    ],
+    "group": "main",
     "figure": {
       "slot": "platform",
       "from": "#FF1CF7",
       "to": "#00F0FF"
+    },
+    "tile": {
+      "bg": "#000000",
+      "border": "rgba(255,255,255,0.18)",
+      "figure": "gradient"
     }
   },
   {
@@ -64,14 +92,16 @@ const EVER_APPS = [
       "dev": "https://app-dev.ever.works"
     },
     "status": "live",
-    "group": "ever",
-    "draft": [
-      "about"
-    ],
+    "group": "main",
     "figure": {
       "slot": "pink-1",
       "from": "#FF4CC7",
       "to": "#D900A5"
+    },
+    "tile": {
+      "bg": "#2A152B",
+      "border": "rgba(255,255,255,0.18)",
+      "figure": "white"
     }
   },
   {
@@ -90,14 +120,16 @@ const EVER_APPS = [
       "dev": "https://demo.ever.team"
     },
     "status": "live",
-    "group": "ever",
-    "draft": [
-      "about"
-    ],
+    "group": "main",
     "figure": {
       "slot": "violet-1",
       "from": "#AF86FF",
       "to": "#994FFF"
+    },
+    "tile": {
+      "bg": "#001C1C",
+      "border": "rgba(255,255,255,0.18)",
+      "figure": "white"
     }
   },
   {
@@ -116,35 +148,39 @@ const EVER_APPS = [
       "dev": "https://demo.gauzy.co"
     },
     "status": "live",
-    "group": "ever",
-    "draft": [
-      "about"
-    ],
+    "group": "main",
     "figure": {
       "slot": "rose-1",
       "from": "#FF5E95",
       "to": "#E80074"
+    },
+    "tile": {
+      "bg": "#001F41",
+      "border": "rgba(255,255,255,0.18)",
+      "figure": "white"
     }
   },
   {
     "id": "demand",
     "shortName": "Demand",
     "name": "Ever Demand",
-    "line": "Commerce and on-demand marketplaces",
+    "line": "Commerce and marketplaces",
     "site": "https://everdemand.co",
     "siteEnv": {
       "stage": "https://website-stage.everdemand.co",
       "dev": "https://website-dev.everdemand.co"
     },
     "status": "live",
-    "group": "ever",
-    "draft": [
-      "about"
-    ],
+    "group": "main",
     "figure": {
       "slot": "magenta-1",
       "from": "#D700F1",
       "to": "#A700BC"
+    },
+    "tile": {
+      "bg": "#1F1F21",
+      "border": "rgba(255,255,255,0.18)",
+      "figure": "white"
     }
   },
   {
@@ -161,14 +197,16 @@ const EVER_APPS = [
       "prod": "https://app.rec.so"
     },
     "status": "live",
-    "group": "ever",
-    "draft": [
-      "about"
-    ],
+    "group": "main",
     "figure": {
       "slot": "rose-2",
       "from": "#FF007D",
       "to": "#AE0053"
+    },
+    "tile": {
+      "bg": "#00232D",
+      "border": "rgba(255,255,255,0.18)",
+      "figure": "white"
     }
   },
   {
@@ -186,40 +224,16 @@ const EVER_APPS = [
       "dev": "https://app-dev.traduora.co"
     },
     "status": "live",
-    "group": "ever",
-    "draft": [
-      "about"
-    ],
+    "group": "main",
     "figure": {
       "slot": "violet-2",
       "from": "#9F67FF",
       "to": "#8400F5"
-    }
-  },
-  {
-    "id": "tech",
-    "shortName": "Tech",
-    "name": "Ever Tech",
-    "line": "Engineers and operated agents for hire",
-    "site": "https://ever.tech",
-    "siteEnv": {
-      "stage": "https://website-stage.ever.tech",
-      "dev": "https://website-dev.ever.tech"
     },
-    "app": {
-      "prod": "https://app.ever.tech",
-      "stage": "https://app-stage.ever.tech",
-      "dev": "https://app-dev.ever.tech"
-    },
-    "status": "live",
-    "group": "ever",
-    "draft": [
-      "about"
-    ],
-    "figure": {
-      "slot": "pink-2",
-      "from": "#EB00AE",
-      "to": "#AA007D"
+    "tile": {
+      "bg": "#091E0B",
+      "border": "rgba(255,255,255,0.18)",
+      "figure": "white"
     }
   },
   {
@@ -237,12 +251,8 @@ const EVER_APPS = [
       "stage": "https://one-app-stage.ever.co",
       "dev": "https://one-app-dev.ever.co"
     },
-    "status": "beta",
-    "group": "ever",
-    "draft": [
-      "status",
-      "about"
-    ],
+    "status": "soon",
+    "group": "main",
     "figure": {
       "slot": "rose-3",
       "from": "#C1005B",
@@ -251,44 +261,18 @@ const EVER_APPS = [
         "from": "#FF8CAA",
         "to": "#FF4186"
       }
-    }
-  },
-  {
-    "id": "now",
-    "shortName": "Now",
-    "name": "Ever Now",
-    "line": "The open market for time",
-    "site": "https://now.ever.co",
-    "siteEnv": {
-      "stage": "https://now-stage.ever.co",
-      "dev": "https://now-dev.ever.co"
     },
-    "app": {
-      "prod": "https://now.ever.co",
-      "stage": "https://now-stage.ever.co",
-      "dev": "https://now-dev.ever.co"
-    },
-    "status": "beta",
-    "group": "ever",
-    "draft": [
-      "status",
-      "about"
-    ],
-    "figure": {
-      "slot": "pink-4",
-      "from": "#8F005D",
-      "to": "#4D0030",
-      "onDark": {
-        "from": "#FFC0DD",
-        "to": "#FF7EC1"
-      }
+    "tile": {
+      "bg": "#110F17",
+      "border": "rgba(255,255,255,0.18)",
+      "figure": "white"
     }
   },
   {
     "id": "ops",
     "shortName": "Ops",
     "name": "Ever Ops",
-    "line": "Mission control for AI agents and teams",
+    "line": "Run AI agents and teams",
     "site": "https://ops.ever.co",
     "siteEnv": {
       "stage": "https://ops-stage.ever.co",
@@ -299,12 +283,8 @@ const EVER_APPS = [
       "stage": "https://ops-app-stage.ever.co",
       "dev": "https://ops-app-dev.ever.co"
     },
-    "status": "beta",
-    "group": "ever",
-    "draft": [
-      "status",
-      "about"
-    ],
+    "status": "soon",
+    "group": "main",
     "figure": {
       "slot": "violet-4",
       "from": "#6A00C8",
@@ -313,6 +293,11 @@ const EVER_APPS = [
         "from": "#C0A5FF",
         "to": "#A97CFF"
       }
+    },
+    "tile": {
+      "bg": "#100223",
+      "border": "rgba(255,255,255,0.18)",
+      "figure": "white"
     }
   },
   {
@@ -330,12 +315,8 @@ const EVER_APPS = [
       "stage": "https://pay-app-stage.ever.co",
       "dev": "https://pay-app-dev.ever.co"
     },
-    "status": "beta",
-    "group": "ever",
-    "draft": [
-      "status",
-      "about"
-    ],
+    "status": "soon",
+    "group": "main",
     "figure": {
       "slot": "magenta-3",
       "from": "#890094",
@@ -344,6 +325,11 @@ const EVER_APPS = [
         "from": "#F89EFF",
         "to": "#EF2BFF"
       }
+    },
+    "tile": {
+      "bg": "#00261E",
+      "border": "rgba(255,255,255,0.18)",
+      "figure": "white"
     }
   },
   {
@@ -356,12 +342,8 @@ const EVER_APPS = [
       "stage": "https://fire-stage.ever.co",
       "dev": "https://fire-dev.ever.co"
     },
-    "status": "beta",
-    "group": "ever",
-    "draft": [
-      "status",
-      "about"
-    ],
+    "status": "soon",
+    "group": "main",
     "figure": {
       "slot": "rose-4",
       "from": "#63002B",
@@ -370,6 +352,11 @@ const EVER_APPS = [
         "from": "#FFB1C3",
         "to": "#FF5F92"
       }
+    },
+    "tile": {
+      "bg": "#00182B",
+      "border": "rgba(255,255,255,0.18)",
+      "figure": "white"
     }
   },
   {
@@ -384,10 +371,7 @@ const EVER_APPS = [
       "dev": "https://app-dev.pinler.com"
     },
     "status": "live",
-    "group": "ever",
-    "draft": [
-      "about"
-    ],
+    "group": "main",
     "figure": {
       "slot": "magenta-2",
       "from": "#B300C2",
@@ -396,6 +380,11 @@ const EVER_APPS = [
         "from": "#F26CFF",
         "to": "#E000F2"
       }
+    },
+    "tile": {
+      "bg": "#011114",
+      "border": "rgba(255,255,255,0.18)",
+      "figure": "white"
     }
   },
   {
@@ -414,11 +403,7 @@ const EVER_APPS = [
       "dev": "https://app-async-dev.ever.co"
     },
     "status": "live",
-    "group": "ever",
-    "draft": [
-      "line",
-      "about"
-    ],
+    "group": "main",
     "figure": {
       "slot": "pink-3",
       "from": "#B60083",
@@ -427,6 +412,11 @@ const EVER_APPS = [
         "from": "#FFA2D7",
         "to": "#FF1DBB"
       }
+    },
+    "tile": {
+      "bg": "#1C1841",
+      "border": "rgba(255,255,255,0.18)",
+      "figure": "white"
     }
   },
   {
@@ -445,11 +435,7 @@ const EVER_APPS = [
       "dev": "https://appdev.hust.so"
     },
     "status": "live",
-    "group": "ever",
-    "draft": [
-      "line",
-      "about"
-    ],
+    "group": "main",
     "figure": {
       "slot": "violet-6",
       "from": "#2A0055",
@@ -458,32 +444,71 @@ const EVER_APPS = [
         "from": "#EDE7FF",
         "to": "#D4C2FF"
       }
+    },
+    "tile": {
+      "bg": "#160317",
+      "border": "rgba(255,255,255,0.18)",
+      "figure": "white"
     }
   },
   {
-    "id": "open",
-    "shortName": "Open",
-    "name": "Ever Open",
-    "line": "Ever's numbers, live and in the open",
-    "site": "https://open.ever.co",
+    "id": "now",
+    "shortName": "Now",
+    "name": "Ever Now",
+    "line": "The open market for time",
+    "site": "https://now.ever.co",
     "siteEnv": {
-      "stage": "https://open-stage.ever.co",
-      "dev": "https://open-dev.ever.co"
+      "stage": "https://now-stage.ever.co",
+      "dev": "https://now-dev.ever.co"
+    },
+    "app": {
+      "prod": "https://now.ever.co",
+      "stage": "https://now-stage.ever.co",
+      "dev": "https://now-dev.ever.co"
+    },
+    "status": "soon",
+    "group": "more",
+    "figure": {
+      "slot": "pink-4",
+      "from": "#8F005D",
+      "to": "#4D0030",
+      "onDark": {
+        "from": "#FFC0DD",
+        "to": "#FF7EC1"
+      }
+    },
+    "tile": {
+      "bg": "#15212A",
+      "border": "rgba(255,255,255,0.18)",
+      "figure": "white"
+    }
+  },
+  {
+    "id": "tech",
+    "shortName": "Tech",
+    "name": "Ever Tech",
+    "line": "Engineers and agents for hire",
+    "site": "https://ever.tech",
+    "siteEnv": {
+      "stage": "https://website-stage.ever.tech",
+      "dev": "https://website-dev.ever.tech"
+    },
+    "app": {
+      "prod": "https://app.ever.tech",
+      "stage": "https://app-stage.ever.tech",
+      "dev": "https://app-dev.ever.tech"
     },
     "status": "live",
-    "group": "ever",
-    "draft": [
-      "line",
-      "about"
-    ],
+    "group": "more",
     "figure": {
-      "slot": "violet-5",
-      "from": "#4F0094",
-      "to": "#1F0041",
-      "onDark": {
-        "from": "#E0D4FF",
-        "to": "#C8AFFF"
-      }
+      "slot": "pink-2",
+      "from": "#EB00AE",
+      "to": "#AA007D"
+    },
+    "tile": {
+      "bg": "#001308",
+      "border": "rgba(255,255,255,0.18)",
+      "figure": "white"
     }
   },
   {
@@ -497,11 +522,7 @@ const EVER_APPS = [
       "dev": "https://labs-dev.ever.co"
     },
     "status": "live",
-    "group": "ever",
-    "draft": [
-      "line",
-      "about"
-    ],
+    "group": "more",
     "figure": {
       "slot": "rose-5",
       "from": "#300011",
@@ -510,27 +531,138 @@ const EVER_APPS = [
         "from": "#FFCFD9",
         "to": "#FFA0B8"
       }
+    },
+    "tile": {
+      "bg": "#210A30",
+      "border": "rgba(255,255,255,0.18)",
+      "figure": "white"
     }
   },
   {
-    "id": "jobs",
-    "shortName": "Jobs",
-    "name": "Ever Jobs",
-    "line": "Job and gig posts from many sources",
-    "status": "soon",
-    "group": "ever",
-    "draft": [
-      "line",
-      "about"
-    ],
+    "id": "open",
+    "shortName": "Open",
+    "name": "Ever Open",
+    "line": "Ever's numbers, live and in the open",
+    "site": "https://open.ever.co",
+    "siteEnv": {
+      "stage": "https://open-stage.ever.co",
+      "dev": "https://open-dev.ever.co"
+    },
+    "status": "live",
+    "group": "more",
     "figure": {
-      "slot": "pink-5",
-      "from": "#3F002D",
-      "to": "#14000C",
+      "slot": "violet-5",
+      "from": "#4F0094",
+      "to": "#1F0041",
       "onDark": {
-        "from": "#FFDEF0",
-        "to": "#FF8FD5"
+        "from": "#E0D4FF",
+        "to": "#C8AFFF"
       }
+    },
+    "tile": {
+      "bg": "#040A20",
+      "border": "rgba(255,255,255,0.18)",
+      "figure": "white"
     }
   }
-];
+]);
+const EVER_APP_GROUPS = /* @__PURE__ */ (0, import_freeze.deepFreeze)([
+  {
+    "id": "main",
+    "apps": [
+      "si",
+      "platform",
+      "works",
+      "teams",
+      "gauzy",
+      "demand",
+      "rec",
+      "traduora",
+      "one",
+      "ops",
+      "pay",
+      "fire",
+      "pinler",
+      "async",
+      "hust"
+    ]
+  },
+  {
+    "id": "more",
+    "apps": [
+      "now",
+      "tech",
+      "labs",
+      "open"
+    ]
+  }
+]);
+const EVER_APP_DRAFTS = /* @__PURE__ */ (0, import_freeze.deepFreeze)({
+  "si": [
+    "line",
+    "about"
+  ],
+  "platform": [
+    "about"
+  ],
+  "works": [
+    "about"
+  ],
+  "teams": [
+    "about"
+  ],
+  "gauzy": [
+    "about"
+  ],
+  "demand": [
+    "about"
+  ],
+  "rec": [
+    "about"
+  ],
+  "traduora": [
+    "about"
+  ],
+  "one": [
+    "status",
+    "about"
+  ],
+  "ops": [
+    "status",
+    "about"
+  ],
+  "pay": [
+    "status",
+    "about"
+  ],
+  "fire": [
+    "status",
+    "about"
+  ],
+  "pinler": [
+    "about"
+  ],
+  "async": [
+    "line",
+    "about"
+  ],
+  "hust": [
+    "line",
+    "about"
+  ],
+  "now": [
+    "status",
+    "about"
+  ],
+  "tech": [
+    "about"
+  ],
+  "labs": [
+    "line",
+    "about"
+  ],
+  "open": [
+    "line",
+    "about"
+  ]
+});

@@ -47,6 +47,26 @@ function startIntro(host) {
   if (typeof window === "undefined" || typeof document === "undefined") {
     return NO_INTRO;
   }
+  if (isPageVisible()) {
+    return run(host);
+  }
+  let started = null;
+  const onFirstVisible = () => {
+    if (isPageVisible()) {
+      document.removeEventListener("visibilitychange", onFirstVisible);
+      started = run(host);
+    }
+  };
+  document.addEventListener("visibilitychange", onFirstVisible);
+  return {
+    taken: () => started?.taken(),
+    dispose() {
+      document.removeEventListener("visibilitychange", onFirstVisible);
+      started?.dispose();
+    }
+  };
+}
+function run(host) {
   const gate = host.gate ?? pageIntroGate();
   if (!gate.isFirstLoad()) {
     return NO_INTRO;
@@ -155,7 +175,22 @@ function startIntro(host) {
     }
   });
   const cancel = (reason) => machine.cancel(reason);
-  const zone = () => host.cancelZone ?? trigger.closest("header") ?? trigger.parentElement;
+  const zone = () => {
+    const given = host.cancelZone;
+    if (given instanceof Element) {
+      return given;
+    }
+    if (typeof given === "string" && given.trim() !== "") {
+      try {
+        const found = trigger.closest(given) ?? document.querySelector(given);
+        if (found) {
+          return found;
+        }
+      } catch {
+      }
+    }
+    return trigger.closest("[data-ever-sw-cancel-zone]") ?? trigger.closest('header, [role="banner"]') ?? trigger.closest("nav") ?? trigger.parentElement;
+  };
   const onPointerMove = (event) => {
     const isMouseInZone = event.pointerType === "mouse" && event.target instanceof Node && zone()?.contains(event.target);
     if (isMouseInZone) {
@@ -219,26 +254,11 @@ function startIntro(host) {
     document.removeEventListener("touchstart", onTouchStart);
     document.removeEventListener("visibilitychange", onVisibility);
   }
-  const begin = () => {
-    listen();
-    machine.start();
-  };
-  const onFirstVisible = () => {
-    if (!isPageVisible()) {
-      return;
-    }
-    document.removeEventListener("visibilitychange", onFirstVisible);
-    begin();
-  };
-  if (isPageVisible()) {
-    begin();
-  } else {
-    document.addEventListener("visibilitychange", onFirstVisible);
-  }
+  listen();
+  machine.start();
   return {
     taken: () => cancel("taken"),
     dispose() {
-      document.removeEventListener("visibilitychange", onFirstVisible);
       cancel("dispose");
       stopListening();
       removePointer();

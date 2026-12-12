@@ -1,6 +1,7 @@
 import { type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
 import type { MarkColorInput } from '../mark/index.js';
-import { type LinkOverrides, type SwitcherApp, type SwitcherContext, type SwitcherEntry, type SwitcherEnvironment } from './links.js';
+import { type LinkOverrides, type SwitcherApp, type SwitcherContext, type SwitcherEntry, type SwitcherEnvironment, type YourApp } from './links.js';
+import type { LauncherPrefs } from './prefs.js';
 import { type SwitcherStrings } from './strings.js';
 export interface EverAppSwitcherProps {
     /** The apps to list, in order: `EVER_APPS` from `@ever-co/ui/catalog` on Ever's sites, a host's own list elsewhere. */
@@ -25,12 +26,26 @@ export interface EverAppSwitcherProps {
     settingsHref?: string | null;
     /** Replaces where the add item leads. */
     addHref?: string;
+    /**
+     * On a site: where "Browse All Apps" leads. Default: `/apps` on Ever's website for the environment. A path on
+     * this host (`/apps`) or an http(s) address replaces it; `false` leaves the link out.
+     */
+    browseHref?: string | false | null;
     /** In an app, an entry the deployment gives no link: listed as "Soon" (default) or left out. */
     unlinked?: 'soon' | 'hide';
     /** Ids this host never lists. */
     exclude?: ReadonlyArray<string>;
+    /** In an app: the person's own apps, listed under "Your apps". */
+    yourApps?: ReadonlyArray<YourApp>;
+    /** In an app: what the person hid, pinned and moved (`createPrefsSession`, or the host's own state). */
+    prefs?: Pick<LauncherPrefs, 'hidden' | 'pinned' | 'order'> | null;
     /** The first-visit sequence. Default: on for `site`, and always off for `app`. */
     intro?: boolean;
+    /**
+     * The area whose mouse movement ends the first-visit sequence: an element or a selector. Default: the header
+     * the figure is in (`<header>` or `role="banner"`, else the closest `<nav>`).
+     */
+    cancelZone?: Element | string | null;
     /** Pins the light or dark look instead of following a `.dark` / `[data-theme="dark"]` ancestor. */
     theme?: 'light' | 'dark';
     /** The header figure's size in pixels. Default 32. */
@@ -57,6 +72,7 @@ export interface EverAppSwitcherProps {
  *
  * Needs `@ever-co/ui/styles.css`.
  */
-export declare function EverAppSwitcher({ apps, current, context, environment, links, lines, strings: stringOverrides, platformUrl, organizationHandle, settingsHref, addHref, unlinked, exclude, intro, theme, markSize, mark, className, panelClassName, panelStyle, onNavigate }: EverAppSwitcherProps): import("react").JSX.Element;
-export type { SwitcherApp, SwitcherContext, SwitcherEntry, SwitcherEnvironment } from './links.js';
+export declare function EverAppSwitcher({ apps, current, context, environment, links, lines, strings: stringOverrides, platformUrl, organizationHandle, settingsHref, addHref, browseHref, unlinked, exclude, yourApps, prefs, intro, cancelZone, theme, markSize, mark, className, panelClassName, panelStyle, onNavigate }: EverAppSwitcherProps): import("react").JSX.Element;
+export type { SwitcherApp, SwitcherContext, SwitcherEntry, SwitcherEnvironment, YourApp } from './links.js';
+export type { LauncherPrefs } from './prefs.js';
 export type { SwitcherStrings } from './strings.js';

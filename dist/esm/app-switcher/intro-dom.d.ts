@@ -13,8 +13,13 @@ export interface IntroHost {
     close(): void;
     /** True once the list was opened by anything. */
     hasShown(): boolean;
-    /** The area whose mouse movement cancels the sequence. Default: the closest `<header>`, else the figure's parent. */
-    cancelZone?: Element | null;
+    /**
+     * The area whose mouse movement cancels the sequence: an element, or a selector (the figure's closest ancestor
+     * that matches, else the first match in the page). Default: the closest ancestor marked
+     * `data-ever-sw-cancel-zone`, else the header the figure is in (`<header>` or `role="banner"`, else the closest
+     * `<nav>`), else the figure's parent.
+     */
+    cancelZone?: Element | string | null | undefined;
     gate?: IntroGate;
     timers?: TimerApi;
     onPhase?: (phase: IntroPhase) => void;

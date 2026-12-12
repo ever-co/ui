@@ -25,12 +25,16 @@ __export(mark_exports, {
   MARK_PATH: () => MARK_PATH,
   MARK_SPIN_SECONDS: () => MARK_SPIN_SECONDS,
   MARK_VIEW_BOX: () => MARK_VIEW_BOX,
+  TILE_CORNER_SHARE: () => TILE_CORNER_SHARE,
+  TILE_FIGURE_SHARE: () => TILE_FIGURE_SHARE,
   bump: () => bump,
   markColors: () => markColors,
   markHtml: () => markHtml,
   markStyle: () => markStyle,
   markSvg: () => markSvg,
-  nextMarkId: () => nextMarkId
+  nextMarkId: () => nextMarkId,
+  tileBox: () => tileBox,
+  tileSvg: () => tileSvg
 });
 module.exports = __toCommonJS(mark_exports);
 var import_tokens = require("../tokens/index.js");
@@ -104,6 +108,30 @@ function markHtml(options = {}) {
   const underStroke = weight > 0 ? ` stroke="#fff" stroke-width="${weight}" stroke-linejoin="round"` : "";
   const { x1, y1, x2, y2 } = MARK_GRADIENT;
   return `<svg xmlns="http://www.w3.org/2000/svg" class="${className}" data-spin="${options.spin === false ? "false" : "true"}"${app}${theme} width="${size}" height="${size}" viewBox="${MARK_VIEW_BOX}" fill="none" style="${style}"${name}><defs><path id="${id}-p" fill-rule="evenodd" clip-rule="evenodd" d="${MARK_PATH}"/><linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" gradientUnits="userSpaceOnUse"><stop style="stop-color:var(--ever-mark-from,${escapeAttribute(figure.from)})"/>${middle}<stop offset="1" style="stop-color:var(--ever-mark-to,${escapeAttribute(figure.to)})"/></linearGradient></defs><use href="#${id}-p" fill="#fff"${underStroke}/><use href="#${id}-p" fill="url(#${id})"${stroke}/></svg>`;
+}
+const TILE_FIGURE_SHARE = 0.68;
+const TILE_CORNER_SHARE = 0.25;
+function tileBox(size) {
+  const round = (value) => Math.round(value * 100) / 100;
+  const width = round(size * TILE_FIGURE_SHARE);
+  const height = round(width * 1.05);
+  return { corner: round(size * TILE_CORNER_SHARE), x: round((size - width) / 2), y: round((size - height) / 2), width, height };
+}
+function tileSvg(options) {
+  const { tile } = options;
+  const size = options.size ?? MARK_DEFAULT_SIZE;
+  const box = tileBox(size);
+  const id = escapeAttribute(options.id ?? nextMarkId());
+  const isGradient = tile.figure === "gradient";
+  const paint = isGradient ? `url(#${id})` : "#fff";
+  const weight = options.weight ?? 0;
+  const stroke = weight > 0 ? ` stroke="${paint}" stroke-width="${weight}" stroke-linejoin="round"` : "";
+  const { x1, y1, x2, y2 } = MARK_GRADIENT;
+  const platform = (0, import_tokens.figureOfApp)(void 0);
+  const defs = isGradient ? `<defs><linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" gradientUnits="userSpaceOnUse">${gradientStops(platform.from, platform.to, void 0)}</linearGradient></defs>` : "";
+  const className = options.className ? `ever-tile ${escapeAttribute(options.className)}` : "ever-tile";
+  const name = options.title ? ` role="img" aria-label="${escapeAttribute(options.title)}"` : ' aria-hidden="true"';
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="${className}" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" fill="none"${name}><rect x="0.5" y="0.5" width="${size - 1}" height="${size - 1}" rx="${box.corner - 0.5}" fill="${escapeAttribute(tile.bg)}" stroke="${escapeAttribute(tile.border)}"/><svg x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" viewBox="${MARK_VIEW_BOX}" overflow="visible">${defs}<path fill="${paint}" fill-rule="evenodd" clip-rule="evenodd"${stroke} d="${MARK_PATH}"/></svg></svg>`;
 }
 function prefersReducedMotion() {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false;
