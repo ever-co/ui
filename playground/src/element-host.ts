@@ -4,7 +4,7 @@
 // to get right: when it is created, connected and defined, and when its properties arrive.
 //
 //   element.html?host=angular|solid&page=shell|site&placement=rail|header&view=settings&store=none
-//               &current=<id>&own=<n>&theme=dark&hold=1&intro=0&consent=1
+//               &current=<id>&own=<n>&theme=dark&hold=1&intro=0&consent=1|region
 import {
 	defineEverAppsSettings,
 	defineEverElements,
@@ -28,8 +28,10 @@ const hold = query.get('hold') === '1';
 const theme = query.get('theme') === 'dark' ? 'dark' : undefined;
 const isSettings = query.get('view') === 'settings' && !isSite;
 const hasIntro = query.get('intro') !== '0';
-// consent=1: a cookie box the page names to the element in its `intro-defer-while` attribute.
+// consent=1: a cookie box the page names to the element in its `intro-defer-while` attribute (not a fixed layer,
+// so only the attribute finds it). consent=region: a fixed box that nothing names.
 const hasConsent = query.get('consent') === '1';
+const hasRegion = query.get('consent') === 'region';
 // store=none: no session; the host keeps the set in a field and stores what the settings element reports.
 const hasSession = !isSite && query.get('store') !== 'none';
 document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -73,9 +75,13 @@ root.innerHTML = isSite
 	? '<header class="pg-header"><div class="pg-bar"><div class="pg-brand" id="slot"></div><nav class="pg-nav" aria-label="Site"><a href="#products">Products</a></nav></div></header><main class="pg-main" id="top"><h1>A public site</h1><p><a href="#after">A link after the header</a></p></main>'
 	: `<div class="pg-shell">${placement === 'rail' ? '<div id="slot" class="pg-slot"></div>' : ''}<div class="pg-shell-page"><header class="pg-shell-bar">${placement === 'header' ? '<span id="slot" class="pg-slot"></span>' : ''}<span class="pg-wordmark">workspace</span></header><main class="pg-shell-main" id="top">${pageBody}</main></div></div>`;
 const slot = document.getElementById('slot') as HTMLElement;
-if (hasConsent) {
+if (hasConsent || hasRegion) {
 	const box = document.createElement('div');
-	box.className = 'pg-consent';
+	box.className = hasRegion ? 'pg-consent pg-consent-region' : 'pg-consent pg-consent-abs';
+	if (hasRegion) {
+		box.setAttribute('role', 'region');
+		box.setAttribute('aria-label', 'Cookies');
+	}
 	box.innerHTML = '<p>This site uses cookies.</p><button type="button">Accept</button>';
 	box.querySelector('button')?.addEventListener('click', () => box.remove());
 	document.body.append(box);

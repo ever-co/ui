@@ -89,7 +89,7 @@ test('on a site: the main list, then the second list under a divider; no heading
 		]
 	);
 	assert.deepEqual(ids(sections[0].entries), ids(entries).slice(0, 15));
-	assert.equal(sections[0].entries[0].id, 'si');
+	assert.equal(sections[0].entries[0].id, 'platform');
 	assert.deepEqual(ids(sections[1].entries), ['now', 'tech', 'labs', 'open']);
 	// A site that leaves the whole second list out has one grid, as before.
 	const short = resolveSections({ entries: entries.filter((entry) => !entry.more), context: 'site' });

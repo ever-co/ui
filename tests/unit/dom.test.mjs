@@ -93,7 +93,7 @@ test('the rail: the current app and one without an address are not links; "Soon"
 	const all = [...tiles(html, 'ever-rail-top'), ...tiles(html, 'ever-rail-list')];
 	assert.deepEqual(
 		all.filter((tile) => /tabindex="0"/.test(tile.attributes)).map((tile) => tile.id),
-		['gauzy', 'si'],
+		['gauzy', 'platform'],
 		'the first tile of the top zone and the first of the list'
 	);
 	const pay = all.find((tile) => tile.id === 'pay').attributes;

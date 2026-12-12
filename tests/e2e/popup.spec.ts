@@ -88,14 +88,14 @@ test.describe('the list', () => {
 		await expect(page.locator('.ever-sw-chip')).toHaveCount(6);
 		await expect(page.locator('.ever-sw-chip', { hasText: 'Beta' })).toHaveCount(0);
 		await expect(cell(page, 'Jobs')).toHaveCount(0);
-		await expect(cell(page, 'SI')).toHaveAttribute('aria-label', 'Ever SI: Shared intelligence for every company, Soon');
+		await expect(cell(page, 'SI')).toHaveAttribute('aria-label', 'Ever SI: Shared intelligence for companies, Soon');
 	});
 
-	test('SI is first and Platform second; Now, Tech, Labs and Open are a second list under a divider', async ({ page }) => {
+	test('Platform is first and SI second; Now, Tech, Labs and Open are a second list under a divider', async ({ page }) => {
 		await openPage(page);
 		await pressOpen(page);
 		const names = await page.locator('.ever-sw-cell .ever-sw-name').allTextContents();
-		expect(names.slice(0, 2)).toEqual(['SI', 'Platform']);
+		expect(names.slice(0, 2)).toEqual(['Platform', 'SI']);
 		expect(names.slice(-4)).toEqual(['Now', 'Tech', 'Labs', 'Open']);
 		const sections = page.locator('.ever-sw-section');
 		expect(await sections.evaluateAll((all) => all.map((section) => section.getAttribute('data-section')))).toEqual(['all', 'more']);
@@ -406,16 +406,16 @@ test.describe('keyboard', () => {
 		await expect.poll(() => focusedName(page)).toBe('Platform');
 		// Two grids in two columns: the main list (its last row has one cell, Hust) and, under the divider, the second.
 		const steps: Array<[string, string]> = [
-			['ArrowRight', 'Platform'],
+			['ArrowLeft', 'Platform'],
 			['ArrowUp', 'Platform'],
-			['ArrowLeft', 'SI'],
-			['ArrowLeft', 'SI'],
+			['ArrowRight', 'SI'],
+			['ArrowRight', 'SI'],
 			['ArrowUp', 'SI'],
-			['ArrowDown', 'Works'],
-			['ArrowRight', 'Teams'],
-			['ArrowRight', 'Teams'],
-			['ArrowDown', 'Demand'],
-			['ArrowUp', 'Teams'],
+			['ArrowDown', 'Teams'],
+			['ArrowLeft', 'Works'],
+			['ArrowLeft', 'Works'],
+			['ArrowDown', 'Gauzy'],
+			['ArrowUp', 'Works'],
 			['End', 'Open'],
 			['ArrowDown', 'Open'],
 			['ArrowRight', 'Open'],
@@ -427,7 +427,7 @@ test.describe('keyboard', () => {
 			['ArrowRight', 'Tech'],
 			['ArrowUp', 'Hust'],
 			['ArrowUp', 'Pinler'],
-			['Home', 'SI']
+			['Home', 'Platform']
 		];
 		for (const [key, expected] of steps) {
 			await page.keyboard.press(key);
@@ -442,7 +442,7 @@ test.describe('keyboard', () => {
 		await page.keyboard.press('End');
 		await expect(cell(page, 'Open')).toBeInViewport({ ratio: 1 });
 		await page.keyboard.press('Home');
-		await expect(cell(page, 'SI')).toBeInViewport({ ratio: 1 });
+		await expect(cell(page, 'Platform')).toBeInViewport({ ratio: 1 });
 	});
 
 	test('a letter jumps to the next product starting with it', async ({ page }) => {
@@ -475,12 +475,12 @@ test.describe('keyboard', () => {
 		await page.keyboard.press('Shift+Tab');
 		await expect(page.getByRole('link', { name: 'Create your App' })).toBeFocused();
 		await page.keyboard.press('Shift+Tab');
-		expect(await focusedName(page)).toBe('Teams');
+		expect(await focusedName(page)).toBe('Works');
 		await page.keyboard.press('Shift+Tab');
 		await expect(trigger(page)).toBeFocused();
 		await expect(panel(page)).toBeVisible();
 		await page.keyboard.press('Tab');
-		expect(await focusedName(page)).toBe('Teams');
+		expect(await focusedName(page)).toBe('Works');
 		// One stop for both grids: the second list is reached with the arrows, not with Tab.
 		expect(await page.locator('.ever-sw-cell[tabindex="0"]').count()).toBe(1);
 		await page.keyboard.press('Tab');
@@ -518,13 +518,13 @@ test.describe('keyboard', () => {
 		await page.keyboard.press('Enter');
 		await settle(page);
 		await page.keyboard.press('ArrowDown');
-		expect(await focusedName(page)).toBe('Teams');
-		const ring = await cell(page, 'Teams').evaluate((element) => {
+		expect(await focusedName(page)).toBe('Works');
+		const ring = await cell(page, 'Works').evaluate((element) => {
 			const style = getComputedStyle(element);
 			return { focused: element.matches(':focus-visible'), drawn: style.outlineStyle !== 'none' || style.boxShadow !== 'none' };
 		});
 		expect(ring).toEqual({ focused: true, drawn: true });
-		const rest = await cell(page, 'Works').evaluate((element) => {
+		const rest = await cell(page, 'Teams').evaluate((element) => {
 			const style = getComputedStyle(element);
 			return style.outlineStyle !== 'none' || style.boxShadow !== 'none';
 		});
@@ -542,10 +542,10 @@ test.describe('phone', () => {
 		expect(box?.x).toBe(12);
 		expect(box?.width).toBe(351);
 		await page.keyboard.press('ArrowDown');
-		expect(await focusedName(page)).toBe('Works');
+		expect(await focusedName(page)).toBe('SI');
 		await page.keyboard.press('ArrowRight');
-		expect(await focusedName(page)).toBe('Works');
-		const hit = await cell(page, 'Works').boundingBox();
+		expect(await focusedName(page)).toBe('SI');
+		const hit = await cell(page, 'SI').boundingBox();
 		expect(hit?.height).toBeGreaterThanOrEqual(44);
 	});
 });

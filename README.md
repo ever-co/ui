@@ -34,10 +34,10 @@ The package is not on npm yet (no publish token). Until it is, install the relea
 
 ```sh
 # the tag as a tarball: works everywhere, also in a build image that has no git binary
-yarn add @ever-co/ui@https://github.com/ever-co/ui/archive/refs/tags/v0.2.1.tar.gz
+yarn add @ever-co/ui@https://github.com/ever-co/ui/archive/refs/tags/v0.2.2.tar.gz
 
 # the same tag through git (needs git on the machine that installs)
-yarn add @ever-co/ui@git+https://github.com/ever-co/ui.git#v0.2.1
+yarn add @ever-co/ui@git+https://github.com/ever-co/ui.git#v0.2.2
 ```
 
 Use the tarball line in a Dockerfile: Yarn 1 answers "Couldn't find the binary git" for the git line when the
@@ -97,7 +97,7 @@ renders the button only, so there is nothing to mismatch and nothing shifts.
 | `unlinked`                                  | `'soon'`            | In an app, an entry with no link: listed with a "Soon" chip and without a link, or `'hide'`.                                                                                                                                             |
 | `intro`                                     | on for sites        | `false` turns the first-visit sequence off.                                                                                                                                                                                              |
 | `cancelZone`                                | the header          | The area whose mouse movement ends the first-visit sequence: an element or a selector. Default: the closest ancestor with `data-ever-sw-cancel-zone`, else the `<header>` or `role="banner"` the figure is in, else the closest `<nav>`. |
-| `introDeferWhile`                           | none                | A selector for layers that may cover the place where the list opens (a cookie box): while one is on screen there, the first-visit sequence waits. Dialogs and anything marked `data-ever-sw-defer` count without it.                     |
+| `introDeferWhile`                           | none                | Optional. A selector for a layer over the place where the list opens that the package does not find by itself (see "First visit and a cookie box"): while it is on screen there, the first-visit sequence waits.                         |
 | `yourApps`, `prefs`                         | none                | In an app: the person's own apps, and what they hid, pinned and moved. See "Use it in an app".                                                                                                                                           |
 | `theme`                                     | follows the page    | `'light'` or `'dark'` pins the look. Otherwise a `.dark` or `[data-theme="dark"]` ancestor decides.                                                                                                                                      |
 | `markSize`, `mark`                          | `32`, the product's | The header figure's size, and its colours when the current app is not an Ever product.                                                                                                                                                   |
@@ -173,10 +173,18 @@ A site on Tailwind tokens can map them once:
   that comes up after the page is waited for too, as long as it is there before the pointer presses the figure
   (1.5 s after the figure is on the page); one that comes later finds the list open. A
   visitor who goes on with the page instead (a press, a key or the wheel outside the box, or opening the list)
-  sees nothing on that load, and the next load is still their first. What counts without any setup:
-  `role="dialog"`, `role="alertdialog"`, `aria-modal="true"`, an open `<dialog>`, and any element marked
-  `data-ever-sw-defer`. Name another layer with `introDeferWhile` (a selector). A layer that is not on screen,
-  or that does not reach the 544 × 640 px under the figure, holds nothing back.
+  sees nothing on that load, and the next load is still their first. What counts without any setup: a box
+  with `position: fixed` that lies over that place, whatever its markup (most cookie boxes); `role="dialog"`,
+  `role="alertdialog"`, `aria-modal="true"`, an open `<dialog>`; and any element marked `data-ever-sw-defer`.
+  Name another layer with `introDeferWhile` (a selector). A layer that is not on screen, or that does not reach
+  the 544 × 640 px under the figure, holds nothing back.
+- **How a fixed box is found, and what is left alone**: the package looks at what is on top at twelve points of
+  the place where the list opens. A `position: fixed` box that is on top at two of them or more is a layer. So
+  a chat button or a "to top" button is none, nor is the header the figure is in, a sticky part of the page
+  (a side column, a second navigation row), or anything inside `aria-hidden="true"`. A fixed bar of the site's
+  own that stays under the figure for good (a navigation bar along the bottom of a phone) would hold the
+  sequence back on every load: put `data-ever-sw-defer="false"` on it. A cookie bar that is `position: sticky`
+  is not found: mark it `data-ever-sw-defer`.
 
 ## Use it in an app (React)
 
@@ -548,14 +556,14 @@ product's name anywhere imports the others by name and passes its own list, in t
 
 ```ts
 import {
-	EVER_SI,
 	EVER_PLATFORM,
+	EVER_SI,
 	EVER_WORKS,
 	EVER_TEAMS,
 	EVER_GAUZY /* … every product but the ones left out */
 } from '@ever-co/ui/catalog/apps';
 
-export const APPS = [EVER_SI, EVER_PLATFORM, EVER_WORKS, EVER_TEAMS, EVER_GAUZY /* … */];
+export const APPS = [EVER_PLATFORM, EVER_SI, EVER_WORKS, EVER_TEAMS, EVER_GAUZY /* … */];
 // <EverAppSwitcher apps={APPS} … />
 ```
 
@@ -594,7 +602,7 @@ pnpm typecheck
 pnpm lint
 pnpm test               # build + unit tests (node --test)
 pnpm check:palette
-pnpm check:size         # after a build: the gzip budgets (15 kB for what a React site ships, 15.5 kB with the custom elements)
+pnpm check:size         # after a build: the gzip budgets (15 kB for what a React site ships, 15.75 kB with the custom elements)
 pnpm playground:build && pnpm test:e2e   # Playwright in the installed Chrome: pictures, axe, keyboard, the sequence
 pnpm playground         # http://localhost:4319
 ```

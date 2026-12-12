@@ -147,6 +147,16 @@ export async function navigations(page: Page): Promise<Array<{ kind: string; id?
 
 export async function axeViolations(page: Page): Promise<string[]> {
 	const { default: AxeBuilder } = await import('@axe-core/playwright');
+	// What fades in (a tooltip, the list) is checked once it is fully there: half-way through, its text fails
+	// the contrast check. The figure's turning never ends and is left out.
+	await page.evaluate(() =>
+		Promise.all(
+			document
+				.getAnimations()
+				.filter((animation) => animation.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY)
+				.map((animation) => animation.finished.catch(() => undefined))
+		)
+	);
 	const result = await new AxeBuilder({ page }).analyze();
 	return result.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target).join(' ')}`);
 }

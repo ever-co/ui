@@ -161,7 +161,9 @@ test.describe('first-visit sequence', () => {
 		}
 	});
 
-	for (const kind of ['dialog', 'hook', 'named'] as const) {
+	// The first three are marked (a dialog, the hook, the site's selector); the last two are fixed boxes that
+	// nothing marks: a box with role="region" at the bottom left, and a bare bar.
+	for (const kind of ['dialog', 'hook', 'named', 'region', 'plain'] as const) {
 		test(`a consent box where the list opens (${kind}): the sequence waits and stores nothing; once the box is answered it runs`, async ({
 			page
 		}) => {
@@ -281,8 +283,10 @@ test.describe('first-visit sequence', () => {
 		});
 	}
 
-	test('a dialog away from the list, or a box nothing marks as one, does not hold the sequence back', async ({ page }) => {
-		for (const kind of ['aside', 'plain']) {
+	test('no reason to wait: a dialog away from the list, a sticky part of the page, a small floating button, a fixed bar the site marks as its own', async ({
+		page
+	}) => {
+		for (const kind of ['aside', 'sticky', 'chat', 'off']) {
 			await page.evaluate(() => localStorage.clear()).catch(() => undefined);
 			await recordIntro(page);
 			await page.goto(`/index.html?consent=${kind}`);

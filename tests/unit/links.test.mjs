@@ -48,9 +48,9 @@ test('site, production: every listed product, websites as links, the current one
 	assert.equal(cells.one.ariaLabel, 'Ever One: The open platform under Ever apps, Soon');
 	assert.equal(cells.si.href, 'https://ever.si');
 	assert.equal(cells.si.chip, 'soon');
-	assert.equal(cells.si.ariaLabel, 'Ever SI: Shared intelligence for every company, Soon');
-	assert.equal(entries[0].id, 'si');
-	assert.equal(entries[1].id, 'platform');
+	assert.equal(cells.si.ariaLabel, 'Ever SI: Shared intelligence for companies, Soon');
+	assert.equal(entries[0].id, 'platform');
+	assert.equal(entries[1].id, 'si');
 	assert.ok(!entries.some((entry) => entry.chip === 'beta'), 'no "Beta" chip is left');
 	assert.equal(cells.jobs, undefined);
 	// The second list, and each product's tile.
@@ -116,7 +116,9 @@ test('in an app: the app for the environment, else the website; "Soon" is a link
 });
 
 test('a self-hosted app passes its own entries: only configured links exist, and unlinked ones can be left out', () => {
-	const own = EVER_APPS.slice(1, 5).map(({ site: _site, siteEnv: _siteEnv, app: _app, ...rest }) => rest);
+	const own = EVER_APPS.filter((app) => ['platform', 'works', 'teams', 'gauzy'].includes(app.id)).map(
+		({ site: _site, siteEnv: _siteEnv, app: _app, ...rest }) => rest
+	);
 	const listed = resolveEntries({ apps: own, context: 'app', current: 'gauzy', links: 'teams=https://teams.example.org' });
 	assert.deepEqual(
 		listed.map((entry) => [entry.id, entry.href, entry.chip]),

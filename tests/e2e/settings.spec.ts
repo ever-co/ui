@@ -80,7 +80,7 @@ test.describe('Your switcher', () => {
 		await expect(rows(page, 'ever')).toHaveCount(MAIN_COUNT);
 		await expect(rows(page, 'more')).toHaveCount(MORE_COUNT);
 		expect(await ids(rows(page, 'more'))).toEqual(['now', 'tech', 'labs', 'open']);
-		expect((await ids(rows(page, 'ever'))).slice(0, 2)).toEqual(['si', 'platform']);
+		expect((await ids(rows(page, 'ever'))).slice(0, 2)).toEqual(['platform', 'si']);
 		await expect(rows(page, 'yours')).toHaveCount(3);
 		await expect(page.locator('.ever-set-row')).toHaveCount(EVER_COUNT + 3);
 		await expect(page.getByRole('list', { name: 'Ever apps' })).toBeVisible();
@@ -189,24 +189,24 @@ test.describe('Your switcher', () => {
 test.describe('reorder', () => {
 	test('by the buttons: the row moves, the focus stays on the button, the move is announced and stored', async ({ page }) => {
 		await openShell(page, 'view=settings');
-		expect((await ids(rows(page, 'ever'))).slice(0, 3)).toEqual(['si', 'platform', 'works']);
-		await expect(control(page, 'up:si')).toHaveAttribute('aria-disabled', 'true');
-
-		await control(page, 'down:si').click();
 		expect((await ids(rows(page, 'ever'))).slice(0, 3)).toEqual(['platform', 'si', 'works']);
-		await expect(control(page, 'down:si')).toBeFocused();
-		await expect(live(page)).toHaveText('Ever SI moved to place 2 of 15.');
+		await expect(control(page, 'up:platform')).toHaveAttribute('aria-disabled', 'true');
+
+		await control(page, 'down:platform').click();
+		expect((await ids(rows(page, 'ever'))).slice(0, 3)).toEqual(['si', 'platform', 'works']);
+		await expect(control(page, 'down:platform')).toBeFocused();
+		await expect(live(page)).toHaveText('Ever Platform moved to place 2 of 15.');
 		await page.keyboard.press('Enter');
-		expect((await ids(rows(page, 'ever'))).slice(0, 3)).toEqual(['platform', 'works', 'si']);
-		await expect(live(page)).toHaveText('Ever SI moved to place 3 of 15.');
-		expect(((await settled(page)).order as string[]).slice(0, 3)).toEqual(['platform', 'works', 'si']);
+		expect((await ids(rows(page, 'ever'))).slice(0, 3)).toEqual(['si', 'works', 'platform']);
+		await expect(live(page)).toHaveText('Ever Platform moved to place 3 of 15.');
+		expect(((await settled(page)).order as string[]).slice(0, 3)).toEqual(['si', 'works', 'platform']);
 		// The switcher follows: the rail's list starts with the new order (the app the person is in sits on top).
-		expect((await ids(railZone(page, 'list'))).slice(0, 3)).toEqual(['platform', 'works', 'si']);
+		expect((await ids(railZone(page, 'list'))).slice(0, 3)).toEqual(['si', 'works', 'platform']);
 
 		// At the top the button stays where it is and does nothing more.
-		await expect(control(page, 'up:platform')).toHaveAttribute('aria-disabled', 'true');
-		await control(page, 'up:platform').click({ force: true });
-		expect((await ids(rows(page, 'ever')))[0]).toBe('platform');
+		await expect(control(page, 'up:si')).toHaveAttribute('aria-disabled', 'true');
+		await control(page, 'up:si').click({ force: true });
+		expect((await ids(rows(page, 'ever')))[0]).toBe('si');
 
 		// The second list is a list of its own: its first row cannot climb into the main list, its last cannot leave it.
 		await expect(control(page, 'up:now')).toHaveAttribute('aria-disabled', 'true');
@@ -223,11 +223,11 @@ test.describe('reorder', () => {
 		await control(page, 'grip:teams').focus();
 		await page.keyboard.press('ArrowDown');
 		await page.keyboard.press('ArrowDown');
-		expect((await ids(rows(page, 'ever'))).slice(0, 6)).toEqual(['si', 'platform', 'works', 'gauzy', 'demand', 'teams']);
+		expect((await ids(rows(page, 'ever'))).slice(0, 6)).toEqual(['platform', 'si', 'works', 'gauzy', 'demand', 'teams']);
 		await expect(control(page, 'grip:teams')).toBeFocused();
 		await expect(live(page)).toHaveText('Ever Teams moved to place 6 of 15.');
 		await page.keyboard.press('ArrowUp');
-		expect((await ids(rows(page, 'ever'))).slice(0, 6)).toEqual(['si', 'platform', 'works', 'gauzy', 'teams', 'demand']);
+		expect((await ids(rows(page, 'ever'))).slice(0, 6)).toEqual(['platform', 'si', 'works', 'gauzy', 'teams', 'demand']);
 		await expect(live(page)).toHaveText('Ever Teams moved to place 5 of 15.');
 
 		// A person's own apps are a group of their own: a row stops at the group's edge.
@@ -243,7 +243,7 @@ test.describe('reorder', () => {
 
 	test('by dragging the handle: the row follows the mouse, the others make room, letting go stores the place', async ({ page }) => {
 		await openShell(page, 'view=settings');
-		const grip = await control(page, 'grip:si').boundingBox();
+		const grip = await control(page, 'grip:platform').boundingBox();
 		const third = await row(page, 'works').boundingBox();
 		if (!grip || !third) {
 			throw new Error('rows not found');
@@ -251,31 +251,31 @@ test.describe('reorder', () => {
 		await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
 		await page.mouse.down();
 		await page.mouse.move(grip.x + grip.width / 2, third.y + third.height / 2 + 8, { steps: 8 });
-		await expect(row(page, 'si')).toHaveAttribute('data-dragging', '');
-		expect(await row(page, 'platform').evaluate((element) => element.style.transform)).toMatch(/translateY\(-\d/);
+		await expect(row(page, 'platform')).toHaveAttribute('data-dragging', '');
+		expect(await row(page, 'si').evaluate((element) => element.style.transform)).toMatch(/translateY\(-\d/);
 		expect(await row(page, 'gauzy').evaluate((element) => element.style.transform)).toBe('');
 		await page.mouse.up();
-		await expect(row(page, 'si')).not.toHaveAttribute('data-dragging', '');
-		expect((await ids(rows(page, 'ever'))).slice(0, 4)).toEqual(['platform', 'works', 'si', 'teams']);
-		await expect(live(page)).toHaveText('Ever SI moved to place 3 of 15.');
-		expect(((await settled(page)).order as string[]).slice(0, 3)).toEqual(['platform', 'works', 'si']);
-		expect(await row(page, 'platform').evaluate((element) => element.style.transform)).toBe('');
+		await expect(row(page, 'platform')).not.toHaveAttribute('data-dragging', '');
+		expect((await ids(rows(page, 'ever'))).slice(0, 4)).toEqual(['si', 'works', 'platform', 'teams']);
+		await expect(live(page)).toHaveText('Ever Platform moved to place 3 of 15.');
+		expect(((await settled(page)).order as string[]).slice(0, 3)).toEqual(['si', 'works', 'platform']);
+		expect(await row(page, 'si').evaluate((element) => element.style.transform)).toBe('');
 	});
 
 	test('Escape while dragging puts the row back', async ({ page }) => {
 		await openShell(page, 'view=settings');
-		const grip = await control(page, 'grip:si').boundingBox();
+		const grip = await control(page, 'grip:platform').boundingBox();
 		if (!grip) {
 			throw new Error('row not found');
 		}
 		await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
 		await page.mouse.down();
 		await page.mouse.move(grip.x + grip.width / 2, grip.y + 160, { steps: 6 });
-		await expect(row(page, 'si')).toHaveAttribute('data-dragging', '');
+		await expect(row(page, 'platform')).toHaveAttribute('data-dragging', '');
 		await page.keyboard.press('Escape');
-		await expect(row(page, 'si')).not.toHaveAttribute('data-dragging', '');
+		await expect(row(page, 'platform')).not.toHaveAttribute('data-dragging', '');
 		await page.mouse.up();
-		expect((await ids(rows(page, 'ever'))).slice(0, 3)).toEqual(['si', 'platform', 'works']);
+		expect((await ids(rows(page, 'ever'))).slice(0, 3)).toEqual(['platform', 'si', 'works']);
 		expect((await settled(page)).order).toEqual([]);
 	});
 
@@ -292,9 +292,9 @@ test.describe('reorder', () => {
 		// Held within 48 px of the top edge of what scrolls, the page scrolls on until the list's first row is reached.
 		await expect.poll(() => page.locator('.pg-shell-page').evaluate((element) => element.scrollTop), { timeout: 15_000 }).toBeLessThan(260);
 		await page.mouse.move(grip.x + grip.width / 2, 26, { steps: 2 });
-		await expect.poll(() => row(page, 'si').evaluate((element) => element.style.transform)).toMatch(/translateY\(\d/);
+		await expect.poll(() => row(page, 'platform').evaluate((element) => element.style.transform)).toMatch(/translateY\(\d/);
 		await page.mouse.up();
-		expect((await ids(rows(page, 'ever'))).slice(0, 2)).toEqual(['hust', 'si']);
+		expect((await ids(rows(page, 'ever'))).slice(0, 2)).toEqual(['hust', 'platform']);
 		expect(await ids(rows(page, 'more'))).toEqual(['now', 'tech', 'labs', 'open']);
 	});
 });
@@ -440,7 +440,7 @@ test.describe('Reset to default', () => {
 		});
 		expect(after.version).toBe((before.version as number) + 1);
 		await expect(control(page, 'show:rec')).toHaveAttribute('aria-checked', 'true');
-		expect((await ids(rows(page, 'ever'))).slice(0, 2)).toEqual(['si', 'platform']);
+		expect((await ids(rows(page, 'ever'))).slice(0, 2)).toEqual(['platform', 'si']);
 		await expect(page.locator('.ever-rail')).toHaveCount(1);
 		expect(await ids(railZone(page, 'top'))).toEqual(['gauzy']);
 	});
@@ -549,8 +549,8 @@ test.describe('settings renderers', () => {
 	test('React 18', async ({ page }) => {
 		await page.goto('/react18.html?page=shell&current=gauzy&view=settings');
 		await expect(page.locator('.pg-shell[data-prefs-status="ready"]')).toBeVisible();
-		await control(page, 'down:si').click();
-		expect((await ids(rows(page, 'ever'))).slice(0, 2)).toEqual(['platform', 'si']);
-		await expect(control(page, 'down:si')).toBeFocused();
+		await control(page, 'down:platform').click();
+		expect((await ids(rows(page, 'ever'))).slice(0, 2)).toEqual(['si', 'platform']);
+		await expect(control(page, 'down:platform')).toBeFocused();
 	});
 });
