@@ -1,0 +1,3 @@
+# A single package at the root. esbuild's install script only swaps a shim for the binary: not needed, so not run.
+allowBuilds:
+  esbuild: false

@@ -1,0 +1,377 @@
+/*
+ * The Ever app switcher (@ever-co/ui/app-switcher). The look is the list ever.co already has: a floating surface
+ * drawn with a hairline and a soft two-step shadow, rounded rows that take a tint of the foreground, a small
+ * title in the site's accent.
+ *
+ * Theming: set any of these on :root (the list is rendered at the end of <body>) or pass them in `panelStyle`.
+ * Each has a light default and a dark one (under .dark, [data-theme='dark'], or theme="dark" on the component).
+ *
+ *   --ever-sw-bg        the surface                     --ever-sw-fg       names
+ *   --ever-sw-muted     lines, chips, the check         --ever-sw-title    the title (a site's accent)
+ *   --ever-sw-border    hairlines                       --ever-sw-hover    the tint under the pointer
+ *   --ever-sw-ring      the focus ring                  --ever-sw-radius   the surface's corner
+ *   --ever-sw-shadow    the surface's shadow            --ever-sw-tile-bg  the tile behind each figure
+ *   --ever-sw-font      the typeface (inherits)         --ever-sw-z        the stacking level (1000)
+ *
+ * Every rule sets what a site's global stylesheet might otherwise change (margins, list styles, underlines).
+ */
+
+.ever-sw-trigger {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 9999px;
+	background: none;
+	color: inherit;
+	font: inherit;
+	line-height: 0;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.ever-sw-trigger:focus {
+	outline: none;
+}
+
+.ever-sw-trigger:focus-visible {
+	box-shadow: 0 0 0 3px var(--ever-sw-ring, color-mix(in srgb, currentColor 55%, transparent));
+}
+
+/* Reduced motion's stand-in for the first-visit sequence: a still ring for three seconds. */
+.ever-sw-trigger[data-ever-intro='ring'] {
+	box-shadow: 0 0 0 3px var(--ever-sw-ring, color-mix(in srgb, currentColor 40%, transparent));
+}
+
+.ever-sw-panel {
+	--_bg: #fff;
+	--_fg: #0b0b0f;
+	--_muted: #696972;
+	--_border: #e5e5e5;
+	--_hover: rgb(11 11 15 / 5%);
+	--_ring: rgb(11 11 15 / 55%);
+	--_tile: #fff;
+	--_tile-ring: rgb(0 0 0 / 10%);
+	--_shadow: 0 4px 8px -2px rgb(0 0 0 / 6%), 0 12px 32px -4px rgb(0 0 0 / 10%);
+	--_hairline: 1px;
+	--_radius: var(--ever-sw-radius, 0.75rem);
+
+	position: fixed;
+	z-index: var(--ever-sw-z, 1000);
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	width: min(34rem, 100vw - 1.5rem);
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: var(--_radius);
+	background: var(--ever-sw-bg, var(--_bg));
+	color: var(--ever-sw-fg, var(--_fg));
+	box-shadow:
+		0 0 0 var(--_hairline) var(--ever-sw-border, var(--_border)),
+		var(--ever-sw-shadow, var(--_shadow));
+	font-family: var(--ever-sw-font, inherit);
+	font-size: 14px;
+	line-height: 20px;
+	text-align: left;
+	outline: none;
+}
+
+:where(.dark, [data-theme='dark']) .ever-sw-panel:not([data-theme='light']),
+.ever-sw-panel[data-theme='dark'] {
+	--_bg: #0d0d11;
+	--_fg: #fff;
+	--_muted: #a1a1ab;
+	--_border: rgb(255 255 255 / 14%);
+	--_hover: rgb(255 255 255 / 7%);
+	--_ring: rgb(255 255 255 / 60%);
+	--_tile-ring: rgb(255 255 255 / 20%);
+	--_shadow: 0 12px 32px -4px rgb(0 0 0 / 50%);
+}
+
+@media (min-resolution: 2dppx) {
+	.ever-sw-panel {
+		--_hairline: 0.5px;
+	}
+}
+
+/* The list unfolds out of the figure and folds back into it. */
+@media (prefers-reduced-motion: no-preference) {
+	.ever-sw-panel[data-state='open'] {
+		animation: ever-sw-unfold 240ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.ever-sw-panel[data-state='closed'] {
+		animation: ever-sw-fold 160ms ease-in forwards;
+	}
+}
+
+.ever-sw-panel[data-state='closed'] {
+	pointer-events: none;
+}
+
+@keyframes ever-sw-unfold {
+	from {
+		opacity: 0;
+		transform: scale(0.5);
+	}
+}
+
+@keyframes ever-sw-fold {
+	to {
+		opacity: 0;
+		transform: scale(0.5);
+	}
+}
+
+.ever-sw-panel .ever-sw-title {
+	flex: none;
+	margin: 0;
+	padding: 10px 12px 6px;
+	color: var(--ever-sw-title, var(--ever-sw-muted, var(--_muted)));
+	font-size: 13px;
+	font-weight: 400;
+	line-height: 20px;
+}
+
+.ever-sw-panel .ever-sw-body {
+	flex: 1 1 auto;
+	min-height: 0;
+	margin: 0;
+	padding: 0 4px 4px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+}
+
+.ever-sw-panel .ever-sw-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 2px 4px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* Two columns from 480 px of window width, filled left to right and then down. One column on a phone. */
+@media (min-width: 480px) {
+	.ever-sw-panel .ever-sw-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+.ever-sw-panel .ever-sw-item {
+	display: block;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.ever-sw-panel .ever-sw-item::before,
+.ever-sw-panel .ever-sw-item::marker {
+	content: none;
+}
+
+.ever-sw-panel .ever-sw-cell {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	box-sizing: border-box;
+	min-height: 48px;
+	margin: 0;
+	padding: 6px 8px;
+	border: 0;
+	border-radius: calc(var(--_radius) - 6px);
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	text-decoration: none;
+	cursor: pointer;
+	outline: none;
+	transition: background-color 150ms;
+}
+
+.ever-sw-panel .ever-sw-cell[aria-disabled='true'] {
+	cursor: default;
+}
+
+.ever-sw-panel a.ever-sw-cell[href]:hover,
+.ever-sw-panel .ever-sw-cell:focus-visible {
+	background: var(--ever-sw-hover, var(--_hover));
+	text-decoration: none;
+}
+
+.ever-sw-panel .ever-sw-cell:focus-visible,
+.ever-sw-panel .ever-sw-add:focus-visible,
+.ever-sw-panel .ever-sw-gear:focus-visible {
+	box-shadow: inset 0 0 0 2px var(--ever-sw-ring, var(--_ring));
+}
+
+/* The white tile ever.co puts behind every app's picture, in both themes: each figure reads the same on it. */
+.ever-sw-panel .ever-sw-tile {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 8px;
+	background: var(--ever-sw-tile-bg, var(--_tile));
+	box-shadow: 0 0 0 var(--_hairline) var(--_tile-ring);
+}
+
+.ever-sw-panel .ever-sw-text {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.ever-sw-panel .ever-sw-name {
+	overflow: hidden;
+	color: var(--ever-sw-fg, var(--_fg));
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 20px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.ever-sw-panel .ever-sw-line {
+	display: -webkit-box;
+	overflow: hidden;
+	color: var(--ever-sw-muted, var(--_muted));
+	font-size: 12px;
+	font-weight: 400;
+	line-height: 16px;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+}
+
+.ever-sw-panel .ever-sw-chip {
+	flex: none;
+	padding: 1px 6px;
+	border-radius: 9999px;
+	box-shadow: inset 0 0 0 var(--_hairline) var(--ever-sw-border, var(--_border));
+	color: var(--ever-sw-muted, var(--_muted));
+	font-size: 11px;
+	font-weight: 500;
+	line-height: 16px;
+	white-space: nowrap;
+}
+
+.ever-sw-panel .ever-sw-check {
+	flex: none;
+	color: var(--ever-sw-muted, var(--_muted));
+}
+
+/* The footer row never scrolls away: the add item on the left, the gear (apps only) on the right. */
+.ever-sw-panel .ever-sw-footer {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin: 0;
+	padding: 4px;
+	border-top: var(--_hairline) solid var(--ever-sw-border, var(--_border));
+}
+
+.ever-sw-panel .ever-sw-add,
+.ever-sw-panel .ever-sw-gear {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	box-sizing: border-box;
+	min-height: 36px;
+	margin: 0;
+	padding: 6px 10px;
+	border-radius: calc(var(--_radius) - 6px);
+	color: var(--ever-sw-fg, var(--_fg));
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 20px;
+	text-decoration: none;
+	outline: none;
+	transition: background-color 150ms;
+}
+
+.ever-sw-panel .ever-sw-gear {
+	justify-content: center;
+	width: 36px;
+	padding: 0;
+	color: var(--ever-sw-muted, var(--_muted));
+}
+
+.ever-sw-panel .ever-sw-add:hover,
+.ever-sw-panel .ever-sw-gear:hover,
+.ever-sw-panel .ever-sw-add:focus-visible,
+.ever-sw-panel .ever-sw-gear:focus-visible {
+	background: var(--ever-sw-hover, var(--_hover));
+	text-decoration: none;
+}
+
+.ever-sw-panel .ever-sw-icon {
+	flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ever-sw-panel .ever-sw-cell,
+	.ever-sw-panel .ever-sw-add,
+	.ever-sw-panel .ever-sw-gear {
+		transition: none;
+	}
+}
+
+/*
+ * The first-visit sequence's drawing: a pointer (or a tap dot on touch) and the ring its press sends out.
+ * Decoration only: it never takes a click, and only its transform and opacity change.
+ */
+.ever-sw-intro {
+	position: fixed;
+	z-index: calc(var(--ever-sw-z, 1000) + 1);
+	width: 0;
+	height: 0;
+	pointer-events: none;
+}
+
+.ever-sw-intro-pointer {
+	position: absolute;
+	top: -1.5px;
+	left: -2px;
+	opacity: 0;
+	transform: translate(120px, 90px);
+	transform-origin: 2px 1.5px;
+	filter: drop-shadow(0 1px 2px rgb(0 0 0 / 35%));
+}
+
+.ever-sw-intro-tap {
+	position: absolute;
+	top: -14px;
+	left: -14px;
+	width: 28px;
+	height: 28px;
+	border: 1.5px solid rgb(255 255 255 / 85%);
+	border-radius: 50%;
+	background: rgb(20 20 26 / 30%);
+	opacity: 0;
+}
+
+.ever-sw-intro-ripple {
+	position: absolute;
+	top: -12px;
+	left: -12px;
+	box-sizing: border-box;
+	width: 24px;
+	height: 24px;
+	border: 2px solid var(--ever-sw-intro-ring, rgb(128 128 140));
+	border-radius: 50%;
+	opacity: 0;
+}

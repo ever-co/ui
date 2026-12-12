@@ -1,0 +1,36 @@
+/**
+ * `@ever-co/ui/catalog`: every Ever product, in display order. It carries Ever hostnames, so open-source cores
+ * that self-hosters run must not import it: they pass their own entries to the switcher instead.
+ */
+import { EVER_APPS } from './apps.generated.js';
+import type { EverAppEntry } from './types.js';
+
+export type { EverAppId } from './apps.generated.js';
+export { EVER_APPS } from './apps.generated.js';
+export type { EverAppEntry, EverAppStatus, EverEnvironment } from './types.js';
+
+/** A line may be at most this long, so it never needs a third row in the switcher. */
+export const LINE_MAX_LENGTH = 42;
+
+export function getEverApp(id: string): EverAppEntry | undefined {
+	return EVER_APPS.find((app) => app.id === id);
+}
+
+/** The message key of an app's line, for hosts that translate: "apps.gauzy.line". */
+export function lineKey(id: string): string {
+	return `apps.${id}.line`;
+}
+
+/** The message key of an app's longer text: "apps.gauzy.about". */
+export function aboutKey(id: string): string {
+	return `apps.${id}.about`;
+}
+
+/** The English lines under their message keys, as a base for a host's own locale files. */
+export function englishLines(): Record<string, string> {
+	const lines: Record<string, string> = {};
+	for (const app of EVER_APPS) {
+		lines[lineKey(app.id)] = app.line;
+	}
+	return lines;
+}

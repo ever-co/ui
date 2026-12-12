@@ -1,0 +1,21 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+  "files": {
+    "includes": [
+      "**",
+      "!dist",
+      "!playground/dist",
+      "!**/*.generated.ts",
+      "!test-results",
+      "!playwright-report",
+      "!node_modules",
+      "!tests/e2e/**/*-snapshots"
+    ]
+  },
+  "formatter": { "indentStyle": "tab", "lineWidth": 140 },
+  "javascript": { "formatter": { "quoteStyle": "single", "trailingCommas": "none" } },
+  "json": { "formatter": { "indentStyle": "space", "indentWidth": 2 } },
+  "css": { "formatter": { "quoteStyle": "single" } },
+  "linter": { "enabled": true, "rules": { "recommended": true } },
+  "assist": { "actions": { "source": { "organizeImports": "on" } } }
+}

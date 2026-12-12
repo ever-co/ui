@@ -1,0 +1,230 @@
+import type { EverFigure } from '../tokens/types.js';
+import { SWITCHER_STRINGS_EN, type SwitcherStrings } from './strings.js';
+
+export type SwitcherContext = 'site' | 'app';
+
+export type SwitcherEnvironment = 'prod' | 'stage' | 'dev';
+
+/** What the switcher needs to know about an app. A catalog entry fits; so does a host's own list. */
+export interface SwitcherApp {
+	id: string;
+	shortName: string;
+	name: string;
+	line: string;
+	site?: string;
+	siteEnv?: { stage?: string; dev?: string };
+	app?: { prod?: string; stage?: string; dev?: string };
+	status: 'live' | 'beta' | 'soon';
+	figure: EverFigure;
+}
+
+/** `id=url` pairs as one string (today's EVER_APP_LINKS), or the same as a map. */
+export type LinkOverrides = string | Readonly<Record<string, string | undefined | null>> | null | undefined;
+
+function httpUrl(value: string): string | undefined {
+	try {
+		const url = new URL(value);
+		return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+/**
+ * Reads `id=url` pairs: `gauzy=https://gauzy.example.com,works=https://works.example.com`. Pairs are separated
+ * by commas, semicolons or line breaks. Entries without `=`, ids that are not lowercase words and links that are
+ * not http(s) are ignored; a later pair for the same id wins.
+ */
+export function parseAppLinks(raw: string | null | undefined): Record<string, string> {
+	const links: Record<string, string> = {};
+	for (const entry of (raw ?? '').split(/[,;\n]/)) {
+		const separator = entry.indexOf('=');
+		if (separator <= 0) {
+			continue;
+		}
+		const id = entry.slice(0, separator).trim().toLowerCase();
+		const url = httpUrl(entry.slice(separator + 1).trim());
+		if (url && /^[a-z][a-z0-9-]*$/.test(id)) {
+			links[id] = url;
+		}
+	}
+	return links;
+}
+
+/** The overrides as a clean map, whichever form the host gave them in. */
+export function normalizeLinks(links: LinkOverrides): Record<string, string> {
+	if (!links) {
+		return {};
+	}
+	if (typeof links === 'string') {
+		return parseAppLinks(links);
+	}
+	const clean: Record<string, string> = {};
+	for (const [id, value] of Object.entries(links)) {
+		const url = value ? httpUrl(value) : undefined;
+		if (url) {
+			clean[id] = url;
+		}
+	}
+	return clean;
+}
+
+/** One cell of the switcher, ready to draw. */
+export interface SwitcherEntry {
+	id: string;
+	shortName: string;
+	name: string;
+	line: string;
+	figure: EverFigure;
+	/** Where the cell leads, in the same tab. Absent = not a link ("Soon", or the app the person is in). */
+	href?: string;
+	isCurrent: boolean;
+	chip?: 'soon' | 'beta';
+	/** "Ever Gauzy: ERP, CRM and HR in one app", plus "(Soon)" or "(current)". */
+	ariaLabel: string;
+}
+
+export interface ResolveEntriesOptions {
+	apps: ReadonlyArray<SwitcherApp>;
+	/** `site`: a public website, cells lead to websites. `app`: inside an app, cells lead where the deployment says. */
+	context?: SwitcherContext;
+	environment?: SwitcherEnvironment;
+	/** Links from the host. On a site they replace a website's URL; in an app they are the only links there are. */
+	links?: LinkOverrides;
+	/** The id of the site or app the person is in. */
+	current?: string;
+	/** Translated lines by app id. English from the catalog where one is missing. */
+	lines?: Readonly<Record<string, string | undefined>>;
+	/** In an app, what happens to an entry the deployment gives no link: listed as "Soon" (default) or left out. */
+	unlinked?: 'soon' | 'hide';
+	strings?: Partial<SwitcherStrings>;
+}
+
+function siteLink(app: SwitcherApp, environment: SwitcherEnvironment): string | undefined {
+	const ownHost = environment === 'prod' ? undefined : app.siteEnv?.[environment];
+	if (ownHost) {
+		// A preview host on stage or dev: there the product is reachable before its production site is.
+		return ownHost;
+	}
+	return app.status === 'soon' ? undefined : app.site;
+}
+
+/**
+ * Turns the catalog into the cells to draw. An entry is a link only when a URL exists for where the person is:
+ * on a site its website (or the host's override), in an app the deployment's link for that id. Without one it
+ * is listed with a "Soon" chip. The current app is never a link.
+ */
+export function resolveEntries(options: ResolveEntriesOptions): SwitcherEntry[] {
+	const context = options.context ?? 'site';
+	const environment = options.environment ?? 'prod';
+	const overrides = normalizeLinks(options.links);
+	const strings = { ...SWITCHER_STRINGS_EN, ...options.strings };
+	const entries: SwitcherEntry[] = [];
+
+	for (const app of options.apps) {
+		const isCurrent = app.id === options.current;
+		const link = overrides[app.id] ?? (context === 'site' ? siteLink(app, environment) : undefined);
+		const isHidden = context === 'app' && options.unlinked === 'hide' && !link && !isCurrent;
+		if (isHidden) {
+			continue;
+		}
+		const line = options.lines?.[app.id] ?? app.line;
+		const entry: SwitcherEntry = {
+			id: app.id,
+			shortName: app.shortName,
+			name: app.name,
+			line,
+			figure: app.figure,
+			isCurrent,
+			ariaLabel: `${app.name}: ${line}`
+		};
+		if (isCurrent) {
+			entry.ariaLabel += ` (${strings.current})`;
+		} else if (link) {
+			entry.href = link;
+			if (app.status === 'beta') {
+				entry.chip = 'beta';
+				entry.ariaLabel += ` (${strings.beta})`;
+			}
+		} else {
+			entry.chip = 'soon';
+			entry.ariaLabel += ` (${strings.soon})`;
+		}
+		entries.push(entry);
+	}
+	return entries;
+}
+
+/** Where the add item leads in Ever Platform: the page that adds an app. */
+export const PLATFORM_ADD_APP_PATH = '/apps?add=app';
+
+/** The section of an app's own Apps settings page that the add item opens when there is no platform link. */
+export const SETTINGS_ADD_ANCHOR = '#add-an-app';
+
+export const DEFAULT_SETTINGS_PATH = '/settings/apps';
+
+export interface AddItem {
+	/** Printed after a drawn "+": "Create your App" on sites, "Add" in apps. */
+	label: string;
+	ariaLabel: string;
+	href: string;
+	/** `platform`: leads to Ever Platform. `settings`: leads to the app's own Apps settings page. */
+	target: 'platform' | 'settings';
+}
+
+export interface ResolveAddItemOptions {
+	apps?: ReadonlyArray<SwitcherApp>;
+	context?: SwitcherContext;
+	environment?: SwitcherEnvironment;
+	/**
+	 * The Ever Platform app this deployment is connected to. On a site it defaults to the catalog's Platform app
+	 * for the environment; in an app it comes from the deployment (absent = self-hosted, not connected).
+	 */
+	platformUrl?: string | null;
+	/** Inside Ever Platform with an organization open: the add page of that organization. */
+	organizationHandle?: string | null;
+	/** The app's own Apps settings page (apps only). */
+	settingsHref?: string | null;
+	strings?: Partial<SwitcherStrings>;
+}
+
+function platformAddUrl(platformUrl: string, organizationHandle: string | null | undefined): string | undefined {
+	const base = httpUrl(platformUrl);
+	if (!base) {
+		return undefined;
+	}
+	const path = organizationHandle ? `/o/${encodeURIComponent(organizationHandle)}${PLATFORM_ADD_APP_PATH}` : PLATFORM_ADD_APP_PATH;
+	return new URL(path, base).href;
+}
+
+/**
+ * The add item, which is always there (PLAN §2.7). Site: "+ Create your App" → Ever Platform's add page for the
+ * environment. App connected to Ever Platform: "+ Add" → that platform's add page. App on its own: "+ Add" →
+ * the app's own Apps settings page, and no Ever host is named.
+ */
+export function resolveAddItem(options: ResolveAddItemOptions = {}): AddItem {
+	const context = options.context ?? 'site';
+	const environment = options.environment ?? 'prod';
+	const strings = { ...SWITCHER_STRINGS_EN, ...options.strings };
+
+	let platformUrl = options.platformUrl ?? undefined;
+	if (!platformUrl && context === 'site') {
+		const platform = options.apps?.find((app) => app.id === 'platform');
+		platformUrl = platform?.app?.[environment] ?? platform?.app?.prod;
+	}
+	const platformHref = platformUrl ? platformAddUrl(platformUrl, options.organizationHandle) : undefined;
+
+	if (context === 'site') {
+		return {
+			label: strings.createApp,
+			ariaLabel: strings.createApp,
+			href: platformHref ?? '#',
+			target: 'platform'
+		};
+	}
+	if (platformHref) {
+		return { label: strings.add, ariaLabel: strings.addInPlatform, href: platformHref, target: 'platform' };
+	}
+	const settings = options.settingsHref || DEFAULT_SETTINGS_PATH;
+	return { label: strings.add, ariaLabel: strings.addHere, href: `${settings}${SETTINGS_ADD_ANCHOR}`, target: 'settings' };
+}

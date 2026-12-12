@@ -1,0 +1,291 @@
+/**
+ * Draws the first-visit sequence in a browser: the pointer, its press ripple, the still ring of reduced motion,
+ * and the listeners that cancel it the moment the visitor does anything. Framework-free; the React renderer
+ * and the custom element both call `startIntro`.
+ */
+import { bump } from '../mark/index.js';
+import {
+	createIntroMachine,
+	INTRO_DRIFT_PX,
+	INTRO_POINTER_START,
+	INTRO_RIPPLE_SIZE,
+	INTRO_SCROLL_CANCEL_PX,
+	INTRO_TIMING,
+	type IntroCancelReason,
+	type IntroGate,
+	type IntroPhase,
+	pageIntroGate,
+	pickIntroVariant
+} from './intro.js';
+import type { TimerApi } from './timers.js';
+
+export interface IntroHost {
+	/** The button that opens the list. */
+	trigger: HTMLElement;
+	/** The figure inside it: the pointer aims at its centre and it bumps. */
+	mark(): Element | null;
+	/** The open list, so a touch inside it is told from a touch elsewhere. */
+	panel(): Element | null;
+	/** Opens the list without moving focus; false when it is open already. */
+	open(): boolean;
+	/** Closes the list unless the visitor took it over. */
+	close(): void;
+	/** True once the list was opened by anything. */
+	hasShown(): boolean;
+	/** The area whose mouse movement cancels the sequence. Default: the closest `<header>`, else the figure's parent. */
+	cancelZone?: Element | null;
+	gate?: IntroGate;
+	timers?: TimerApi;
+	onPhase?: (phase: IntroPhase) => void;
+}
+
+export interface IntroHandle {
+	/** The visitor hovered or pressed the open list: the pointer goes, the list is theirs. */
+	taken(): void;
+	dispose(): void;
+}
+
+const NO_INTRO: IntroHandle = { taken() {}, dispose() {} };
+
+const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+// The tip of the arrow is at 2, 1.5 of its 22 × 26 box.
+const POINTER_SVG =
+	'<svg class="ever-sw-intro-pointer" width="22" height="26" viewBox="0 0 22 26" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2 1.5v19.2l5.1-4.6 3.5 8.1 3.2-1.4-3.4-7.9 6.8-.3L2 1.5Z" fill="#14141a" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+
+function isOnScreen(element: HTMLElement): boolean {
+	const isRendered = element.getClientRects().length > 0;
+	const { top, bottom } = element.getBoundingClientRect();
+	return isRendered && bottom > 0 && top < window.innerHeight;
+}
+
+function isPageVisible(): boolean {
+	return document.visibilityState === 'visible';
+}
+
+function matches(query: string): boolean {
+	return typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
+}
+
+/** Points on a gentle arc from the pointer's start to the figure, as transform keyframes. */
+function glideFrames(): Keyframe[] {
+	const start = INTRO_POINTER_START;
+	const control = { x: start.x * 0.62, y: start.y * 0.16 };
+	const frames: Keyframe[] = [];
+	const steps = 6;
+	for (let step = 0; step <= steps; step += 1) {
+		const t = step / steps;
+		const x = (1 - t) ** 2 * start.x + 2 * (1 - t) * t * control.x;
+		const y = (1 - t) ** 2 * start.y + 2 * (1 - t) * t * control.y;
+		frames.push({ transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`, offset: t });
+	}
+	return frames;
+}
+
+function animate(element: Element | null, frames: Keyframe[], options: KeyframeAnimationOptions): void {
+	if (element && typeof element.animate === 'function') {
+		element.animate(frames, { fill: 'forwards', ...options });
+	}
+}
+
+/**
+ * Starts the first-visit sequence for one figure, if this is the visitor's first page load on this site and no
+ * other figure on the page took it. Runs on public sites only: the caller does not call it in an app. Returns
+ * a handle to stop it; stopping removes everything it drew.
+ */
+export function startIntro(host: IntroHost): IntroHandle {
+	if (typeof window === 'undefined' || typeof document === 'undefined') {
+		return NO_INTRO;
+	}
+	const gate = host.gate ?? pageIntroGate();
+	if (!gate.isFirstLoad()) {
+		return NO_INTRO;
+	}
+
+	const { trigger } = host;
+	const variant = pickIntroVariant({
+		reducedMotion: matches('(prefers-reduced-motion: reduce)'),
+		coarsePointer: matches('(pointer: coarse)')
+	});
+
+	let overlay: HTMLElement | null = null;
+	let hasTaken = false;
+	let startScrollY = 0;
+	let isListening = false;
+
+	const removePointer = () => {
+		overlay?.remove();
+		overlay = null;
+	};
+
+	const machine = createIntroMachine({
+		variant,
+		timers: host.timers,
+		onPhase(phase) {
+			host.onPhase?.(phase);
+			if (phase === 'done' || phase === 'cancelled') {
+				stopListening();
+			}
+		},
+		effects: {
+			canRun() {
+				const isReady = isOnScreen(trigger) && isPageVisible();
+				if (hasTaken) {
+					return isReady;
+				}
+				if (!isReady || host.hasShown()) {
+					return false;
+				}
+				hasTaken = gate.take();
+				return hasTaken;
+			},
+			showPointer(shown) {
+				const target = (host.mark() ?? trigger).getBoundingClientRect();
+				overlay = document.createElement('div');
+				overlay.className = 'ever-sw-intro';
+				overlay.setAttribute('aria-hidden', 'true');
+				overlay.dataset.variant = shown;
+				overlay.style.left = `${target.left + target.width / 2}px`;
+				overlay.style.top = `${target.top + target.height / 2}px`;
+				overlay.innerHTML =
+					'<span class="ever-sw-intro-ripple"></span>' + (shown === 'pointer' ? POINTER_SVG : '<span class="ever-sw-intro-tap"></span>');
+				document.body.appendChild(overlay);
+				if (shown === 'pointer') {
+					const pointer = overlay.querySelector('.ever-sw-intro-pointer');
+					animate(pointer, [{ opacity: 0 }, { opacity: 1 }], { duration: INTRO_TIMING.pointerFadeMs });
+					animate(pointer, glideFrames(), { duration: INTRO_TIMING.glideMs, easing: EASE_OUT });
+				} else {
+					animate(
+						overlay.querySelector('.ever-sw-intro-tap'),
+						[
+							{ opacity: 0, scale: '0.6' },
+							{ opacity: 1, scale: '1' }
+						],
+						{
+							duration: INTRO_TIMING.pointerFadeMs * 2,
+							easing: EASE_OUT
+						}
+					);
+				}
+			},
+			press() {
+				const pointer = overlay?.querySelector('.ever-sw-intro-pointer, .ever-sw-intro-tap') ?? null;
+				animate(pointer, [{ scale: '1' }, { scale: '0.88' }, { scale: '1' }], { duration: INTRO_TIMING.pressMs, fill: 'none' });
+				animate(
+					overlay?.querySelector('.ever-sw-intro-ripple') ?? null,
+					[
+						{ opacity: 0.55, scale: '0.35' },
+						{ opacity: 0, scale: '1' }
+					],
+					{
+						duration: 420,
+						easing: EASE_OUT
+					}
+				);
+			},
+			bump() {
+				bump(host.mark());
+			},
+			open: () => host.open(),
+			leavePointer() {
+				const pointer = overlay?.querySelector('.ever-sw-intro-pointer, .ever-sw-intro-tap') ?? null;
+				const drift = (INTRO_DRIFT_PX * Math.SQRT1_2).toFixed(1);
+				animate(
+					pointer,
+					[
+						{ opacity: 1, translate: '0 0' },
+						{ opacity: 0, translate: `${drift}px ${drift}px` }
+					],
+					{
+						duration: INTRO_TIMING.leaveMs,
+						easing: 'ease-in'
+					}
+				);
+			},
+			close: () => host.close(),
+			removePointer,
+			showRing: () => trigger.setAttribute('data-ever-intro', 'ring'),
+			hideRing: () => trigger.removeAttribute('data-ever-intro')
+		}
+	});
+
+	const cancel = (reason: IntroCancelReason) => machine.cancel(reason);
+	const zone = () => host.cancelZone ?? trigger.closest('header') ?? trigger.parentElement;
+
+	const onPointerMove = (event: PointerEvent) => {
+		const isMouseInZone = event.pointerType === 'mouse' && event.target instanceof Node && zone()?.contains(event.target);
+		if (isMouseInZone) {
+			cancel('pointer');
+		}
+	};
+	const onScroll = () => {
+		if (Math.abs(window.scrollY - startScrollY) > INTRO_SCROLL_CANCEL_PX) {
+			cancel('scroll');
+		} else if (!isOnScreen(trigger)) {
+			cancel('offscreen');
+		}
+	};
+	const onKeyDown = () => cancel('key');
+	const onTouchStart = (event: TouchEvent) => {
+		const target = event.target instanceof Node ? event.target : null;
+		const isInsideList = target !== null && (trigger.contains(target) || host.panel()?.contains(target));
+		cancel(isInsideList ? 'taken' : 'touch');
+	};
+	const onVisibility = () => {
+		if (!isPageVisible()) {
+			cancel('hidden');
+		}
+	};
+
+	function listen() {
+		isListening = true;
+		startScrollY = window.scrollY;
+		document.addEventListener('pointermove', onPointerMove, { passive: true });
+		window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+		document.addEventListener('keydown', onKeyDown, true);
+		document.addEventListener('touchstart', onTouchStart, { passive: true });
+		document.addEventListener('visibilitychange', onVisibility);
+	}
+	function stopListening() {
+		if (!isListening) {
+			return;
+		}
+		isListening = false;
+		document.removeEventListener('pointermove', onPointerMove);
+		window.removeEventListener('scroll', onScroll, true);
+		document.removeEventListener('keydown', onKeyDown, true);
+		document.removeEventListener('touchstart', onTouchStart);
+		document.removeEventListener('visibilitychange', onVisibility);
+	}
+
+	const begin = () => {
+		listen();
+		machine.start();
+	};
+	// A tab opened in the background runs the sequence once it is looked at, not while nobody can see it.
+	const onFirstVisible = () => {
+		if (!isPageVisible()) {
+			return;
+		}
+		document.removeEventListener('visibilitychange', onFirstVisible);
+		begin();
+	};
+	if (isPageVisible()) {
+		begin();
+	} else {
+		document.addEventListener('visibilitychange', onFirstVisible);
+	}
+
+	return {
+		taken: () => cancel('taken'),
+		dispose() {
+			document.removeEventListener('visibilitychange', onFirstVisible);
+			cancel('dispose');
+			stopListening();
+			removePointer();
+			trigger.removeAttribute('data-ever-intro');
+		}
+	};
+}
+
+export { INTRO_RIPPLE_SIZE };

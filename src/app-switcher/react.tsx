@@ -1,0 +1,630 @@
+'use client';
+
+import {
+	type CSSProperties,
+	type KeyboardEvent as ReactKeyboardEvent,
+	type MouseEvent as ReactMouseEvent,
+	type PointerEvent as ReactPointerEvent,
+	useCallback,
+	useEffect,
+	useId,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState
+} from 'react';
+import { createPortal } from 'react-dom';
+
+import type { MarkColorInput } from '../mark/index.js';
+import { EverMark } from '../mark/react.js';
+import { type IntroHandle, startIntro } from './intro-dom.js';
+import { countColumns, isGridKey, isTypeaheadKey, moveInGrid, typeaheadIndex } from './keyboard.js';
+import {
+	type LinkOverrides,
+	resolveAddItem,
+	resolveEntries,
+	type SwitcherApp,
+	type SwitcherContext,
+	type SwitcherEntry,
+	type SwitcherEnvironment
+} from './links.js';
+import { createOpenController, type OpenController, type OpenState } from './open-controller.js';
+import { type PanelPlacement, placePanel } from './position.js';
+import { SWITCHER_STRINGS_EN, type SwitcherStrings } from './strings.js';
+
+export interface EverAppSwitcherProps {
+	/** The apps to list, in order: `EVER_APPS` from `@ever-co/ui/catalog` on Ever's sites, a host's own list elsewhere. */
+	apps: ReadonlyArray<SwitcherApp>;
+	/** The id of the site or app the person is in: it gets the check and the header figure takes its colours. */
+	current?: string;
+	/** `site` (default): a public website. `app`: inside an app (the gear shows, the first-visit sequence never runs). */
+	context?: SwitcherContext;
+	/** Picks each website's host for the environment. Default `prod`. */
+	environment?: SwitcherEnvironment;
+	/** Links from the host: `id=url` pairs in one string, or a map. They win over the catalog's. */
+	links?: LinkOverrides;
+	/** Translated lines by app id. */
+	lines?: Readonly<Record<string, string | undefined>>;
+	/** Translated interface strings. */
+	strings?: Partial<SwitcherStrings>;
+	/** In an app: the Ever Platform this deployment is connected to. Absent = self-hosted, on its own. */
+	platformUrl?: string | null;
+	/** Inside Ever Platform with an organization open. */
+	organizationHandle?: string | null;
+	/** In an app: the Apps settings page. The gear leads there. */
+	settingsHref?: string | null;
+	/** Replaces where the add item leads. */
+	addHref?: string;
+	/** In an app, an entry the deployment gives no link: listed as "Soon" (default) or left out. */
+	unlinked?: 'soon' | 'hide';
+	/** The first-visit sequence. Default: on for `site`, and always off for `app`. */
+	intro?: boolean;
+	/** Pins the light or dark look instead of following a `.dark` / `[data-theme="dark"]` ancestor. */
+	theme?: 'light' | 'dark';
+	/** The header figure's size in pixels. Default 32. */
+	markSize?: number;
+	/** The header figure's colours, when the current app is not an Ever product. */
+	mark?: MarkColorInput;
+	/** A class on the figure button. */
+	className?: string;
+	/** A class and a style on the popup: the place for the `--ever-sw-*` properties when they are not on `:root`. */
+	panelClassName?: string;
+	panelStyle?: CSSProperties;
+	/** Called before a cell's link is followed. Call `event.preventDefault()` to take over (a desktop shell opening the system browser). */
+	onNavigate?: (entry: SwitcherEntry, event: ReactMouseEvent<HTMLAnchorElement>) => void;
+}
+
+const CLOSE_ANIMATION_MS = 160;
+
+// useLayoutEffect warns on the server in React 18; the popup only exists in a browser.
+const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
+function prefersReducedMotion(): boolean {
+	return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function PlusIcon() {
+	return (
+		<svg className="ever-sw-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+			<path d="M8 3.25v9.5M3.25 8h9.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+		</svg>
+	);
+}
+
+function CheckIcon() {
+	return (
+		<svg className="ever-sw-check" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+			<path d="m3.5 8.5 3 3 6-7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+		</svg>
+	);
+}
+
+function GearIcon() {
+	return (
+		<svg className="ever-sw-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+			<circle cx="8" cy="8" r="2.1" stroke="currentColor" strokeWidth="1.4" />
+			<circle cx="8" cy="8" r="5.6" stroke="currentColor" strokeWidth="2.4" strokeDasharray="2.2 2.2" />
+			<circle cx="8" cy="8" r="4.4" stroke="currentColor" strokeWidth="1.4" />
+		</svg>
+	);
+}
+
+interface CellProps {
+	entry: SwitcherEntry;
+	index: number;
+	isActive: boolean;
+	chipText: string | undefined;
+	onPick: (entry: SwitcherEntry, event: ReactMouseEvent<HTMLAnchorElement>) => void;
+	onFocusCell: (index: number) => void;
+}
+
+function Cell({ entry, index, isActive, chipText, onPick, onFocusCell }: CellProps) {
+	const content = (
+		<>
+			<span className="ever-sw-tile">
+				<EverMark
+					from={entry.figure.from}
+					to={entry.figure.to}
+					via={entry.figure.via}
+					onDark={entry.figure.onDark}
+					size={22}
+					spin={false}
+					theme="light"
+				/>
+			</span>
+			<span className="ever-sw-text">
+				<span className="ever-sw-name">{entry.shortName}</span>
+				<span className="ever-sw-line">{entry.line}</span>
+			</span>
+			{chipText ? <span className="ever-sw-chip">{chipText}</span> : null}
+			{entry.isCurrent ? <CheckIcon /> : null}
+		</>
+	);
+	const shared = {
+		className: 'ever-sw-cell',
+		'aria-label': entry.ariaLabel,
+		'data-ever-sw-cell': index,
+		tabIndex: isActive ? 0 : -1,
+		onFocus: () => onFocusCell(index)
+	};
+	if (entry.href) {
+		return (
+			<a {...shared} href={entry.href} onClick={(event) => onPick(entry, event)}>
+				{content}
+			</a>
+		);
+	}
+	// Not a link: the app the person is in, or one that has no address here yet. Still reachable with the arrows,
+	// so a keyboard or screen reader user learns it is there.
+	return (
+		// biome-ignore lint/a11y/useValidAnchor: a disabled link is an anchor without href, role="link" and aria-disabled (ARIA Authoring Practices)
+		<a
+			{...shared}
+			role="link"
+			aria-disabled="true"
+			aria-current={entry.isCurrent ? 'page' : undefined}
+			data-state={entry.isCurrent ? 'current' : 'soon'}
+		>
+			{content}
+		</a>
+	);
+}
+
+interface PanelProps {
+	id: string;
+	state: OpenState;
+	entries: ReadonlyArray<SwitcherEntry>;
+	strings: SwitcherStrings;
+	context: SwitcherContext;
+	add: { label: string; ariaLabel: string; href: string };
+	settingsHref: string | null | undefined;
+	theme: 'light' | 'dark' | undefined;
+	className: string | undefined;
+	style: CSSProperties | undefined;
+	trigger: () => HTMLButtonElement | null;
+	setPanel: (element: HTMLDivElement | null) => void;
+	controller: OpenController;
+	onPick: (entry: SwitcherEntry, event: ReactMouseEvent<HTMLAnchorElement>) => void;
+	onClose: (returnFocus: boolean) => void;
+}
+
+function Panel({
+	id,
+	state,
+	entries,
+	strings,
+	context,
+	add,
+	settingsHref,
+	theme,
+	className,
+	style,
+	trigger,
+	setPanel,
+	controller,
+	onPick,
+	onClose
+}: PanelProps) {
+	const panelRef = useRef<HTMLDivElement | null>(null);
+	const [placement, setPlacement] = useState<PanelPlacement | null>(null);
+	const currentIndex = entries.findIndex((entry) => entry.isCurrent);
+	const [activeIndex, setActiveIndex] = useState(currentIndex >= 0 ? currentIndex : 0);
+
+	const cells = useCallback(() => Array.from(panelRef.current?.querySelectorAll<HTMLElement>('[data-ever-sw-cell]') ?? []), []);
+
+	// Under the figure, inside the window, as tall as the room below allows. Re-placed on scroll and resize.
+	useBrowserLayoutEffect(() => {
+		let frame = 0;
+		const place = () => {
+			const panel = panelRef.current;
+			const anchor = trigger();
+			if (!panel || !anchor) {
+				return;
+			}
+			setPlacement(
+				placePanel(
+					anchor.getBoundingClientRect(),
+					{ width: document.documentElement.clientWidth, height: window.innerHeight },
+					{ width: panel.offsetWidth, height: panel.offsetHeight }
+				)
+			);
+		};
+		const schedule = () => {
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(place);
+		};
+		place();
+		window.addEventListener('resize', schedule);
+		window.addEventListener('scroll', schedule, { capture: true, passive: true });
+		return () => {
+			cancelAnimationFrame(frame);
+			window.removeEventListener('resize', schedule);
+			window.removeEventListener('scroll', schedule, true);
+		};
+	}, [trigger]);
+
+	// A press moves focus into the list; hover and the first-visit sequence never do.
+	const isPinned = state.open && state.reason === 'press';
+	useEffect(() => {
+		const panel = panelRef.current;
+		if (!isPinned || !panel || panel.contains(document.activeElement)) {
+			return;
+		}
+		cells()[activeIndex]?.focus({ preventScroll: false });
+		// Only when the list gets pinned: moving the active cell must not pull focus back.
+		// biome-ignore lint/correctness/useExhaustiveDependencies: see above
+	}, [isPinned, cells]);
+
+	const focusCell = (index: number) => {
+		setActiveIndex(index);
+		cells()[index]?.focus();
+	};
+
+	const handleGridKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+		const list = cells();
+		if (isGridKey(event.key)) {
+			event.preventDefault();
+			const columns = countColumns(list.map((cell) => cell.getBoundingClientRect().top));
+			focusCell(moveInGrid(event.key, activeIndex, list.length, columns));
+			return;
+		}
+		if (event.key === ' ') {
+			// Space follows a link here as Enter does; on a cell that is not a link it does nothing.
+			event.preventDefault();
+			const cell = list[activeIndex];
+			if (cell instanceof HTMLAnchorElement && cell.href) {
+				cell.click();
+			}
+			return;
+		}
+		if (isTypeaheadKey(event)) {
+			const next = typeaheadIndex(
+				event.key,
+				activeIndex,
+				entries.map((entry) => entry.shortName)
+			);
+			if (next !== activeIndex) {
+				event.preventDefault();
+				focusCell(next);
+			}
+		}
+	};
+
+	// Tab walks grid → footer row → on, past the figure; Shift+Tab from the grid goes back to the figure.
+	const handlePanelKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+		if (event.key !== 'Tab') {
+			return;
+		}
+		const panel = panelRef.current;
+		if (!panel) {
+			return;
+		}
+		const stops = Array.from(panel.querySelectorAll<HTMLElement>('a[href], [tabindex="0"]')).filter((element) => element.tabIndex === 0);
+		const position = stops.indexOf(document.activeElement as HTMLElement);
+		if (event.shiftKey && position <= 0) {
+			event.preventDefault();
+			trigger()?.focus();
+			return;
+		}
+		if (!event.shiftKey && position === stops.length - 1) {
+			// Focus goes to the figure and the browser's own Tab then moves on from there: the page order holds.
+			trigger()?.focus();
+			onClose(false);
+		}
+	};
+
+	const chipText = (entry: SwitcherEntry) => {
+		if (entry.chip === 'soon') {
+			return strings.soon;
+		}
+		return entry.chip === 'beta' ? strings.beta : undefined;
+	};
+
+	const position: CSSProperties = placement
+		? {
+				left: placement.left,
+				top: placement.top,
+				maxHeight: placement.maxHeight,
+				transformOrigin: `${placement.originX}px ${placement.originY}px`,
+				visibility: placement.anchored ? undefined : 'hidden'
+			}
+		: { left: 0, top: 0, visibility: 'hidden' };
+
+	return (
+		<div
+			ref={(element) => {
+				panelRef.current = element;
+				setPanel(element);
+			}}
+			id={id}
+			role="dialog"
+			aria-label={strings.title}
+			className={className ? `ever-sw-panel ${className}` : 'ever-sw-panel'}
+			data-state={state.open ? 'open' : 'closed'}
+			data-side={placement?.side}
+			data-theme={theme}
+			data-context={context}
+			style={{ ...style, ...position }}
+			onPointerEnter={(event) => controller.pointerEnter(event.pointerType)}
+			onPointerLeave={(event) => controller.pointerLeave(event.pointerType)}
+			onKeyDown={handlePanelKeyDown}
+		>
+			<div className="ever-sw-title" aria-hidden="true">
+				{strings.title}
+			</div>
+			<nav className="ever-sw-body" aria-label={strings.listLabel}>
+				{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: the list is the roving-tabindex container; its cells are the controls */}
+				<ul className="ever-sw-grid" onKeyDown={handleGridKeyDown}>
+					{entries.map((entry, index) => (
+						<li key={entry.id} className="ever-sw-item">
+							<Cell
+								entry={entry}
+								index={index}
+								isActive={index === activeIndex}
+								chipText={chipText(entry)}
+								onPick={onPick}
+								onFocusCell={setActiveIndex}
+							/>
+						</li>
+					))}
+				</ul>
+			</nav>
+			<div className="ever-sw-footer">
+				<a
+					className="ever-sw-add"
+					href={add.href}
+					aria-label={add.ariaLabel === add.label ? undefined : add.ariaLabel}
+					onClick={() => onClose(false)}
+				>
+					<PlusIcon />
+					<span>{add.label}</span>
+				</a>
+				{context === 'app' && settingsHref ? (
+					<a
+						className="ever-sw-gear"
+						href={settingsHref}
+						aria-label={strings.settings}
+						title={strings.settings}
+						onClick={() => onClose(false)}
+					>
+						<GearIcon />
+					</a>
+				) : null}
+			</div>
+		</div>
+	);
+}
+
+/**
+ * The Ever app switcher: the turning figure in front of a site's or an app's name, and the list it opens. Every
+ * Ever platform and app in two columns, the one the person is in checked, an add item under them, and inside
+ * apps a gear. A pick replaces the page in the same tab.
+ *
+ * Opens on hover with a mouse (120 ms in, 200 ms out), pins on click or tap, closes on Escape or a click
+ * outside. On a visitor's first page load of a public site it shows itself once: a drawn pointer presses the
+ * figure, the list opens for a moment and closes. Safe to render on the server: nothing touches `window` until
+ * the browser runs its effects, and the list itself is only rendered once it opens.
+ *
+ * Needs `@ever-co/ui/styles.css`.
+ */
+export function EverAppSwitcher({
+	apps,
+	current,
+	context = 'site',
+	environment = 'prod',
+	links,
+	lines,
+	strings: stringOverrides,
+	platformUrl,
+	organizationHandle,
+	settingsHref,
+	addHref,
+	unlinked,
+	intro,
+	theme,
+	markSize = 32,
+	mark,
+	className,
+	panelClassName,
+	panelStyle,
+	onNavigate
+}: EverAppSwitcherProps) {
+	const [state, setState] = useState<OpenState>({ open: false, reason: 'press' });
+	const [isLingering, setLingering] = useState(false);
+	const triggerRef = useRef<HTMLButtonElement | null>(null);
+	const markRef = useRef<SVGSVGElement | null>(null);
+	const panelRef = useRef<HTMLDivElement | null>(null);
+	const controllerRef = useRef<OpenController | null>(null);
+	const introRef = useRef<IntroHandle | null>(null);
+	const panelId = `ever-sw-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+
+	if (controllerRef.current === null) {
+		controllerRef.current = createOpenController(setState);
+	}
+	const controller = controllerRef.current;
+
+	const strings = useMemo(() => ({ ...SWITCHER_STRINGS_EN, ...stringOverrides }), [stringOverrides]);
+	const entries = useMemo(
+		() => resolveEntries({ apps, context, environment, links, current, lines, unlinked, strings }),
+		[apps, context, environment, links, current, lines, unlinked, strings]
+	);
+	const add = useMemo(() => {
+		const item = resolveAddItem({ apps, context, environment, platformUrl, organizationHandle, settingsHref, strings });
+		return addHref ? { ...item, href: addHref } : item;
+	}, [apps, context, environment, platformUrl, organizationHandle, settingsHref, strings, addHref]);
+
+	useEffect(() => () => controller.dispose(), [controller]);
+
+	// The list stays in the page while it folds back into the figure, then leaves it.
+	useEffect(() => {
+		if (state.open) {
+			setLingering(true);
+			return;
+		}
+		if (prefersReducedMotion()) {
+			setLingering(false);
+			return;
+		}
+		const timer = setTimeout(() => setLingering(false), CLOSE_ANIMATION_MS);
+		return () => clearTimeout(timer);
+	}, [state.open]);
+
+	const close = useCallback(
+		(returnFocus: boolean) => {
+			if (returnFocus) {
+				triggerRef.current?.focus({ preventScroll: true });
+			}
+			controller.dismiss();
+		},
+		[controller]
+	);
+
+	// Escape and a press outside close the list. Focus returns to the figure when it was inside the list.
+	useEffect(() => {
+		if (!state.open) {
+			return;
+		}
+		const isInside = (node: EventTarget | null) =>
+			node instanceof Node && (panelRef.current?.contains(node) || triggerRef.current?.contains(node));
+		const handlePointerDown = (event: PointerEvent) => {
+			if (isInside(event.target)) {
+				return;
+			}
+			const hadFocus = panelRef.current?.contains(document.activeElement) ?? false;
+			controller.dismiss();
+			if (hadFocus) {
+				// After the press has had its own effect on focus: only when it landed on nothing.
+				setTimeout(() => {
+					if (!document.activeElement || document.activeElement === document.body) {
+						triggerRef.current?.focus({ preventScroll: true });
+					}
+				}, 0);
+			}
+		};
+		const handleKeyDown = (event: KeyboardEvent) => {
+			if (event.key === 'Escape') {
+				close(isInside(document.activeElement) === true);
+			}
+		};
+		document.addEventListener('pointerdown', handlePointerDown, true);
+		document.addEventListener('keydown', handleKeyDown);
+		return () => {
+			document.removeEventListener('pointerdown', handlePointerDown, true);
+			document.removeEventListener('keydown', handleKeyDown);
+		};
+	}, [state.open, close, controller]);
+
+	// The first-visit sequence: public sites only, once per visitor, never in an app.
+	const isIntroOn = context === 'site' && intro !== false;
+	useEffect(() => {
+		const trigger = triggerRef.current;
+		if (!isIntroOn || !trigger) {
+			return;
+		}
+		const handle = startIntro({
+			trigger,
+			mark: () => markRef.current,
+			panel: () => panelRef.current,
+			open: () => controller.showIntro(),
+			close: () => controller.endIntro(),
+			hasShown: () => controller.hasShown()
+		});
+		introRef.current = handle;
+		return () => {
+			handle.dispose();
+			introRef.current = null;
+		};
+	}, [isIntroOn, controller]);
+
+	// The visitor hovered or pressed: the drawn pointer goes, the list is theirs.
+	useEffect(() => {
+		if (state.open && state.reason !== 'intro') {
+			introRef.current?.taken();
+		}
+	}, [state]);
+
+	const handleTriggerClick = () => {
+		const wasPinned = state.open && state.reason === 'press';
+		controller.triggerClick();
+		if (wasPinned) {
+			triggerRef.current?.focus({ preventScroll: true });
+		}
+	};
+
+	const handleTriggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+		if (event.key === 'ArrowDown' && !(state.open && state.reason === 'press')) {
+			event.preventDefault();
+			controller.triggerClick();
+			return;
+		}
+		if (event.key === 'Tab' && !event.shiftKey && state.open) {
+			// The list sits at the end of the page; Tab from the figure enters it all the same.
+			const active = panelRef.current?.querySelector<HTMLElement>('[data-ever-sw-cell][tabindex="0"]');
+			if (active) {
+				event.preventDefault();
+				active.focus();
+			}
+		}
+	};
+
+	const handlePick = useCallback(
+		(entry: SwitcherEntry, event: ReactMouseEvent<HTMLAnchorElement>) => {
+			onNavigate?.(entry, event);
+			controller.dismiss();
+		},
+		[onNavigate, controller]
+	);
+
+	const getTrigger = useCallback(() => triggerRef.current, []);
+	const setPanel = useCallback((element: HTMLDivElement | null) => {
+		panelRef.current = element;
+	}, []);
+
+	const isPanelMounted = state.open || isLingering;
+
+	return (
+		<>
+			<button
+				ref={triggerRef}
+				type="button"
+				className={className ? `ever-sw-trigger ${className}` : 'ever-sw-trigger'}
+				aria-label={strings.triggerLabel}
+				aria-haspopup="dialog"
+				aria-expanded={state.open}
+				aria-controls={isPanelMounted ? panelId : undefined}
+				data-state={state.open ? 'open' : 'closed'}
+				onClick={handleTriggerClick}
+				onKeyDown={handleTriggerKeyDown}
+				onPointerEnter={(event: ReactPointerEvent) => controller.pointerEnter(event.pointerType)}
+				onPointerLeave={(event: ReactPointerEvent) => controller.pointerLeave(event.pointerType)}
+			>
+				<EverMark ref={markRef} app={current} {...mark} size={markSize} theme={theme} />
+			</button>
+			{isPanelMounted
+				? createPortal(
+						<Panel
+							id={panelId}
+							state={state}
+							entries={entries}
+							strings={strings}
+							context={context}
+							add={add}
+							settingsHref={settingsHref}
+							theme={theme}
+							className={panelClassName}
+							style={panelStyle}
+							trigger={getTrigger}
+							setPanel={setPanel}
+							controller={controller}
+							onPick={handlePick}
+							onClose={close}
+						/>,
+						document.body
+					)
+				: null}
+		</>
+	);
+}
+
+export type { SwitcherApp, SwitcherContext, SwitcherEntry, SwitcherEnvironment } from './links.js';
+export type { SwitcherStrings } from './strings.js';

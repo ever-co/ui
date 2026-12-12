@@ -1,0 +1,61 @@
+/*
+ * The live Ever figure (@ever-co/ui/mark). The figure turns once in nine seconds and stands still under reduced
+ * motion. Its two stops come from the inline --em-* properties its markup carries; on a dark background
+ * (.dark or [data-theme='dark'] on an ancestor, or data-theme='dark' on the figure) the dark pair is used when
+ * the figure has one. Only `rotate` and `scale` move: no layout shift.
+ */
+.ever-mark {
+	--ever-mark-from: var(--em-lf);
+	--ever-mark-to: var(--em-lt);
+	flex-shrink: 0;
+	transform-origin: center;
+}
+
+:where(.dark, [data-theme='dark']) .ever-mark:not([data-theme='light']),
+.ever-mark[data-theme='dark'] {
+	--ever-mark-from: var(--em-df, var(--em-lf));
+	--ever-mark-to: var(--em-dt, var(--em-lt));
+}
+
+.ever-mark[data-spin='true'] {
+	animation: ever-mark-spin 9s linear infinite;
+}
+
+.ever-mark[data-bumping='true'] {
+	animation: ever-mark-bump 250ms cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+
+.ever-mark[data-spin='true'][data-bumping='true'] {
+	animation:
+		ever-mark-spin 9s linear infinite,
+		ever-mark-bump 250ms cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+
+@keyframes ever-mark-spin {
+	to {
+		rotate: 360deg;
+	}
+}
+
+@keyframes ever-mark-bump {
+	0% {
+		scale: 1;
+	}
+	40% {
+		scale: 1.18;
+	}
+	80% {
+		scale: 0.985;
+	}
+	100% {
+		scale: 1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ever-mark[data-spin='true'],
+	.ever-mark[data-bumping='true'],
+	.ever-mark[data-spin='true'][data-bumping='true'] {
+		animation: none;
+	}
+}
