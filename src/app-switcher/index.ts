@@ -24,7 +24,7 @@ export {
 	pickIntroVariant
 } from './intro.js';
 export { type IntroHandle, type IntroHost, startIntro } from './intro-dom.js';
-export { countColumns, type GridKey, isGridKey, isTypeaheadKey, moveInGrid, typeaheadIndex } from './keyboard.js';
+export { countColumns, type GridKey, isGridKey, isTypeaheadKey, moveInGrid, moveInSections, typeaheadIndex } from './keyboard.js';
 export {
 	type AddItem,
 	DEFAULT_SETTINGS_PATH,
@@ -37,11 +37,14 @@ export {
 	type ResolveEntriesOptions,
 	resolveAddItem,
 	resolveEntries,
+	resolveYourApps,
 	SETTINGS_ADD_ANCHOR,
 	type SwitcherApp,
 	type SwitcherContext,
 	type SwitcherEntry,
-	type SwitcherEnvironment
+	type SwitcherEnvironment,
+	safeAddress,
+	type YourApp
 } from './links.js';
 export {
 	createOpenController,
@@ -54,13 +57,59 @@ export {
 export { PANEL_GAP, PANEL_MARGIN_X, PANEL_PADDING, type PanelPlacement, placePanel, type RectLike } from './position.js';
 export {
 	ANONYMOUS_USER,
+	type BrowserPrefsStore,
+	createAccountPrefsStore,
 	createBrowserPrefsStore,
+	createMirroredPrefsStore,
+	createStandalonePrefsStore,
 	EMPTY_PREFS,
+	hasPrefs,
+	type KeyValueStorage,
+	type LauncherPlacement,
 	type LauncherPrefs,
 	type LauncherPrefsStore,
 	PrefsConflictError,
+	type PrefsTransport,
 	prefsKey,
-	sanitizePrefs
+	sanitizePrefs,
+	tolerantStorage
 } from './prefs.js';
+export {
+	type ConnectLaterOptions,
+	type ConnectOutcome,
+	connectLater,
+	connectOfferKey,
+	mergeOnConnect,
+	type PrefsField,
+	type PrefsMerge
+} from './prefs-connect.js';
+export {
+	createPrefsSession,
+	type PrefsChange,
+	type PrefsSession,
+	type PrefsSessionOptions,
+	type PrefsSnapshot,
+	type PrefsStatus
+} from './prefs-session.js';
+export {
+	arrangeEntries,
+	type RailZones,
+	type ResolveSectionsOptions,
+	resolveRailZones,
+	resolveSections,
+	type SwitcherSection,
+	splitPinned
+} from './sections.js';
+export {
+	moveEntry,
+	moveEntryBy,
+	PIN_LIMIT,
+	resetPrefs,
+	type SettingsRow,
+	setHidden,
+	setPinned,
+	setPlacement,
+	settingsRows
+} from './settings.js';
 export { SWITCHER_STRINGS_EN, type SwitcherStrings } from './strings.js';
 export { systemTimers, type TimerApi } from './timers.js';

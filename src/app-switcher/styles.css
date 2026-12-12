@@ -191,6 +191,34 @@
 	opacity: 1;
 }
 
+/* Inside an app the list has up to three grids (Pinned, Ever apps, Your apps), each under a small heading. */
+.ever-sw-panel .ever-sw-heading {
+	margin: 0;
+	padding: 8px 8px 4px;
+	color: var(--ever-sw-muted, var(--_muted));
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 16px;
+}
+
+.ever-sw-panel .ever-sw-section:first-child .ever-sw-heading {
+	padding-top: 2px;
+}
+
+/* A person's own app on the tile: its picture, or its first letter. */
+.ever-sw-picture {
+	display: block;
+	border-radius: 5px;
+	object-fit: cover;
+}
+
+.ever-sw-letter {
+	color: #3f3f46;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1;
+}
+
 .ever-sw-panel .ever-sw-grid {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);

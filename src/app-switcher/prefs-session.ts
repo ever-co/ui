@@ -1,0 +1,226 @@
+import {
+	ANONYMOUS_USER,
+	type BrowserPrefsStore,
+	createBrowserPrefsStore,
+	EMPTY_PREFS,
+	hasPrefs,
+	type LauncherPrefs,
+	type LauncherPrefsStore,
+	PrefsConflictError,
+	prefsKey,
+	sanitizePrefs
+} from './prefs.js';
+
+/** `idle`: nothing read yet. `offline`: the backend could not be read, so this browser's copy is in use. */
+export type PrefsStatus = 'idle' | 'loading' | 'ready' | 'offline';
+
+/** A change to the set, as a function, so it can be made again on a newer set after a version conflict. */
+export type PrefsChange = (prefs: LauncherPrefs) => LauncherPrefs;
+
+export interface PrefsSnapshot {
+	prefs: LauncherPrefs;
+	status: PrefsStatus;
+	/** Where writes go right now. `browser` when signed out, and while the backend cannot be read. */
+	mode: LauncherPrefsStore['mode'];
+}
+
+export interface PrefsSessionOptions {
+	/** The signed-in person's id. Absent or empty: a signed-out visitor. */
+	userId?: string | null;
+	/** Where a signed-in person's set is kept: an account or a standalone store. Absent: this browser only. */
+	store?: LauncherPrefsStore | null;
+	/** This browser's copy. Default: `localStorage`. Null: keep nothing in the browser. */
+	browser?: BrowserPrefsStore | null;
+	/** Told about a read or a write that failed. */
+	onError?: (error: unknown) => void;
+}
+
+export interface PrefsSession {
+	/** The same object until something changes (fits React's `useSyncExternalStore`). */
+	snapshot(): PrefsSnapshot;
+	subscribe(listener: () => void): () => void;
+	/** Reads the set. Never rejects: a backend that cannot be read gives the browser's copy and `offline`. */
+	load(): Promise<LauncherPrefs>;
+	/** Makes a change, shows it at once and stores it. Rejects when it could not be stored; the change is then undone. */
+	update(change: PrefsChange): Promise<LauncherPrefs>;
+	/** Back to the default: nothing hidden, pinned or moved, no placement. */
+	reset(): Promise<LauncherPrefs>;
+	dispose(): void;
+}
+
+const MAX_CONFLICT_RETRIES = 3;
+
+/**
+ * One person's preferences on one page, with the rules of PLAN §2.8 built in:
+ *
+ * - The first paint uses this person's own key in this browser, or the default. Never another person's.
+ * - A failed read never leads to a write to the backend: until a read succeeds, changes stay in this browser.
+ * - Only the signed-out key (`ever-launcher:anon`) is ever copied into a signed-in person's set, once, and only
+ *   when that person has no set yet (version 0).
+ * - A version conflict is settled by reading the newer set and making the same change on top of it.
+ */
+export function createPrefsSession(options: PrefsSessionOptions = {}): PrefsSession {
+	const userId = options.userId || ANONYMOUS_USER;
+	const browser = options.browser === null ? null : (options.browser ?? createBrowserPrefsStore());
+	const backend = userId === ANONYMOUS_USER ? null : (options.store ?? null);
+	const listeners = new Set<() => void>();
+	const pending: PrefsChange[] = [];
+
+	let confirmed: LauncherPrefs = browser?.peek(userId) ?? EMPTY_PREFS;
+	let status: PrefsStatus = 'idle';
+	let isBackendRead = false;
+	let loading: Promise<LauncherPrefs> | null = null;
+	let chain: Promise<unknown> = Promise.resolve();
+	let isDisposed = false;
+
+	const apply = (change: PrefsChange, base: LauncherPrefs): LauncherPrefs => ({
+		...(sanitizePrefs(change(base)) ?? EMPTY_PREFS),
+		version: base.version
+	});
+	const view = (): LauncherPrefs => pending.reduce((prefs, change) => apply(change, prefs), confirmed);
+	const mode = (): LauncherPrefsStore['mode'] => (backend && status !== 'offline' ? backend.mode : 'browser');
+	const takeSnapshot = (): PrefsSnapshot => ({ prefs: view(), status, mode: mode() });
+	let snapshot = takeSnapshot();
+	const publish = () => {
+		snapshot = takeSnapshot();
+		if (!isDisposed) {
+			for (const listener of [...listeners]) {
+				listener();
+			}
+		}
+	};
+
+	// Only the signed-out key may be copied into a person's set: once, and only when they have none.
+	const adoptAnonymous = async (): Promise<LauncherPrefs | null> => {
+		const anonymous = browser?.peek(ANONYMOUS_USER);
+		if (!backend || !browser || !hasPrefs(anonymous)) {
+			return null;
+		}
+		try {
+			const stored = await backend.write(userId, { ...anonymous, version: 0 }, 0);
+			browser.remove(ANONYMOUS_USER);
+			return stored;
+		} catch (error) {
+			if (error instanceof PrefsConflictError) {
+				// A set was saved meanwhile, in another tab or on another device: it stands, nothing is copied.
+				return error.stored ?? (await backend.read(userId));
+			}
+			// The copy waits for the next load; the person starts from the default.
+			options.onError?.(error);
+			return null;
+		}
+	};
+
+	const load = (): Promise<LauncherPrefs> => {
+		if (loading) {
+			return loading;
+		}
+		status = 'loading';
+		publish();
+		const run = async (): Promise<LauncherPrefs> => {
+			if (!backend) {
+				confirmed = browser?.peek(userId) ?? EMPTY_PREFS;
+				status = 'ready';
+			} else {
+				try {
+					let stored = await backend.read(userId);
+					isBackendRead = true;
+					if (!stored || stored.version === 0) {
+						stored = (await adoptAnonymous()) ?? stored;
+					}
+					confirmed = stored ?? EMPTY_PREFS;
+					browser?.put(userId, confirmed);
+					status = 'ready';
+				} catch (error) {
+					isBackendRead = false;
+					status = 'offline';
+					confirmed = browser?.peek(userId) ?? confirmed;
+					options.onError?.(error);
+				}
+			}
+			loading = null;
+			publish();
+			return view();
+		};
+		loading = run();
+		return loading;
+	};
+
+	const store = async (change: PrefsChange): Promise<LauncherPrefs> => {
+		if (backend && isBackendRead) {
+			let base = confirmed;
+			for (let attempt = 0; ; attempt += 1) {
+				try {
+					const stored = await backend.write(userId, apply(change, base), base.version);
+					browser?.put(userId, stored);
+					return stored;
+				} catch (error) {
+					if (!(error instanceof PrefsConflictError) || attempt >= MAX_CONFLICT_RETRIES) {
+						throw error;
+					}
+					// Changed elsewhere: what is stored now is the base, and the same change is made on top of it.
+					base = error.stored ?? (await backend.read(userId)) ?? EMPTY_PREFS;
+				}
+			}
+		}
+		// Signed out, no backend, or a backend that could not be read: this browser, under this person's own key.
+		const base = browser?.peek(userId) ?? confirmed;
+		const next = { ...apply(change, base), version: base.version + 1 };
+		browser?.put(userId, next);
+		return next;
+	};
+
+	const update = (change: PrefsChange): Promise<LauncherPrefs> => {
+		pending.push(change);
+		publish();
+		const result = chain.then(async () => {
+			try {
+				if (status === 'idle' || status === 'loading') {
+					await load();
+				}
+				confirmed = await store(change);
+			} catch (error) {
+				options.onError?.(error);
+				throw error;
+			} finally {
+				pending.splice(pending.indexOf(change), 1);
+				publish();
+			}
+			return view();
+		});
+		chain = result.catch(() => undefined);
+		return result;
+	};
+
+	// Another tab of this browser stored this person's set: show it here too.
+	const onStorage = (event: StorageEvent) => {
+		if (event.key === prefsKey(userId) && browser) {
+			confirmed = browser.peek(userId) ?? EMPTY_PREFS;
+			publish();
+		}
+	};
+	const canListen = typeof window !== 'undefined' && typeof window.addEventListener === 'function';
+	if (canListen) {
+		window.addEventListener('storage', onStorage);
+	}
+
+	return {
+		snapshot: () => snapshot,
+		subscribe(listener) {
+			listeners.add(listener);
+			return () => {
+				listeners.delete(listener);
+			};
+		},
+		load,
+		update,
+		reset: () => update((prefs) => ({ ...EMPTY_PREFS, version: prefs.version })),
+		dispose() {
+			isDisposed = true;
+			listeners.clear();
+			if (canListen) {
+				window.removeEventListener('storage', onStorage);
+			}
+		}
+	};
+}

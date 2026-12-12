@@ -13,7 +13,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const BUDGETS = {
 	'app-switcher/react (list, figure, first-visit sequence)': { entry: ['app-switcher/react.js'], limit: 15 * 1024 },
 	'app-switcher/react + catalog (what an Ever site ships)': { entry: ['app-switcher/react.js', 'catalog/index.js'], limit: 15 * 1024 },
-	'app-switcher (core only, no renderer)': { entry: ['app-switcher/index.js'], limit: 8 * 1024 },
+	// The whole core: an app's settings page loads all of it (preferences, stores, settings logic). A site does not.
+	'app-switcher (the whole core, no renderer)': { entry: ['app-switcher/index.js'], limit: 12 * 1024 },
 	'mark/react (the figure alone)': { entry: ['mark/react.js'], limit: 4 * 1024 }
 };
 

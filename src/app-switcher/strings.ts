@@ -21,6 +21,10 @@ export interface SwitcherStrings {
 	addHere: string;
 	/** The gear, inside apps only. */
 	settings: string;
+	/** Section headings inside apps. */
+	pinned: string;
+	everApps: string;
+	yourApps: string;
 }
 
 export const SWITCHER_STRINGS_EN: SwitcherStrings = {
@@ -34,5 +38,8 @@ export const SWITCHER_STRINGS_EN: SwitcherStrings = {
 	add: 'Add',
 	addInPlatform: 'Add your own apps in Ever Platform',
 	addHere: 'Add an app',
-	settings: 'Apps settings'
+	settings: 'Apps settings',
+	pinned: 'Pinned',
+	everApps: 'Ever apps',
+	yourApps: 'Your apps'
 };

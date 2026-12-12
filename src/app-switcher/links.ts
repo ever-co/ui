@@ -75,11 +75,18 @@ export interface SwitcherEntry {
 	shortName: string;
 	name: string;
 	line: string;
-	figure: EverFigure;
+	/** An Ever product's colours. A person's own app has none: it shows its picture, or its first letter. */
+	figure?: EverFigure;
+	/** A person's own app: its picture (an http(s) address, a path on this host, or a `data:image` address). */
+	icon?: string;
+	/** `ever`: from the catalog. `yours`: one of the person's own apps, passed by the host. */
+	group: 'ever' | 'yours';
 	/** Where the cell leads, in the same tab. Absent = not a link ("Soon", or the app the person is in). */
 	href?: string;
 	isCurrent: boolean;
 	chip?: 'soon' | 'beta';
+	/** The chip's text: "Soon", "Beta", or the word a host gave one of the person's own apps ("Deploying"). */
+	chipLabel?: string;
 	/**
 	 * "Ever Gauzy: ERP, CRM and HR in one app", plus ", Beta", ", Soon" or ", current". A comma, not brackets:
 	 * the words on screen must be found in the name (WCAG 2.5.3), and checkers leave bracketed text out of it.
@@ -155,6 +162,7 @@ export function resolveEntries(options: ResolveEntriesOptions): SwitcherEntry[] 
 			name: app.name,
 			line,
 			figure: app.figure,
+			group: 'ever',
 			isCurrent,
 			ariaLabel: `${app.name}: ${line}`
 		};
@@ -164,11 +172,86 @@ export function resolveEntries(options: ResolveEntriesOptions): SwitcherEntry[] 
 			entry.href = link;
 			if (app.status === 'beta') {
 				entry.chip = 'beta';
+				entry.chipLabel = strings.beta;
 				entry.ariaLabel += `, ${strings.beta}`;
 			}
 		} else {
 			entry.chip = 'soon';
+			entry.chipLabel = strings.soon;
 			entry.ariaLabel += `, ${strings.soon}`;
+		}
+		entries.push(entry);
+	}
+	return entries;
+}
+
+/** One of the person's own apps, as the host passes it (PLAN §2.4 "Your apps"). */
+export interface YourApp {
+	id: string;
+	name: string;
+	/** The short name printed in the list. Default: the name. */
+	shortName?: string;
+	line?: string;
+	/** Where it opens: an http(s) address or a path on this host. Absent = listed, not a link. */
+	href?: string | null;
+	/** Its picture: an http(s) address, a path on this host, or a `data:image` address. */
+	icon?: string | null;
+	/** A word for its state, shown as a chip ("Deploying"). */
+	chip?: string | null;
+}
+
+/** An address a cell or a picture may use: http(s), or a path on this host. Anything else is dropped. */
+export function safeAddress(value: string | null | undefined, allowImageData = false): string | undefined {
+	const text = (value ?? '').trim();
+	if (!text) {
+		return undefined;
+	}
+	if (text.startsWith('/') && !text.startsWith('//')) {
+		return text;
+	}
+	if (allowImageData && /^data:image\/(png|jpeg|gif|webp|svg\+xml|avif|x-icon)[;,]/i.test(text)) {
+		return text;
+	}
+	return httpUrl(text);
+}
+
+/** The person's own apps as cells. The one whose id is `current` is checked and is not a link. */
+export function resolveYourApps(
+	yourApps: ReadonlyArray<YourApp> | null | undefined,
+	options: { current?: string; strings?: Partial<SwitcherStrings> } = {}
+): SwitcherEntry[] {
+	const strings = { ...SWITCHER_STRINGS_EN, ...options.strings };
+	const entries: SwitcherEntry[] = [];
+	const seen = new Set<string>();
+	for (const app of yourApps ?? []) {
+		if (!app?.id || !app.name || seen.has(app.id)) {
+			continue;
+		}
+		seen.add(app.id);
+		const isCurrent = app.id === options.current;
+		const line = app.line ?? '';
+		const entry: SwitcherEntry = {
+			id: app.id,
+			shortName: app.shortName || app.name,
+			name: app.name,
+			line,
+			group: 'yours',
+			isCurrent,
+			ariaLabel: line ? `${app.name}: ${line}` : app.name
+		};
+		const icon = safeAddress(app.icon, true);
+		if (icon) {
+			entry.icon = icon;
+		}
+		if (app.chip) {
+			entry.chipLabel = app.chip;
+			entry.ariaLabel += `, ${app.chip}`;
+		}
+		const href = safeAddress(app.href);
+		if (isCurrent) {
+			entry.ariaLabel += `, ${strings.current}`;
+		} else if (href) {
+			entry.href = href;
 		}
 		entries.push(entry);
 	}
