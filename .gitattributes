@@ -1,3 +1,8 @@
+# One line ending on every system: a Windows checkout would otherwise turn every file to CRLF and fail the lint.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+
 # What a site gets when it installs a release tag straight from Git: the built package, not the workshop.
 /src export-ignore
 /tests export-ignore
