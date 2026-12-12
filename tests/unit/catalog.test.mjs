@@ -128,6 +128,59 @@ test('every product has its own tile: near-black, a light hairline, a white figu
 	assert.equal(backgrounds.size, EVER_APPS.length);
 });
 
+test('each product is also its own module, named EVER_<ID>, with the same data as the list', async () => {
+	const each = await import('../../dist/esm/catalog/apps/index.js');
+	assert.deepEqual(Object.keys(each).sort(), EVER_APPS.map((app) => `EVER_${app.id.toUpperCase()}`).sort());
+	for (const app of EVER_APPS) {
+		assert.deepEqual(each[`EVER_${app.id.toUpperCase()}`], app, app.id);
+		const own = await import(`../../dist/esm/catalog/apps/${app.id}.js`);
+		assert.deepEqual(Object.keys(own), [`EVER_${app.id.toUpperCase()}`]);
+		assert.equal(own[`EVER_${app.id.toUpperCase()}`], each[`EVER_${app.id.toUpperCase()}`]);
+	}
+	// The barrel lists them in display order, so a site that copies the line keeps the order.
+	const barrel = readFileSync(new URL('dist/esm/catalog/apps/index.js', root), 'utf8');
+	assert.deepEqual(
+		[...barrel.matchAll(/EVER_([A-Z_]+)/g)].map((match) => match[1].toLowerCase()).filter((id, index, all) => all.indexOf(id) === index),
+		EVER_APPS.map((app) => app.id)
+	);
+});
+
+test('the catalog and the colour tables are frozen all the way down: no consumer can change what the others read', async () => {
+	const tokens = await import('../../dist/esm/tokens/index.js');
+	const each = await import('../../dist/esm/catalog/apps/index.js');
+	const isDeepFrozen = (value) =>
+		value === null || typeof value !== 'object' || (Object.isFrozen(value) && Object.values(value).every((inner) => isDeepFrozen(inner)));
+	const tables = {
+		EVER_APPS,
+		EVER_APP_GROUPS,
+		EVER_APP_DRAFTS,
+		EVER_APP_ABOUT,
+		EVER_GAUZY: each.EVER_GAUZY,
+		APP_FIGURES: tokens.APP_FIGURES,
+		FIGURE_SLOTS: tokens.FIGURE_SLOTS,
+		PLATFORM_FIGURE: tokens.PLATFORM_FIGURE,
+		APP_TILES: tokens.APP_TILES,
+		TILE_TINTS: tokens.TILE_TINTS,
+		PLATFORM_TILE: tokens.PLATFORM_TILE,
+		DEFAULT_TILE: tokens.DEFAULT_TILE
+	};
+	for (const [name, table] of Object.entries(tables)) {
+		assert.ok(table && typeof table === 'object', name);
+		assert.ok(isDeepFrozen(table), `${name} can be changed`);
+	}
+	assert.throws(() => EVER_APPS.push({}), TypeError);
+	assert.throws(() => {
+		getEverApp('gauzy').line = 'changed';
+	}, TypeError);
+	assert.throws(() => {
+		getEverApp('gauzy').tile.bg = '#ffffff';
+	}, TypeError);
+	assert.throws(() => {
+		tokens.APP_TILES.gauzy = tokens.PLATFORM_TILE;
+	}, TypeError);
+	assert.equal(getEverApp('gauzy').line, 'ERP, CRM and HR in one app');
+});
+
 test('Platform keeps the ever.co figure and nobody else has it', () => {
 	assert.deepEqual(getEverApp('platform').figure, { slot: 'platform', from: '#FF1CF7', to: '#00F0FF' });
 	const slots = EVER_APPS.map((app) => app.figure.slot);

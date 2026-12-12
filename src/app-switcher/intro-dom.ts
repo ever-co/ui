@@ -331,28 +331,12 @@ function run(host: IntroHost): IntroHandle {
 		document.removeEventListener('visibilitychange', onVisibility);
 	}
 
-	const begin = () => {
-		listen();
-		machine.start();
-	};
-	// A tab opened in the background runs the sequence once it is looked at, not while nobody can see it.
-	const onFirstVisible = () => {
-		if (!isPageVisible()) {
-			return;
-		}
-		document.removeEventListener('visibilitychange', onFirstVisible);
-		begin();
-	};
-	if (isPageVisible()) {
-		begin();
-	} else {
-		document.addEventListener('visibilitychange', onFirstVisible);
-	}
+	listen();
+	machine.start();
 
 	return {
 		taken: () => cancel('taken'),
 		dispose() {
-			document.removeEventListener('visibilitychange', onFirstVisible);
 			cancel('dispose');
 			stopListening();
 			removePointer();

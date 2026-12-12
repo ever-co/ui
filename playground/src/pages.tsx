@@ -17,6 +17,8 @@ export interface PageOptions {
 	low: boolean;
 	/** Where the add item leads, when the site says so itself. */
 	add: string | undefined;
+	/** Where "Browse All Apps" leads, when the site says so itself; `off` leaves the link out. */
+	browse: string | undefined;
 	/** The page scrolls inside <body>, not the window (as on sites whose <html> is one screen high). */
 	bodyScroll: boolean;
 	/** The shell page: the signed-in person ('' = signed out), where their set is kept, how many own apps they have. */
@@ -49,6 +51,7 @@ export function readOptions(search: string): PageOptions {
 		twin: query.get('twin') === '1',
 		low: query.get('low') === '1',
 		add: query.get('add') ?? undefined,
+		browse: query.get('browse') ?? undefined,
 		bodyScroll: query.get('bodyscroll') === '1',
 		user: query.get('user') ?? 'ada',
 		store: query.get('store') === 'standalone' ? 'standalone' : query.get('store') === 'browser' ? 'browser' : 'account',
@@ -84,6 +87,7 @@ function SiteHeader({ options }: { options: PageOptions }) {
 						cancelZone={options.zone === 'attribute' ? undefined : options.zone}
 						exclude={options.exclude}
 						addHref={options.add}
+						browseHref={options.browse === 'off' ? false : options.browse}
 					/>
 					<a className="pg-wordmark" href="#top" aria-label={`${product?.name ?? 'Ever'} home`}>
 						ever<span>{product && product.id !== 'platform' ? ` ${product.shortName.toLowerCase()}` : ''}</span>

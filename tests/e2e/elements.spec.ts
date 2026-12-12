@@ -10,6 +10,8 @@ import {
 	ids,
 	introLog,
 	layoutShift,
+	MAIN_COUNT,
+	MORE_COUNT,
 	openHost,
 	openPage,
 	openShell,
@@ -32,7 +34,7 @@ const HOSTS = ['angular', 'solid'] as const;
 
 test.use({ viewport: { width: 1470, height: 695 } });
 
-const rows = (page: Page, group: 'ever' | 'yours') => page.locator(`.ever-set-list[data-group="${group}"] .ever-set-row`);
+const rows = (page: Page, group: 'ever' | 'more' | 'yours') => page.locator(`.ever-set-list[data-group="${group}"] .ever-set-row`);
 
 for (const host of HOSTS) {
 	test.describe(`<ever-app-rail> in a ${host} host`, () => {
@@ -54,7 +56,7 @@ for (const host of HOSTS) {
 			await expect(tip(page).locator('.ever-tip-title')).toHaveText('Ever Gauzy');
 			expect(await axeViolations(page)).toEqual([]);
 			await page.keyboard.press('ArrowDown');
-			await expect(railTile(page, 'platform')).toBeFocused();
+			await expect(railTile(page, 'si')).toBeFocused();
 			await page.keyboard.press('End');
 			await expect(railTile(page, 'own-wiki')).toBeFocused();
 			await page.keyboard.press('t');
@@ -159,6 +161,12 @@ for (const host of HOSTS) {
 			await expect(panel(page)).toBeVisible();
 			await settle(page);
 			expect(await page.locator('.ever-sw-heading').allTextContents()).toEqual(['Pinned', 'Ever apps', 'Your apps']);
+			// Ever's second list sits under Ever apps behind a divider, without a heading of its own.
+			expect(
+				await page.locator('.ever-sw-section').evaluateAll((sections) => sections.map((section) => section.getAttribute('data-section')))
+			).toEqual(['pinned', 'ever', 'more', 'yours']);
+			expect(await ids(page.locator('[data-section="more"] .ever-sw-cell'))).toEqual(['now', 'tech', 'labs', 'open']);
+			await expect(page.getByRole('link', { name: 'Browse All Apps' })).toHaveCount(0);
 			expect(await ids(page.locator('[data-section="pinned"] .ever-sw-cell'))).toEqual(['works', 'own-wiki']);
 			await expect(page.locator('.ever-sw-cell[data-id="rec"]')).toHaveCount(0);
 			await expect(page.locator('.ever-sw-cell[data-id="gauzy"]')).toHaveAttribute('aria-current', 'page');
@@ -233,14 +241,19 @@ for (const host of HOSTS) {
 			await expect(panel(page)).toHaveCount(0);
 		});
 
-		test('on a public site: one grid, "Create your App", no gear, and the same picture as the React site', async ({ page }) => {
+		test('on a public site: the two lists, "Create your App", "Browse All Apps", no gear, and the same picture as the React site', async ({
+			page
+		}) => {
 			await openHost(page, host, 'page=site&current=co&intro=0');
 			await trigger(page).click();
 			await expect(panel(page)).toBeVisible();
 			await settle(page);
 			await expect(page.locator('.ever-sw-heading')).toHaveCount(0);
 			await expect(page.locator('.ever-sw-cell')).toHaveCount(EVER_COUNT);
+			await expect(page.locator('[data-section="all"] .ever-sw-cell')).toHaveCount(MAIN_COUNT);
+			expect(await ids(page.locator('[data-section="more"] .ever-sw-cell'))).toEqual(['now', 'tech', 'labs', 'open']);
 			await expect(page.getByRole('link', { name: 'Create your App' })).toBeVisible();
+			await expect(page.getByRole('link', { name: 'Browse All Apps' })).toHaveAttribute('href', 'https://ever.co/apps');
 			await expect(page.locator('.ever-sw-gear')).toHaveCount(0);
 			await expect(panel(page)).toHaveScreenshot('popup-site-panel.png');
 			expect(await axeViolations(page)).toEqual([]);
@@ -282,7 +295,8 @@ for (const host of HOSTS) {
 	test.describe(`<ever-apps-settings> in a ${host} host`, () => {
 		test('the blocks work, the switcher beside them follows, and the page has no accessibility violations', async ({ page }) => {
 			await openHost(page, host, 'view=settings&own=3');
-			await expect(rows(page, 'ever')).toHaveCount(EVER_COUNT);
+			await expect(rows(page, 'ever')).toHaveCount(MAIN_COUNT);
+			await expect(rows(page, 'more')).toHaveCount(MORE_COUNT);
 			await expect(rows(page, 'yours')).toHaveCount(3);
 			expect(await axeViolations(page)).toEqual([]);
 
@@ -295,9 +309,9 @@ for (const host of HOSTS) {
 
 			await control(page, 'grip:platform').focus();
 			await page.keyboard.press('ArrowDown');
-			expect((await ids(rows(page, 'ever'))).slice(0, 2)).toEqual(['works', 'platform']);
+			expect((await ids(rows(page, 'ever'))).slice(0, 3)).toEqual(['si', 'works', 'platform']);
 			await expect(control(page, 'grip:platform')).toBeFocused();
-			await expect(page.locator('.ever-set-live')).toHaveText('Ever Platform moved to place 2 of 19.');
+			await expect(page.locator('.ever-set-live')).toHaveText('Ever Platform moved to place 3 of 15.');
 
 			await control(page, 'details:teams').click();
 			await expect(page.getByRole('dialog', { name: 'Ever Teams' })).toContainText('Ever Teams is where a team plans projects');
@@ -350,7 +364,7 @@ test.describe('<ever-apps-settings> without a session', () => {
 		expect(told[0]?.detail.prefs).toMatchObject({ hidden: ['rec'] });
 		const moved = (told[1]?.detail.prefs ?? {}) as { hidden?: string[]; order?: string[] };
 		expect(moved.hidden).toEqual(['rec']);
-		expect(moved.order?.slice(0, 2)).toEqual(['works', 'platform']);
+		expect(moved.order?.slice(0, 3)).toEqual(['si', 'works', 'platform']);
 		// The host set `prefs` on both elements: the blocks and the rail show the change.
 		await expect(control(page, 'show:rec')).toHaveAttribute('aria-checked', 'false');
 		await expect(railTile(page, 'rec')).toHaveCount(0);

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
+import { EVER_APP_ABOUT } from '../../dist/esm/catalog/about.js';
 import { EVER_APPS } from '../../dist/esm/catalog/index.js';
 import { measure } from '../../tools/check-size.mjs';
 
@@ -26,9 +28,63 @@ test('a git install runs nothing: no install-time script, and no runtime depende
 
 test('projects on the old TypeScript module resolution find the types', () => {
 	for (const [path, [target]] of Object.entries(manifest.typesVersions['*'])) {
-		assert.ok(existsSync(new URL(target, root)), `${path} → ${target} is missing`);
+		// A pattern (one module per product) is checked with one product.
+		assert.ok(existsSync(new URL(target.replace('*', 'gauzy'), root)), `${path} → ${target} is missing`);
 		assert.ok(manifest.exports[`./${path}`], `${path} is not in the exports map`);
 	}
+	assert.equal(manifest.exports['./catalog/apps/*'].import.default, './dist/esm/catalog/apps/*.js');
+	assert.ok(existsSync(new URL('dist/cjs/catalog/apps/gauzy.js', root)));
+});
+
+test('a site that leaves products out imports the others by name, and ships no word of the ones it left out', async () => {
+	const { build } = await import('esbuild');
+	const dist = (path) => JSON.stringify(fileURLToPath(new URL(`dist/esm/${path}`, root)));
+	const bundle = async (source) => {
+		const result = await build({
+			stdin: { contents: source, resolveDir: fileURLToPath(root), loader: 'js' },
+			bundle: true,
+			minify: true,
+			format: 'esm',
+			write: false,
+			external: ['react', 'react-dom', 'react/jsx-runtime'],
+			logLevel: 'silent'
+		});
+		return result.outputFiles[0].text;
+	};
+	const leftOut = ['one', 'ops'];
+	// Every text of the two entries that a reader or a crawler could take for the product: names, lines, hosts.
+	const words = EVER_APPS.filter((app) => leftOut.includes(app.id)).flatMap((app) => [
+		app.name,
+		app.line,
+		app.site,
+		...Object.values(app.siteEnv ?? {}),
+		...Object.values(app.app ?? {}),
+		EVER_APP_ABOUT[app.id]
+	]);
+	assert.equal(words.length, 2 * 9);
+	const names = EVER_APPS.filter((app) => !leftOut.includes(app.id)).map((app) => `EVER_${app.id.toUpperCase()}`);
+	const page = await bundle(
+		`import { ${names.join(', ')} } from ${dist('catalog/apps/index.js')};\n` +
+			`import { EverAppSwitcher } from ${dist('app-switcher/react.js')};\n` +
+			`import { defineEverAppSwitcher, defineEverMark, defineEverAppTile } from ${dist('app-switcher/element.js')};\n` +
+			`import { EverAppTile, EverMark } from ${dist('mark/react.js')};\n` +
+			`export const APPS = [${names.join(', ')}];\n` +
+			'export { EverAppSwitcher, defineEverAppSwitcher, defineEverMark, defineEverAppTile, EverAppTile, EverMark };\n'
+	);
+	for (const word of words) {
+		assert.ok(!page.includes(word), `the page carries "${word}"`);
+	}
+	assert.doesNotMatch(page, /Ever (One|Ops)\b/);
+	assert.match(page, /Ever Gauzy/, 'and it does carry the ones it lists');
+	assert.match(page, /https:\/\/ever\.tech/);
+	// The whole list, for comparison: that is where the words are.
+	const whole = await bundle(`export { EVER_APPS } from ${dist('catalog/index.js')};\n`);
+	assert.match(whole, /Ever One/);
+	assert.match(whole, /Ever Ops/);
+	// One product by its own path is that product and nothing else.
+	const one = await bundle(`export { EVER_TECH } from ${dist('catalog/apps/tech.js')};\n`);
+	assert.match(one, /Ever Tech/);
+	assert.doesNotMatch(one, /Ever (?!Tech)[A-Z]/);
 });
 
 test('the still figures are written for every product', () => {

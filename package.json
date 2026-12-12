@@ -44,6 +44,26 @@
         "default": "./dist/cjs/catalog/about.js"
       }
     },
+    "./catalog/apps": {
+      "import": {
+        "types": "./dist/esm/catalog/apps/index.d.ts",
+        "default": "./dist/esm/catalog/apps/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/catalog/apps/index.d.ts",
+        "default": "./dist/cjs/catalog/apps/index.js"
+      }
+    },
+    "./catalog/apps/*": {
+      "import": {
+        "types": "./dist/esm/catalog/apps/*.d.ts",
+        "default": "./dist/esm/catalog/apps/*.js"
+      },
+      "require": {
+        "types": "./dist/cjs/catalog/apps/*.d.ts",
+        "default": "./dist/cjs/catalog/apps/*.js"
+      }
+    },
     "./catalog/apps.json": "./dist/catalog/apps.json",
     "./tokens": {
       "import": {
@@ -153,6 +173,12 @@
       ],
       "catalog/about": [
         "dist/esm/catalog/about.d.ts"
+      ],
+      "catalog/apps": [
+        "dist/esm/catalog/apps/index.d.ts"
+      ],
+      "catalog/apps/*": [
+        "dist/esm/catalog/apps/*.d.ts"
       ],
       "tokens": [
         "dist/esm/tokens/index.d.ts"

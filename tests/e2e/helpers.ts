@@ -92,6 +92,9 @@ export async function layoutShift(page: Page): Promise<number> {
 
 /** The ids of the catalog's apps that the app-context list shows, in order. Read from the page, not typed here. */
 export const EVER_COUNT = 19;
+/** Of those, the main list and the second list, which is drawn under a divider (Now, Tech, Labs, Open). */
+export const MAIN_COUNT = 15;
+export const MORE_COUNT = 4;
 
 export const railTile = (page: Page, id: string): Locator => page.locator(`.ever-rail-tile[data-id="${id}"]`);
 export const railZone = (page: Page, zone: 'top' | 'list'): Locator => page.locator(`.ever-rail-${zone} .ever-rail-tile`);

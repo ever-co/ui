@@ -13,8 +13,8 @@ for (const theme of THEMES) {
 			// From the keyboard the tooltip shows at once: no timing in the picture.
 			await page.keyboard.press('Tab');
 			await page.keyboard.press('ArrowDown');
-			await page.keyboard.press('ArrowDown');
-			await expect(tip(page)).toContainText('Ever Works');
+			await expect(tip(page)).toContainText('Ever SI');
+			await expect(tip(page).locator('.ever-tip-chip')).toHaveText('Soon');
 			await expect(page).toHaveScreenshot(`rail-tip-${theme}.png`, { clip: { x: 0, y: 0, width: 420, height: 360 } });
 		});
 
@@ -29,6 +29,60 @@ for (const theme of THEMES) {
 }
 
 test.describe('the rail', () => {
+	test('every tile is the product’s own near-black square with a hairline and a white figure, the same in both themes', async ({
+		page
+	}) => {
+		const seen: Record<string, string[]> = {};
+		for (const theme of THEMES) {
+			await openShell(page, `own=2&theme=${theme}`);
+			seen[theme] = await page.locator('.ever-rail-tile[data-ever-rail-item] > svg.ever-tile').evaluateAll((tiles) =>
+				tiles.map((tile) => {
+					const box = tile.querySelector('rect');
+					const figure = tile.querySelector('path');
+					const size = tile.getBoundingClientRect();
+					return [
+						tile.parentElement?.getAttribute('data-id'),
+						box?.getAttribute('fill'),
+						box?.getAttribute('stroke'),
+						figure?.getAttribute('fill')?.replace(/url\(#[^)]+\)/, 'url(#id)'),
+						size.width,
+						size.height
+					].join(' ');
+				})
+			);
+		}
+		expect(seen.light).toEqual(seen.dark);
+		expect(seen.light).toHaveLength(EVER_COUNT);
+		expect(seen.light).toContain('gauzy #001F41 rgba(255,255,255,0.18) #fff 40 40');
+		expect(seen.light.find((tile) => tile.startsWith('platform '))).toBe('platform #000000 rgba(255,255,255,0.18) url(#id) 40 40');
+		// No two products share a background, and nobody but Ever Platform is black.
+		const backgrounds = seen.light.map((tile) => tile.split(' ')[1]);
+		expect(new Set(backgrounds).size).toBe(EVER_COUNT);
+		expect(backgrounds.filter((colour) => colour === '#000000')).toHaveLength(1);
+		// The person’s own apps: a picture on white, or a white letter on the neutral tile.
+		await expect(page.locator('.ever-rail-tile[data-tile="picture"], .ever-rail-tile[data-tile="letter"]')).toHaveCount(2);
+	});
+
+	test('a divider where Ever’s second list starts (Now, Tech, Labs, Open) and where the person’s own apps start', async ({ page }) => {
+		await openShell(page, 'own=2');
+		const starts = await page
+			.locator('.ever-rail-item[data-group-start] > .ever-rail-tile')
+			.evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute('data-id')));
+		expect(starts).toEqual(['now', 'own-shop']);
+		expect((await ids(railZone(page, 'list'))).slice(-6)).toEqual(['now', 'tech', 'labs', 'open', 'own-shop', 'own-wiki']);
+		expect((await ids(railZone(page, 'list')))[0]).toBe('si');
+		// The divider is drawn: a hairline above the tile that starts a list.
+		const line = await page
+			.locator('.ever-rail-item[data-group-start]')
+			.first()
+			.evaluate((item) => {
+				const style = getComputedStyle(item);
+				return { style: style.borderTopStyle, width: Number.parseFloat(style.borderTopWidth) };
+			});
+		expect(line.style).toBe('solid');
+		expect(line.width).toBeGreaterThan(0);
+	});
+
 	test('25 entries at 695 px: three zones, the middle one scrolls with a cue, add and gear never leave the view', async ({ page }) => {
 		await openShell(page, 'own=6');
 		expect(await ids(railZone(page, 'top'))).toEqual(['gauzy']);
@@ -81,7 +135,7 @@ test.describe('the rail', () => {
 		await expect(railTile(page, 'own-ledger')).toBeInViewport({ ratio: 1 });
 	});
 
-	test('the app the person is in is not a link; the others are plain same-tab links; "Soon" is not a link', async ({ page }) => {
+	test('the app the person is in is not a link; the others are plain same-tab links, "Soon" ones too', async ({ page }) => {
 		await openShell(page, 'own=2');
 		const current = railTile(page, 'gauzy');
 		await expect(current).toHaveAttribute('aria-current', 'page');
@@ -91,8 +145,11 @@ test.describe('the rail', () => {
 		await expect(teams).toHaveAttribute('href', 'https://app.ever.team');
 		await expect(teams).not.toHaveAttribute('target', /.*/);
 		await expect(teams).toHaveAccessibleName('Ever Teams');
-		await expect(railTile(page, 'jobs')).not.toHaveAttribute('href', /.*/);
-		await expect(railTile(page, 'jobs')).toHaveAccessibleName('Ever Jobs, Soon');
+		await expect(railTile(page, 'pay')).toHaveAttribute('href', 'https://pay-app.ever.co');
+		await expect(railTile(page, 'pay')).toHaveAccessibleName('Ever Pay, Soon');
+		await expect(railTile(page, 'pay')).not.toHaveAttribute('aria-disabled', /.*/);
+		await expect(railTile(page, 'si')).toHaveAttribute('href', 'https://ever.si');
+		await expect(page.locator('.ever-rail-tile[data-id="jobs"]')).toHaveCount(0);
 		await expect(railTile(page, 'own-shop')).toHaveAttribute('href', 'https://shop.example.test/');
 		await expect(page.getByRole('navigation', { name: 'Ever platforms and apps' })).toBeVisible();
 	});
@@ -195,14 +252,15 @@ test.describe('rail tooltips', () => {
 		await expect(railTile(page, 'gauzy')).toBeFocused();
 		await expect(tip(page).locator('.ever-tip-title')).toHaveText('Ever Gauzy');
 		await page.keyboard.press('ArrowDown');
-		await expect(tip(page).locator('.ever-tip-title')).toHaveText('Ever Platform');
+		await expect(tip(page).locator('.ever-tip-title')).toHaveText('Ever SI');
+		await expect(tip(page).locator('.ever-tip-chip')).toHaveText('Soon');
 		await expect(tip(page)).toHaveCount(1);
 		await page.keyboard.press('End');
-		await expect(tip(page).locator('.ever-tip-title')).toHaveText('Ever Jobs');
-		await expect(tip(page).locator('.ever-tip-chip')).toHaveText('Soon');
+		await expect(tip(page).locator('.ever-tip-title')).toHaveText('Ever Open');
+		await expect(tip(page).locator('.ever-tip-chip')).toHaveCount(0);
 		await page.keyboard.press('Escape');
 		await expect(tip(page)).toHaveCount(0);
-		await expect(railTile(page, 'jobs')).toBeFocused();
+		await expect(railTile(page, 'open')).toBeFocused();
 		// Add and gear have theirs too.
 		await page.keyboard.press('Tab');
 		await expect(tip(page).locator('.ever-tip-title')).toHaveText('Add an app');
@@ -244,7 +302,7 @@ test.describe('rail keyboard', () => {
 		await page.keyboard.press('Tab');
 		await expect(railTile(page, 'gauzy')).toBeFocused();
 		await page.keyboard.press('Tab');
-		await expect(railTile(page, 'platform')).toBeFocused();
+		await expect(railTile(page, 'si')).toBeFocused();
 		await page.keyboard.press('Tab');
 		await expect(page.locator('.ever-rail-add')).toBeFocused();
 		await page.keyboard.press('Tab');
@@ -268,7 +326,7 @@ test.describe('rail keyboard', () => {
 		await page.keyboard.press('ArrowDown');
 		await expect(railTile(page, 'works')).toBeFocused();
 		await page.keyboard.press('ArrowDown');
-		await expect(railTile(page, 'platform')).toBeFocused();
+		await expect(railTile(page, 'si')).toBeFocused();
 		await page.keyboard.press('End');
 		await expect(railTile(page, 'own-wiki')).toBeFocused();
 		await page.keyboard.press('ArrowDown');
@@ -352,6 +410,6 @@ test.describe('rail renderers', () => {
 		await expect(page.locator('.ever-rail-tile[data-ever-rail-item]')).toHaveCount(EVER_COUNT + 2);
 		await page.keyboard.press('Tab');
 		await page.keyboard.press('ArrowDown');
-		await expect(railTile(page, 'platform')).toBeFocused();
+		await expect(railTile(page, 'si')).toBeFocused();
 	});
 });

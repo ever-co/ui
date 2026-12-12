@@ -72,9 +72,145 @@ test.describe('the list', () => {
 		await expect(page.locator('.ever-sw-check')).toHaveCount(1);
 		await expect(cell(page, 'Works')).toHaveAttribute('href', 'https://ever.works');
 		await expect(page.locator('.ever-sw-panel a[target]')).toHaveCount(0);
-		await expect(cell(page, 'Jobs')).toHaveAttribute('aria-disabled', 'true');
-		await expect(cell(page, 'Jobs').locator('.ever-sw-chip')).toHaveText('Soon');
-		await expect(cell(page, 'One').locator('.ever-sw-chip')).toHaveText('Beta');
+		// "Soon" is a chip on a row that is still a link: the product has a host.
+		for (const [name, href] of [
+			['SI', 'https://ever.si'],
+			['One', 'https://one.ever.co'],
+			['Ops', 'https://ops.ever.co'],
+			['Pay', 'https://pay.ever.co'],
+			['Fire', 'https://fire.ever.co'],
+			['Now', 'https://now.ever.co']
+		] as const) {
+			await expect(cell(page, name).locator('.ever-sw-chip')).toHaveText('Soon');
+			await expect(cell(page, name)).toHaveAttribute('href', href);
+			await expect(cell(page, name)).not.toHaveAttribute('aria-disabled', /.*/);
+		}
+		await expect(page.locator('.ever-sw-chip')).toHaveCount(6);
+		await expect(page.locator('.ever-sw-chip', { hasText: 'Beta' })).toHaveCount(0);
+		await expect(cell(page, 'Jobs')).toHaveCount(0);
+		await expect(cell(page, 'SI')).toHaveAttribute('aria-label', 'Ever SI: Shared intelligence for every company, Soon');
+	});
+
+	test('SI is first and Platform second; Now, Tech, Labs and Open are a second list under a divider', async ({ page }) => {
+		await openPage(page);
+		await pressOpen(page);
+		const names = await page.locator('.ever-sw-cell .ever-sw-name').allTextContents();
+		expect(names.slice(0, 2)).toEqual(['SI', 'Platform']);
+		expect(names.slice(-4)).toEqual(['Now', 'Tech', 'Labs', 'Open']);
+		const sections = page.locator('.ever-sw-section');
+		expect(await sections.evaluateAll((all) => all.map((section) => section.getAttribute('data-section')))).toEqual(['all', 'more']);
+		await expect(sections.nth(0).locator('.ever-sw-cell')).toHaveCount(15);
+		await expect(sections.nth(1).locator('.ever-sw-cell')).toHaveCount(4);
+		await expect(page.locator('.ever-sw-heading')).toHaveCount(0);
+		// The divider: a hairline over the second list, across the list's width, and no heading. The list has a name
+		// for assistive technology.
+		const line = await sections.nth(1).evaluate((section) => {
+			const style = getComputedStyle(section);
+			return { style: style.borderTopStyle, width: Number.parseFloat(style.borderTopWidth), box: section.getBoundingClientRect().width };
+		});
+		expect(line.style).toBe('solid');
+		expect(line.width).toBeGreaterThan(0);
+		const panelBox = await panel(page).boundingBox();
+		expect(line.box).toBeGreaterThan((panelBox?.width ?? 0) * 0.9);
+		await expect(page.getByRole('list', { name: 'More from Ever' })).toBeVisible();
+	});
+
+	test('every tile is the product’s own near-black square with a hairline and a white figure, the same in both themes', async ({
+		page
+	}) => {
+		const seen: Record<string, string[]> = {};
+		for (const theme of THEMES) {
+			await openPage(page, `theme=${theme}`);
+			await pressOpen(page);
+			seen[theme] = await page.locator('.ever-sw-cell').evaluateAll((cells) =>
+				cells.map((item) => {
+					const tile = item.querySelector('.ever-sw-tile svg.ever-tile');
+					const box = tile?.querySelector('rect');
+					const size = tile?.getBoundingClientRect();
+					return [
+						item.querySelector('.ever-sw-name')?.textContent,
+						box?.getAttribute('fill'),
+						box?.getAttribute('stroke'),
+						tile
+							?.querySelector('path')
+							?.getAttribute('fill')
+							?.replace(/url\(#[^)]+\)/, 'url(#id)'),
+						size?.width,
+						size?.height
+					].join(' ');
+				})
+			);
+		}
+		expect(seen.light).toEqual(seen.dark);
+		expect(seen.light).toHaveLength(19);
+		expect(seen.light).toContain('Gauzy #001F41 rgba(255,255,255,0.18) #fff 32 32');
+		expect(seen.light).toContain('Platform #000000 rgba(255,255,255,0.18) url(#id) 32 32');
+		const backgrounds = seen.light.map((tile) => tile.split(' ')[1]);
+		expect(new Set(backgrounds).size).toBe(19);
+		expect(backgrounds.filter((colour) => colour === '#000000')).toHaveLength(1);
+		expect(seen.light.filter((tile) => tile.includes(' #fff '))).toHaveLength(18);
+	});
+
+	for (const size of [
+		{ width: 1470, height: 695 },
+		{ width: 1536, height: 740 },
+		{ width: 375, height: 812 }
+	]) {
+		test(`every row is the same height and no description is cut at ${size.width}x${size.height}`, async ({ page }) => {
+			await page.setViewportSize(size);
+			await openPage(page);
+			await pressOpen(page);
+			const rows = await page.locator('.ever-sw-cell').evaluateAll((cells) =>
+				cells.map((item) => {
+					const line = item.querySelector<HTMLElement>('.ever-sw-line');
+					return {
+						name: item.querySelector('.ever-sw-name')?.textContent,
+						height: item.getBoundingClientRect().height,
+						lineHeight: line?.getBoundingClientRect().height ?? 0,
+						cut: line ? line.scrollWidth > line.clientWidth : true,
+						title: line?.getAttribute('title'),
+						text: line?.textContent
+					};
+				})
+			);
+			expect(rows).toHaveLength(19);
+			expect(new Set(rows.map((item) => item.height)).size, JSON.stringify(rows.map((item) => [item.name, item.height]))).toBe(1);
+			expect(new Set(rows.map((item) => item.lineHeight)).size).toBe(1);
+			expect(rows.filter((item) => item.cut).map((item) => item.name)).toEqual([]);
+			// The full text is always in the title, for the day a translation is longer than its row.
+			expect(rows.every((item) => item.title === item.text && (item.text ?? '').length > 0)).toBe(true);
+			// The rows of one grid sit on an even pitch: no gap opens between some of them.
+			const tops = await page
+				.locator('.ever-sw-section')
+				.first()
+				.locator('.ever-sw-cell')
+				.evaluateAll((cells) => [...new Set(cells.map((item) => Math.round(item.getBoundingClientRect().top * 100) / 100))]);
+			const steps = new Set(tops.slice(1).map((top, index) => Math.round((top - (tops[index] ?? 0)) * 100) / 100));
+			expect(steps.size, JSON.stringify([...steps])).toBe(1);
+		});
+	}
+
+	test('a description too long for its row is cut with an ellipsis on one line, and the row keeps its height', async ({ page }) => {
+		await openPage(page);
+		await pressOpen(page);
+		const before = await cell(page, 'Demand').boundingBox();
+		const line = cell(page, 'Demand').locator('.ever-sw-line');
+		await line.evaluate((element) => {
+			element.textContent = 'On-demand commerce and marketplaces for every kind of business, in every country, in every language';
+		});
+		const after = await cell(page, 'Demand').boundingBox();
+		expect(after?.height).toBe(before?.height);
+		expect(await line.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+		const style = await line.evaluate((element) => {
+			const computed = getComputedStyle(element);
+			return [computed.whiteSpace, computed.overflowX, computed.textOverflow].join(' ');
+		});
+		expect(style).toBe('nowrap hidden ellipsis');
+		expect(
+			await cell(page, 'Teams')
+				.boundingBox()
+				.then((box) => box?.height)
+		).toBe(before?.height);
 	});
 
 	test('a pick replaces the page in the same tab', async ({ page, context }) => {
@@ -91,7 +227,8 @@ test.describe('the list', () => {
 		await openPage(page);
 		await pressOpen(page);
 		expect(await page.locator('.ever-sw-body').evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(0);
-		await expect(cell(page, 'Jobs')).toBeInViewport({ ratio: 1 });
+		await expect(cell(page, 'Open')).toBeInViewport({ ratio: 1 });
+		await expect(page.getByRole('link', { name: 'Browse All Apps' })).toBeInViewport({ ratio: 1 });
 		await expect(page.getByRole('link', { name: 'Create your App' })).toBeInViewport({ ratio: 1 });
 		await expect(page.locator('.ever-sw-cue-bottom')).toHaveCSS('opacity', '0');
 	});
@@ -113,7 +250,7 @@ test.describe('the list', () => {
 		await expect(frame).not.toHaveAttribute('data-more-below', '');
 		await expect(page.getByRole('link', { name: 'Create your App' })).toBeInViewport({ ratio: 1 });
 		await expect(panel(page).locator('.ever-sw-title')).toBeInViewport({ ratio: 1 });
-		await expect(cell(page, 'Jobs')).toBeInViewport({ ratio: 1 });
+		await expect(cell(page, 'Open')).toBeInViewport({ ratio: 1 });
 	});
 
 	test('a tall window shows every row and no cue', async ({ page }) => {
@@ -148,6 +285,58 @@ test.describe('the list', () => {
 		await openPage(page, 'env=dev&add=https://app-dev.ever.co/start');
 		await pressOpen(page);
 		await expect(page.getByRole('link', { name: 'Create your App' })).toHaveAttribute('href', 'https://app-dev.ever.co/start');
+	});
+
+	test('"Browse All Apps" in the footer leads to the ever.co site of the environment; a site can point it elsewhere or leave it out', async ({
+		page,
+		context
+	}) => {
+		await openPage(page);
+		await pressOpen(page);
+		const browse = page.getByRole('link', { name: 'Browse All Apps' });
+		await expect(browse).toHaveAttribute('href', 'https://ever.co/apps');
+		await expect(browse).not.toHaveAttribute('target', /.*/);
+		// In the footer row, right of "Create your App", on the same line.
+		const add = await page.getByRole('link', { name: 'Create your App' }).boundingBox();
+		const box = await browse.boundingBox();
+		expect(box && add && box.x > add.x + add.width).toBe(true);
+		expect(Math.abs((box?.y ?? 0) + (box?.height ?? 0) / 2 - ((add?.y ?? 0) + (add?.height ?? 0) / 2))).toBeLessThan(1);
+		expect(box && box.height >= 24).toBe(true);
+		await expect(page.locator('.ever-sw-footer .ever-sw-browse')).toHaveCount(1);
+
+		await openPage(page, 'env=dev');
+		await pressOpen(page);
+		await expect(page.getByRole('link', { name: 'Browse All Apps' })).toHaveAttribute('href', 'https://website-dev.ever.co/apps');
+		await openPage(page, 'env=stage');
+		await pressOpen(page);
+		await expect(page.getByRole('link', { name: 'Browse All Apps' })).toHaveAttribute('href', 'https://website-stage.ever.co/apps');
+		// ever.co itself links inside its own pages.
+		await openPage(page, 'browse=/apps');
+		await pressOpen(page);
+		await expect(page.getByRole('link', { name: 'Browse All Apps' })).toHaveAttribute('href', '/apps');
+		await openPage(page, 'browse=off');
+		await pressOpen(page);
+		await expect(page.getByRole('link', { name: 'Browse All Apps' })).toHaveCount(0);
+		await expect(page.getByRole('link', { name: 'Create your App' })).toBeVisible();
+
+		// A press follows it in the same tab.
+		await context.route('https://ever.co/**', (route) => route.fulfill({ contentType: 'text/html', body: '<title>apps</title>' }));
+		await openPage(page);
+		await pressOpen(page);
+		await page.getByRole('link', { name: 'Browse All Apps' }).click();
+		await page.waitForURL('https://ever.co/apps');
+		expect(context.pages()).toHaveLength(1);
+	});
+
+	test('on a phone the footer row keeps both links in view, on one line', async ({ page }) => {
+		await page.setViewportSize({ width: 375, height: 812 });
+		await openPage(page);
+		await pressOpen(page);
+		const add = await page.getByRole('link', { name: 'Create your App' }).boundingBox();
+		const browse = await page.getByRole('link', { name: 'Browse All Apps' }).boundingBox();
+		expect(add && browse && browse.x >= add.x + add.width && browse.x + browse.width <= 375).toBe(true);
+		expect(browse && browse.height >= 24).toBe(true);
+		await expect(page.getByRole('link', { name: 'Browse All Apps' })).toBeInViewport({ ratio: 1 });
 	});
 });
 
@@ -215,24 +404,30 @@ test.describe('keyboard', () => {
 		await trigger(page).focus();
 		await page.keyboard.press('ArrowDown');
 		await expect.poll(() => focusedName(page)).toBe('Platform');
+		// Two grids in two columns: the main list (its last row has one cell, Hust) and, under the divider, the second.
 		const steps: Array<[string, string]> = [
-			['ArrowLeft', 'Platform'],
+			['ArrowRight', 'Platform'],
 			['ArrowUp', 'Platform'],
-			['ArrowRight', 'Works'],
-			['ArrowRight', 'Works'],
-			['ArrowDown', 'Gauzy'],
-			['ArrowLeft', 'Teams'],
-			['ArrowLeft', 'Teams'],
+			['ArrowLeft', 'SI'],
+			['ArrowLeft', 'SI'],
+			['ArrowUp', 'SI'],
+			['ArrowDown', 'Works'],
+			['ArrowRight', 'Teams'],
+			['ArrowRight', 'Teams'],
 			['ArrowDown', 'Demand'],
 			['ArrowUp', 'Teams'],
-			['End', 'Jobs'],
-			['ArrowDown', 'Jobs'],
-			['ArrowRight', 'Jobs'],
-			['ArrowLeft', 'Jobs'],
-			['ArrowUp', 'Open'],
-			['ArrowRight', 'Labs'],
-			['ArrowDown', 'Labs'],
-			['Home', 'Platform']
+			['End', 'Open'],
+			['ArrowDown', 'Open'],
+			['ArrowRight', 'Open'],
+			['ArrowLeft', 'Labs'],
+			['ArrowUp', 'Now'],
+			['ArrowUp', 'Hust'],
+			['ArrowRight', 'Hust'],
+			['ArrowDown', 'Now'],
+			['ArrowRight', 'Tech'],
+			['ArrowUp', 'Hust'],
+			['ArrowUp', 'Pinler'],
+			['Home', 'SI']
 		];
 		for (const [key, expected] of steps) {
 			await page.keyboard.press(key);
@@ -245,9 +440,9 @@ test.describe('keyboard', () => {
 		await openPage(page);
 		await pressOpen(page);
 		await page.keyboard.press('End');
-		await expect(cell(page, 'Jobs')).toBeInViewport({ ratio: 1 });
+		await expect(cell(page, 'Open')).toBeInViewport({ ratio: 1 });
 		await page.keyboard.press('Home');
-		await expect(cell(page, 'Platform')).toBeInViewport({ ratio: 1 });
+		await expect(cell(page, 'SI')).toBeInViewport({ ratio: 1 });
 	});
 
 	test('a letter jumps to the next product starting with it', async ({ page }) => {
@@ -269,19 +464,26 @@ test.describe('keyboard', () => {
 		}
 	});
 
-	test('the grid is one tab stop: Tab goes to the footer row, then on down the page', async ({ page }) => {
+	test('the two grids are one tab stop: Tab goes to the footer row (add, then browse), then on down the page', async ({ page }) => {
 		await openPage(page);
 		await pressOpen(page);
-		await page.keyboard.press('ArrowRight');
+		await page.keyboard.press('ArrowDown');
 		await page.keyboard.press('Tab');
 		await expect(page.getByRole('link', { name: 'Create your App' })).toBeFocused();
+		await page.keyboard.press('Tab');
+		await expect(page.getByRole('link', { name: 'Browse All Apps' })).toBeFocused();
 		await page.keyboard.press('Shift+Tab');
-		expect(await focusedName(page)).toBe('Works');
+		await expect(page.getByRole('link', { name: 'Create your App' })).toBeFocused();
+		await page.keyboard.press('Shift+Tab');
+		expect(await focusedName(page)).toBe('Teams');
 		await page.keyboard.press('Shift+Tab');
 		await expect(trigger(page)).toBeFocused();
 		await expect(panel(page)).toBeVisible();
 		await page.keyboard.press('Tab');
-		expect(await focusedName(page)).toBe('Works');
+		expect(await focusedName(page)).toBe('Teams');
+		// One stop for both grids: the second list is reached with the arrows, not with Tab.
+		expect(await page.locator('.ever-sw-cell[tabindex="0"]').count()).toBe(1);
+		await page.keyboard.press('Tab');
 		await page.keyboard.press('Tab');
 		await page.keyboard.press('Tab');
 		await expect(panel(page)).toHaveCount(0);
@@ -296,13 +498,16 @@ test.describe('keyboard', () => {
 		await page.keyboard.press('Enter');
 		await expect(panel(page)).toBeVisible();
 		expect(page.url()).toContain('/index.html');
-		await page.keyboard.press('ArrowRight');
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('ArrowLeft');
+		expect(await focusedName(page)).toBe('Works');
 		await page.keyboard.press('Space');
 		await page.waitForURL('https://ever.works/');
 
 		await openPage(page);
 		await pressOpen(page);
-		await page.keyboard.press('ArrowRight');
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('ArrowLeft');
 		await page.keyboard.press('Enter');
 		await page.waitForURL('https://ever.works/');
 	});
@@ -312,12 +517,18 @@ test.describe('keyboard', () => {
 		await trigger(page).focus();
 		await page.keyboard.press('Enter');
 		await settle(page);
-		await page.keyboard.press('ArrowRight');
-		const outline = await cell(page, 'Works').evaluate((element) => {
+		await page.keyboard.press('ArrowDown');
+		expect(await focusedName(page)).toBe('Teams');
+		const ring = await cell(page, 'Teams').evaluate((element) => {
 			const style = getComputedStyle(element);
-			return `${style.outlineStyle} ${style.outlineWidth} ${style.boxShadow}`;
+			return { focused: element.matches(':focus-visible'), drawn: style.outlineStyle !== 'none' || style.boxShadow !== 'none' };
 		});
-		expect(outline).not.toBe('none 0px none');
+		expect(ring).toEqual({ focused: true, drawn: true });
+		const rest = await cell(page, 'Works').evaluate((element) => {
+			const style = getComputedStyle(element);
+			return style.outlineStyle !== 'none' || style.boxShadow !== 'none';
+		});
+		expect(rest, 'a cell without focus has no ring').toBe(false);
 	});
 });
 
@@ -399,7 +610,7 @@ test.describe('renderers', () => {
 		await page.goto('/react18.html?intro=0');
 		await pressOpen(page);
 		await page.keyboard.press('End');
-		expect(await focusedName(page)).toBe('Jobs');
+		expect(await focusedName(page)).toBe('Open');
 		await page.keyboard.press('Escape');
 		await expect(panel(page)).toHaveCount(0);
 		expect(problems).toEqual([]);
