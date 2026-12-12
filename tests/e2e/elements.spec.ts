@@ -198,11 +198,14 @@ for (const host of HOSTS) {
 			expect(await focusedName(page)).toBe('Works');
 			await page.keyboard.press('ArrowRight');
 			expect(await focusedName(page)).toBe('Teams');
-			// Down from the first grid's second column lands in the second column of the next grid.
+			// Down from the first grid's second column lands in the second column of the next grid; Up from there goes
+			// to the last cell of the grid above, whose last row is shorter; Down again keeps that cell's column.
 			await page.keyboard.press('ArrowDown');
+			expect(await focusedName(page)).toBe('Platform');
+			await page.keyboard.press('ArrowUp');
 			expect(await focusedName(page)).toBe('Wiki');
 			await page.keyboard.press('ArrowDown');
-			expect(await focusedName(page)).toBe('Gauzy');
+			expect(await focusedName(page)).toBe('SI');
 			await page.keyboard.press('End');
 			expect(await focusedName(page)).toBe('Help Desk');
 			await page.keyboard.press('Tab');

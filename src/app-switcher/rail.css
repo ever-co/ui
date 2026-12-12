@@ -207,6 +207,10 @@
 	background: var(--ever-sw-tile-bg, #1f1f21);
 }
 
+.ever-rail .ever-sw-letter::before {
+	content: attr(data-letter);
+}
+
 /* A person's own picture: on white in both themes, so any picture reads on it. */
 .ever-rail .ever-rail-tile[data-tile='picture'] {
 	background: #fff;

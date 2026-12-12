@@ -74,7 +74,12 @@ export function tileContent(entry: SwitcherEntry, size: number, weight: number, 
 			kind: 'picture'
 		};
 	}
-	return { html: `<span class="ever-sw-letter" aria-hidden="true">${esc(firstLetter(entry.shortName))}</span>`, kind: 'letter' };
+	// The letter is drawn by the style sheet from the attribute: it is decoration, and as text inside the link it
+	// would be read as part of the link's visible label.
+	return {
+		html: `<span class="ever-sw-letter" aria-hidden="true" data-letter="${esc(firstLetter(entry.shortName))}"></span>`,
+		kind: 'letter'
+	};
 }
 
 /** The tile in a box of its own: `<span class="…">`. */

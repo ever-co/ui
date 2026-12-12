@@ -232,6 +232,10 @@
 	line-height: 1;
 }
 
+.ever-sw-letter::before {
+	content: attr(data-letter);
+}
+
 .ever-sw-panel .ever-sw-grid {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);

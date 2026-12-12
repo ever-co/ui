@@ -181,6 +181,10 @@
 	line-height: 1;
 }
 
+.ever-set .ever-set-tile .ever-sw-letter::before {
+	content: attr(data-letter);
+}
+
 /* Name and note on one row, the line under both. */
 .ever-set .ever-set-text {
 	display: grid;

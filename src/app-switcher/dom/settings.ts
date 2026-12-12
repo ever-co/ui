@@ -605,9 +605,11 @@ export function mountSettings(host: HTMLElement, initial: SettingsOptions): Sett
 			to = from;
 			rows.forEach((_, index) => {
 				const itsMiddle = (tops[index] ?? 0) + (heights[index] ?? 0) / 2;
-				if (index > from && middle > itsMiddle) {
+				// "Reached", not "passed": held at the list's first or last place, the row's middle is exactly that
+				// row's middle, and that is where it goes.
+				if (index > from && middle >= itsMiddle) {
 					to = Math.max(to, index);
-				} else if (index < from && middle < itsMiddle) {
+				} else if (index < from && middle <= itsMiddle) {
 					to = Math.min(to, index);
 				}
 			});

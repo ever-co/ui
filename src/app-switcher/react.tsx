@@ -169,9 +169,8 @@ function Tile({ entry }: { entry: SwitcherEntry }) {
 	}
 	return (
 		<span className="ever-sw-tile" data-tile="letter">
-			<span className="ever-sw-letter" aria-hidden="true">
-				{Array.from(entry.shortName.trim())[0]?.toLocaleUpperCase() ?? ''}
-			</span>
+			{/* Drawn by the style sheet from the attribute: decoration, not part of the link's visible label. */}
+			<span className="ever-sw-letter" aria-hidden="true" data-letter={Array.from(entry.shortName.trim())[0]?.toLocaleUpperCase() ?? ''} />
 		</span>
 	);
 }
