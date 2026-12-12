@@ -345,6 +345,7 @@ function EverAppSwitcher({
   prefs,
   intro,
   cancelZone,
+  introDeferWhile,
   theme,
   markSize = 32,
   mark,
@@ -362,6 +363,8 @@ function EverAppSwitcher({
   const introRef = (0, import_react.useRef)(null);
   const cancelZoneRef = (0, import_react.useRef)(cancelZone);
   cancelZoneRef.current = cancelZone;
+  const deferWhileRef = (0, import_react.useRef)(introDeferWhile);
+  deferWhileRef.current = introDeferWhile;
   const panelId = `ever-sw-${(0, import_react.useId)().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   if (controllerRef.current === null) {
     controllerRef.current = (0, import_open_controller.createOpenController)(setState);
@@ -450,6 +453,9 @@ function EverAppSwitcher({
       // Read when the mouse moves, so a zone given later is the one that counts.
       get cancelZone() {
         return cancelZoneRef.current;
+      },
+      get deferWhile() {
+        return deferWhileRef.current;
       }
     });
     introRef.current = handle;

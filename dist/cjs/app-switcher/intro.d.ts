@@ -37,6 +37,19 @@ export declare const INTRO_DRIFT_PX = 16;
 export declare const INTRO_SCROLL_CANCEL_PX = 40;
 export declare const INTRO_STORAGE_KEY = "ever-switcher-intro-seen";
 /**
+ * What may cover the place where the list opens: a consent box, a dialog. While one is on screen there, the
+ * sequence waits. A site marks any other layer with `data-ever-sw-defer`, or names it in `introDeferWhile`.
+ */
+export declare const INTRO_DEFER_SELECTOR = "[data-ever-sw-defer],[role=dialog],[role=alertdialog],[aria-modal=true],dialog[open]";
+/** How often a waiting sequence looks whether the layer has gone, and how long it keeps looking. */
+export declare const INTRO_DEFER_POLL_MS = 400;
+export declare const INTRO_DEFER_LIMIT_MS = 300000;
+/** The room the list takes under the figure, for telling whether a layer covers it. */
+export declare const INTRO_PANEL_ROOM: {
+    readonly width: 544;
+    readonly height: 640;
+};
+/**
  * A page address with `?ever-intro=1` shows the sequence on that load whether or not the visitor has seen it,
  * and writes nothing: a way to look at it again on any site.
  */
@@ -51,7 +64,10 @@ export type IntroVariant = 'pointer' | 'touch' | 'ring';
 export type IntroCancelReason = 'pointer' | 'scroll' | 'key' | 'touch' | 'hidden' | 'offscreen' | 'taken' | 'dispose';
 /** What the machine asks its host to do. Every call is transform or opacity only: nothing shifts. */
 export interface IntroEffects {
-    /** Asked just before the pointer appears: figure on screen, page visible, list never opened yet. */
+    /**
+     * Asked just before the pointer appears, and again just before the press: figure on screen, page visible,
+     * list never opened yet, nothing over the place where it opens.
+     */
     canRun(): boolean;
     showPointer(variant: 'pointer' | 'touch'): void;
     press(): void;
@@ -85,6 +101,8 @@ export interface IntroStorage {
     get(): boolean | null;
     /** True when the flag was written. */
     set(): boolean;
+    /** Takes the flag away again, after a load on which the sequence could not be shown. */
+    clear?(): void;
 }
 export declare function browserIntroStorage(key?: string): IntroStorage;
 export interface IntroGate {
@@ -94,8 +112,16 @@ export interface IntroGate {
      * moment, so a later load never runs the sequence, whatever happened to this one.
      */
     isFirstLoad(): boolean;
+    /** False for a visitor who has had their first load, or whose storage cannot be read: nothing will run. */
+    isOpen?(): boolean;
     /** The first figure that is on screen takes the sequence; a second copy (phone bar, menu) never runs it. */
     take(): boolean;
+    /**
+     * Undoes `isFirstLoad` and `take`: a layer came up over the list's place before the list opened. The flag is
+     * taken away, so this load, or the next one, can still be the first. For the figure that runs the sequence,
+     * and only until its list opens.
+     */
+    giveBack?(): void;
 }
 /** One gate per loaded page. */
 export declare function createIntroGate(storage: IntroStorage): IntroGate;

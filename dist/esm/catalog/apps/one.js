@@ -26,7 +26,7 @@ const EVER_ONE = /* @__PURE__ */ deepFreeze({
     }
   },
   "tile": {
-    "bg": "#110F17",
+    "bg": "#1E210F",
     "border": "rgba(255,255,255,0.18)",
     "figure": "white"
   }

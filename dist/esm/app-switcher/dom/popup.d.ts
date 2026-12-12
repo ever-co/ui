@@ -30,6 +30,8 @@ export interface SwitcherOptions {
     intro?: boolean | undefined;
     /** The area whose mouse movement ends it: an element or a selector. Default: the header the figure is in. */
     cancelZone?: Element | string | null | undefined;
+    /** A selector for layers that may cover the list's place (a consent box): while one is there, it waits. */
+    introDeferWhile?: string | null | undefined;
     theme?: 'light' | 'dark' | undefined;
     /** The header figure's size in pixels. Default 32. */
     markSize?: number | undefined;

@@ -1,5 +1,5 @@
 import { INTRO_RIPPLE_SIZE, type IntroGate, type IntroPhase } from './intro.js';
-import type { TimerApi } from './timers.js';
+import { type TimerApi } from './timers.js';
 export interface IntroHost {
     /** The button that opens the list. */
     trigger: HTMLElement;
@@ -20,6 +20,11 @@ export interface IntroHost {
      * `<nav>`), else the figure's parent.
      */
     cancelZone?: Element | string | null | undefined;
+    /**
+     * A selector for layers that may cover the list's place, besides the built-in ones (a `data-ever-sw-defer`
+     * mark, dialogs): while one of them is on screen there, the sequence waits.
+     */
+    deferWhile?: string | null | undefined;
     gate?: IntroGate;
     timers?: TimerApi;
     onPhase?: (phase: IntroPhase) => void;

@@ -150,9 +150,13 @@ const EVER_APPS = /* @__PURE__ */ (0, import_freeze.deepFreeze)([
     "status": "live",
     "group": "main",
     "figure": {
-      "slot": "rose-1",
-      "from": "#FF5E95",
-      "to": "#E80074"
+      "slot": "blue-1",
+      "from": "#005DCA",
+      "to": "#00367D",
+      "onDark": {
+        "from": "#6FADFF",
+        "to": "#278AFF"
+      }
     },
     "tile": {
       "bg": "#001F41",
@@ -263,7 +267,7 @@ const EVER_APPS = /* @__PURE__ */ (0, import_freeze.deepFreeze)([
       }
     },
     "tile": {
-      "bg": "#110F17",
+      "bg": "#1E210F",
       "border": "rgba(255,255,255,0.18)",
       "figure": "white"
     }
@@ -560,7 +564,7 @@ const EVER_APPS = /* @__PURE__ */ (0, import_freeze.deepFreeze)([
       }
     },
     "tile": {
-      "bg": "#040A20",
+      "bg": "#090A19",
       "border": "rgba(255,255,255,0.18)",
       "figure": "white"
     }

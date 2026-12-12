@@ -23,7 +23,7 @@ export interface EverTile {
     figure: 'white' | 'gradient';
 }
 export interface FigureSlot {
-    family: 'violet' | 'magenta' | 'pink' | 'rose';
+    family: 'violet' | 'magenta' | 'pink' | 'rose' | 'blue';
     /** 1 is the brightest of its family; larger numbers are darker. */
     depth: number;
     from: string;

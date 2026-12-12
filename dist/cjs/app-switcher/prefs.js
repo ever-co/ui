@@ -154,7 +154,8 @@ function isConflict(error) {
     return false;
   }
   const raw = error;
-  return raw.status === 409 || raw.statusCode === 409 || raw.code === "conflict" || raw.code === "version_conflict" || raw.name === "PrefsConflictError";
+  const status = raw.status ?? raw.statusCode;
+  return status === 409 || status === 412 || raw.code === "conflict" || raw.code === "version_conflict" || raw.code === "stale_version" || raw.name === "PrefsConflictError";
 }
 function createHostPrefsStore(mode, transport) {
   const person = (userId) => {

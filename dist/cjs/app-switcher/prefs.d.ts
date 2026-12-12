@@ -68,7 +68,8 @@ export interface PrefsTransport {
     read(userId: string): Promise<unknown>;
     /**
      * Stores `next` if the stored version is still `baseVersion`, and answers the stored set. A version conflict
-     * rejects with a `PrefsConflictError`, or with any error whose `status` is 409 or whose `code` is `conflict`.
+     * rejects with a `PrefsConflictError`, or with any error whose `status` is 409 or 412 (a failed `If-Match`) or
+     * whose `code` is `conflict`, `version_conflict` or `stale_version`.
      */
     write(userId: string, next: LauncherPrefs, baseVersion: number): Promise<unknown>;
 }

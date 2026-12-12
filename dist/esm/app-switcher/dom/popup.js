@@ -415,6 +415,9 @@ function mountSwitcher(host, initial) {
         hasShown: () => controller.hasShown(),
         get cancelZone() {
           return options.cancelZone;
+        },
+        get deferWhile() {
+          return options.introDeferWhile;
         }
       });
     } else if (!isOn && intro) {

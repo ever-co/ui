@@ -24,6 +24,7 @@ __export(intro_dom_exports, {
 module.exports = __toCommonJS(intro_dom_exports);
 var import_mark = require("../mark/index.js");
 var import_intro = require("./intro.js");
+var import_timers = require("./timers.js");
 const NO_INTRO = { taken() {
 }, dispose() {
 } };
@@ -62,26 +63,79 @@ function startIntro(host) {
   if (typeof window === "undefined" || typeof document === "undefined") {
     return NO_INTRO;
   }
-  if (isPageVisible()) {
-    return run(host);
+  if ((host.gate ?? (0, import_intro.pageIntroGate)()).isOpen?.() === false) {
+    return NO_INTRO;
   }
+  const timers = host.timers ?? import_timers.systemTimers;
   let started = null;
-  const onFirstVisible = () => {
-    if (isPageVisible()) {
-      document.removeEventListener("visibilitychange", onFirstVisible);
-      started = run(host);
+  let layer;
+  let timer;
+  let looks = 0;
+  const stop = () => {
+    timers.clear(timer);
+    document.removeEventListener("visibilitychange", look);
+    for (const type of ACTS) {
+      document.removeEventListener(type, onAct, true);
     }
   };
-  document.addEventListener("visibilitychange", onFirstVisible);
+  const wait = () => {
+    document.addEventListener("visibilitychange", look);
+    for (const type of ACTS) {
+      document.addEventListener(type, onAct, true);
+    }
+    look();
+  };
+  const look = () => {
+    timers.clear(timer);
+    if (!isPageVisible()) {
+      return;
+    }
+    if (layer && host.hasShown() || looks * import_intro.INTRO_DEFER_POLL_MS > import_intro.INTRO_DEFER_LIMIT_MS) {
+      stop();
+      return;
+    }
+    layer = layerInTheWay(host);
+    if (layer) {
+      looks += 1;
+      timer = timers.set(look, import_intro.INTRO_DEFER_POLL_MS);
+      return;
+    }
+    stop();
+    started = run(host, () => {
+      started = null;
+      wait();
+    });
+  };
+  const onAct = (event) => {
+    if (layer && event.key !== "Tab" && !(event.target instanceof Node && layer.contains(event.target))) {
+      stop();
+    }
+  };
+  wait();
   return {
     taken: () => started?.taken(),
     dispose() {
-      document.removeEventListener("visibilitychange", onFirstVisible);
+      stop();
       started?.dispose();
     }
   };
 }
-function run(host) {
+const ACTS = ["pointerdown", "keydown", "wheel"];
+function layerInTheWay(host) {
+  const box = host.trigger.getBoundingClientRect();
+  const left = Math.max(0, Math.min(box.left, window.innerWidth - import_intro.INTRO_PANEL_ROOM.width));
+  const find = (selector) => Array.from(document.querySelectorAll(selector)).find((element) => {
+    const rect = element.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 && rect.bottom > box.bottom && rect.top < box.bottom + import_intro.INTRO_PANEL_ROOM.height && rect.right > left && rect.left < left + import_intro.INTRO_PANEL_ROOM.width && // An open list of this package is a dialog too, and is no reason to wait.
+    !element.classList.contains("ever-sw-panel") && element.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) !== false;
+  });
+  try {
+    return find(host.deferWhile ? `${import_intro.INTRO_DEFER_SELECTOR},${host.deferWhile}` : import_intro.INTRO_DEFER_SELECTOR);
+  } catch {
+    return find(import_intro.INTRO_DEFER_SELECTOR);
+  }
+}
+function run(host, onLayer) {
   const gate = host.gate ?? (0, import_intro.pageIntroGate)();
   if (!gate.isFirstLoad()) {
     return NO_INTRO;
@@ -110,14 +164,16 @@ function run(host) {
     },
     effects: {
       canRun() {
-        const isReady = isOnScreen(trigger) && isPageVisible();
-        if (hasTaken) {
-          return isReady;
-        }
-        if (!isReady || host.hasShown()) {
+        if (!isOnScreen(trigger) || !isPageVisible() || !hasTaken && host.hasShown()) {
           return false;
         }
-        hasTaken = gate.take();
+        if (layerInTheWay(host)) {
+          gate.giveBack?.();
+          hasTaken = false;
+          onLayer();
+          return false;
+        }
+        hasTaken || (hasTaken = gate.take());
         return hasTaken;
       },
       showPointer(shown) {

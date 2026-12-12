@@ -21,7 +21,7 @@ const EVER_OPEN = /* @__PURE__ */ deepFreeze({
     }
   },
   "tile": {
-    "bg": "#040A20",
+    "bg": "#090A19",
     "border": "rgba(255,255,255,0.18)",
     "figure": "white"
   }

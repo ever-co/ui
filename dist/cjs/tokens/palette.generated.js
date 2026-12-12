@@ -212,6 +212,16 @@ const FIGURE_SLOTS = /* @__PURE__ */ (0, import_freeze.deepFreeze)({
       "from": "#FFCFD9",
       "to": "#FFA0B8"
     }
+  },
+  "blue-1": {
+    "family": "blue",
+    "depth": 1,
+    "from": "#005DCA",
+    "to": "#00367D",
+    "onDark": {
+      "from": "#6FADFF",
+      "to": "#278AFF"
+    }
   }
 });
 const APP_FIGURES = /* @__PURE__ */ (0, import_freeze.deepFreeze)({
@@ -240,9 +250,13 @@ const APP_FIGURES = /* @__PURE__ */ (0, import_freeze.deepFreeze)({
     "to": "#994FFF"
   },
   "gauzy": {
-    "slot": "rose-1",
-    "from": "#FF5E95",
-    "to": "#E80074"
+    "slot": "blue-1",
+    "from": "#005DCA",
+    "to": "#00367D",
+    "onDark": {
+      "from": "#6FADFF",
+      "to": "#278AFF"
+    }
   },
   "demand": {
     "slot": "magenta-1",
@@ -358,7 +372,7 @@ const APP_FIGURES = /* @__PURE__ */ (0, import_freeze.deepFreeze)({
 const TILE_BORDER = "rgba(255,255,255,0.18)";
 const TILE_TINTS = /* @__PURE__ */ (0, import_freeze.deepFreeze)({
   "graphite": "#1F1F21",
-  "ink": "#110F17",
+  "moss": "#1E210F",
   "slate": "#15212A",
   "forest": "#091E0B",
   "pine": "#001308",
@@ -368,7 +382,7 @@ const TILE_TINTS = /* @__PURE__ */ (0, import_freeze.deepFreeze)({
   "petrol": "#00232D",
   "ocean": "#00182B",
   "navy": "#001F41",
-  "midnight": "#040A20",
+  "midnight": "#090A19",
   "cobalt": "#000B2F",
   "indigo": "#1C1841",
   "twilight": "#100223",
@@ -428,7 +442,7 @@ const APP_TILES = /* @__PURE__ */ (0, import_freeze.deepFreeze)({
     "figure": "white"
   },
   "one": {
-    "bg": "#110F17",
+    "bg": "#1E210F",
     "border": "rgba(255,255,255,0.18)",
     "figure": "white"
   },
@@ -478,7 +492,7 @@ const APP_TILES = /* @__PURE__ */ (0, import_freeze.deepFreeze)({
     "figure": "white"
   },
   "open": {
-    "bg": "#040A20",
+    "bg": "#090A19",
     "border": "rgba(255,255,255,0.18)",
     "figure": "white"
   }

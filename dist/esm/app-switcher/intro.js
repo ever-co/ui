@@ -25,6 +25,10 @@ const INTRO_RIPPLE_SIZE = 24;
 const INTRO_DRIFT_PX = 16;
 const INTRO_SCROLL_CANCEL_PX = 40;
 const INTRO_STORAGE_KEY = "ever-switcher-intro-seen";
+const INTRO_DEFER_SELECTOR = "[data-ever-sw-defer],[role=dialog],[role=alertdialog],[aria-modal=true],dialog[open]";
+const INTRO_DEFER_POLL_MS = 400;
+const INTRO_DEFER_LIMIT_MS = 3e5;
+const INTRO_PANEL_ROOM = { width: 544, height: 640 };
 const INTRO_REPLAY_PARAM = "ever-intro";
 const CLOSING_REASONS = /* @__PURE__ */ new Set(["scroll", "key", "touch", "hidden", "offscreen", "dispose"]);
 function createIntroMachine(options) {
@@ -171,6 +175,12 @@ function browserIntroStorage(key = INTRO_STORAGE_KEY) {
       } catch {
         return false;
       }
+    },
+    clear() {
+      try {
+        window.localStorage.removeItem(key);
+      } catch {
+      }
     }
   };
 }
@@ -185,12 +195,22 @@ function createIntroGate(storage) {
       }
       return decision;
     },
+    isOpen() {
+      return decision ?? storage.get() === false;
+    },
     take() {
       if (taken || decision !== true) {
         return false;
       }
       taken = true;
       return true;
+    },
+    giveBack() {
+      if (decision) {
+        storage.clear?.();
+        decision = void 0;
+        taken = false;
+      }
     }
   };
 }
@@ -214,7 +234,11 @@ function pickIntroVariant(media) {
   return media.coarsePointer ? "touch" : "pointer";
 }
 export {
+  INTRO_DEFER_LIMIT_MS,
+  INTRO_DEFER_POLL_MS,
+  INTRO_DEFER_SELECTOR,
   INTRO_DRIFT_PX,
+  INTRO_PANEL_ROOM,
   INTRO_POINTER_START,
   INTRO_REPLAY_PARAM,
   INTRO_RIPPLE_SIZE,

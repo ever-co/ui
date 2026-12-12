@@ -49,7 +49,7 @@ const EVER_ONE = /* @__PURE__ */ (0, import_freeze.deepFreeze)({
     }
   },
   "tile": {
-    "bg": "#110F17",
+    "bg": "#1E210F",
     "border": "rgba(255,255,255,0.18)",
     "figure": "white"
   }

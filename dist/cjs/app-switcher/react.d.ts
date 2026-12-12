@@ -46,6 +46,11 @@ export interface EverAppSwitcherProps {
      * the figure is in (`<header>` or `role="banner"`, else the closest `<nav>`).
      */
     cancelZone?: Element | string | null;
+    /**
+     * A selector for layers that may cover the place where the list opens (a consent box). While one is on screen
+     * there, the first-visit sequence waits. Dialogs and anything marked `data-ever-sw-defer` count without it.
+     */
+    introDeferWhile?: string | null;
     /** Pins the light or dark look instead of following a `.dark` / `[data-theme="dark"]` ancestor. */
     theme?: 'light' | 'dark';
     /** The header figure's size in pixels. Default 32. */
@@ -72,7 +77,7 @@ export interface EverAppSwitcherProps {
  *
  * Needs `@ever-co/ui/styles.css`.
  */
-export declare function EverAppSwitcher({ apps, current, context, environment, links, lines, strings: stringOverrides, platformUrl, organizationHandle, settingsHref, addHref, browseHref, unlinked, exclude, yourApps, prefs, intro, cancelZone, theme, markSize, mark, className, panelClassName, panelStyle, onNavigate }: EverAppSwitcherProps): import("react").JSX.Element;
+export declare function EverAppSwitcher({ apps, current, context, environment, links, lines, strings: stringOverrides, platformUrl, organizationHandle, settingsHref, addHref, browseHref, unlinked, exclude, yourApps, prefs, intro, cancelZone, introDeferWhile, theme, markSize, mark, className, panelClassName, panelStyle, onNavigate }: EverAppSwitcherProps): import("react").JSX.Element;
 export type { SwitcherApp, SwitcherContext, SwitcherEntry, SwitcherEnvironment, YourApp } from './links.js';
 export type { LauncherPrefs } from './prefs.js';
 export type { SwitcherStrings } from './strings.js';

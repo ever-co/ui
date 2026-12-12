@@ -16,6 +16,7 @@ const SWITCHER = [
   attribute("browseHref", (value) => value.trim().toLowerCase() === "false" ? false : value),
   attribute("intro", flag),
   attribute("cancelZone"),
+  attribute("introDeferWhile"),
   attribute("markSize", number),
   property("mark"),
   attribute("triggerClass"),

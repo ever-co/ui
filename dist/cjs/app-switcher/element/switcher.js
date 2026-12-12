@@ -32,6 +32,7 @@ const SWITCHER = [
   (0, import_base.attribute)("browseHref", (value) => value.trim().toLowerCase() === "false" ? false : value),
   (0, import_base.attribute)("intro", import_base.flag),
   (0, import_base.attribute)("cancelZone"),
+  (0, import_base.attribute)("introDeferWhile"),
   (0, import_base.attribute)("markSize", import_base.number),
   (0, import_base.property)("mark"),
   (0, import_base.attribute)("triggerClass"),
