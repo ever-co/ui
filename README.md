@@ -25,9 +25,14 @@ The package is not on npm yet (no publish token). Until it is, install the relea
 
 ```sh
 yarn add @ever-co/ui@git+https://github.com/ever-co/ui.git#v0.1.0
-# pnpm add github:ever-co/ui#v0.1.0
-# npm install github:ever-co/ui#v0.1.0
+
+# the same tag as a tarball, for a build image that has no git:
+yarn add @ever-co/ui@https://github.com/ever-co/ui/archive/refs/tags/v0.1.0.tar.gz
 ```
+
+Both were checked with yarn 1.22 and pnpm 12 on Node 26, and in a Next.js 16 production build (React 19). The
+package has no dependencies and runs no script at install time. TypeScript finds the types under the `node`,
+`node16` and `bundler` module resolutions.
 
 ## Use it in a Next.js site
 
