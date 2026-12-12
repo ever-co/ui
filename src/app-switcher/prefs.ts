@@ -190,7 +190,8 @@ export interface PrefsTransport {
 	read(userId: string): Promise<unknown>;
 	/**
 	 * Stores `next` if the stored version is still `baseVersion`, and answers the stored set. A version conflict
-	 * rejects with a `PrefsConflictError`, or with any error whose `status` is 409 or whose `code` is `conflict`.
+	 * rejects with a `PrefsConflictError`, or with any error whose `status` is 409 or 412 (a failed `If-Match`) or
+	 * whose `code` is `conflict`, `version_conflict` or `stale_version`.
 	 */
 	write(userId: string, next: LauncherPrefs, baseVersion: number): Promise<unknown>;
 }
@@ -203,11 +204,14 @@ function isConflict(error: unknown): boolean {
 		return false;
 	}
 	const raw = error as { status?: unknown; statusCode?: unknown; code?: unknown; name?: unknown };
+	// 412 is what an API answers to a failed `If-Match`: the same thing under another number.
+	const status = raw.status ?? raw.statusCode;
 	return (
-		raw.status === 409 ||
-		raw.statusCode === 409 ||
+		status === 409 ||
+		status === 412 ||
 		raw.code === 'conflict' ||
 		raw.code === 'version_conflict' ||
+		raw.code === 'stale_version' ||
 		raw.name === 'PrefsConflictError'
 	);
 }

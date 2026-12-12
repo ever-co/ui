@@ -24,6 +24,7 @@ const SWITCHER: ReadonlyArray<Setting> = [
 	attribute('browseHref', (value) => (value.trim().toLowerCase() === 'false' ? false : value)),
 	attribute('intro', flag),
 	attribute('cancelZone'),
+	attribute('introDeferWhile'),
 	attribute('markSize', number),
 	property('mark'),
 	attribute('triggerClass'),
@@ -54,7 +55,7 @@ export function defineEverAppSwitcher(): boolean {
 export interface EverAppSwitcherElement
 	extends HTMLElement,
 		SharedSettings,
-		Pick<SwitcherOptions, 'context' | 'browseHref' | 'intro' | 'cancelZone' | 'markSize' | 'mark' | 'panelStyle'> {
+		Pick<SwitcherOptions, 'context' | 'browseHref' | 'intro' | 'cancelZone' | 'introDeferWhile' | 'markSize' | 'mark' | 'panelStyle'> {
 	triggerClass?: string;
 	panelClass?: string;
 	/** Opens and pins the list, as a press on the figure does. */

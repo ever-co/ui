@@ -139,9 +139,9 @@ test('tiles: the checker refuses red, light, black, vivid, shared and look-alike
 	);
 	assert.match(
 		errorsOf(({ palette }) => {
-			palette.tiles.tints.ink = '#000000';
+			palette.tiles.tints.moss = '#000000';
 		}),
-		/tile ink: #000000 reads as black/
+		/tile moss: #000000 reads as black/
 	);
 	assert.match(
 		errorsOf(({ palette }) => {
@@ -201,6 +201,42 @@ test('the cyan end belongs to Platform alone', () => {
 		'cyan sits inside the band, so only the exemption lets Platform through'
 	);
 	const stolen = sources();
-	stolen.palette.slots['rose-1'].to = '#00F0FF';
-	assert.match(checkPalette(stolen).errors.join('\n'), /gauzy: to #00F0FF is in the blue band/);
+	stolen.palette.slots['pink-1'].to = '#00F0FF';
+	assert.match(checkPalette(stolen).errors.join('\n'), /works: to #00F0FF is in the blue band/);
+});
+
+test('one figure is blue, Ever Gauzy’s: it stays clear of the cyan end and of the violets, and nobody else gets a blue', () => {
+	const result = checkPalette();
+	const gauzy = result.figures.find((figure) => figure.id === 'gauzy');
+	assert.equal(gauzy.slot, 'blue-1');
+	assert.deepEqual([gauzy.from, gauzy.to, gauzy.onDark.from, gauzy.onDark.to], ['#005DCA', '#00367D', '#6FADFF', '#278AFF']);
+	for (const hex of [gauzy.from, gauzy.to, gauzy.onDark.from, gauzy.onDark.to]) {
+		const { h } = hexToOklch(hex);
+		assert.ok(h >= RULES.blueFigure.hue[0] && h <= RULES.blueFigure.hue[1], `${hex} at ${h.toFixed(0)}°`);
+	}
+	// Deep enough for a white header, and its paler pair bright enough for a black one.
+	assert.ok(gauzy.onLight >= 7 && gauzy.onDarkShown >= 7, `${gauzy.onLight} ${gauzy.onDarkShown}`);
+	const blues = result.figures.filter(
+		(figure) => !figure.isPlatform && hexToOklch(figure.from).h >= RULES.blueBand[0] && hexToOklch(figure.from).h <= RULES.blueBand[1]
+	);
+	assert.deepEqual(
+		blues.map((figure) => figure.id),
+		['gauzy']
+	);
+
+	const cyan = sources();
+	cyan.palette.slots['blue-1'].to = '#00F0FF';
+	assert.match(checkPalette(cyan).errors.join('\n'), /gauzy: to #00F0FF is in the blue band \(hue 20\d°\) outside its own blue/);
+	const violet = sources();
+	violet.palette.slots['blue-1'].from = '#5B4BFF';
+	assert.match(checkPalette(violet).errors.join('\n'), /gauzy: from #5B4BFF is in the blue band \(hue 27\d°\) outside its own blue/);
+	const rose = sources();
+	rose.palette.slots['blue-1'].from = '#FF5E95';
+	assert.match(checkPalette(rose).errors.join('\n'), /gauzy: from #FF5E95 is not blue/);
+	const taken = sources();
+	taken.catalog.apps.find((app) => app.id === 'gauzy').slot = 'rose-1';
+	taken.catalog.apps.find((app) => app.id === 'works').slot = 'blue-1';
+	const errors = checkPalette(taken).errors.join('\n');
+	assert.match(errors, /works: from #005DCA is in the blue band/);
+	assert.match(errors, /gauzy: from #FF5E95 is not blue/);
 });

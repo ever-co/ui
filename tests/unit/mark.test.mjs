@@ -31,7 +31,7 @@ test("the figure is today's path, one turn in nine seconds, a 250 ms bump", () =
 
 test('colours: a product by id, Platform by default, explicit stops win', () => {
 	assert.deepEqual(markColors(), { slot: 'platform', from: '#FF1CF7', to: '#00F0FF' });
-	assert.equal(markColors({ app: 'gauzy' }).slot, 'rose-1');
+	assert.equal(markColors({ app: 'gauzy' }).slot, 'blue-1');
 	assert.equal(markColors({ app: 'not-an-app' }).slot, 'platform');
 	assert.deepEqual(markColors({ app: 'gauzy', from: '#111111', to: '#222222' }), { slot: 'custom', from: '#111111', to: '#222222' });
 });

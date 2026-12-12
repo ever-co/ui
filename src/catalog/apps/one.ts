@@ -31,7 +31,7 @@ export const EVER_ONE: EverAppEntry & { id: 'one' } = /* @__PURE__ */ deepFreeze
 		}
 	},
 	"tile": {
-		"bg": "#110F17",
+		"bg": "#1E210F",
 		"border": "rgba(255,255,255,0.18)",
 		"figure": "white"
 	}

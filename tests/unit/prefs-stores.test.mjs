@@ -50,7 +50,17 @@ test('a version conflict from a host (409, a code, or the error class) becomes a
 		assert.deepEqual(error.stored, set({ version: 5, pinned: ['teams'] }));
 		return true;
 	});
-	for (const thrown of [{ code: 'conflict' }, { code: 'version_conflict' }, { statusCode: 409 }, new PrefsConflictError(null)]) {
+	// 412 and `stale_version` are what an API answers to a failed `If-Match`.
+	for (const thrown of [
+		{ code: 'conflict' },
+		{ code: 'version_conflict' },
+		{ code: 'stale_version' },
+		{ statusCode: 409 },
+		{ status: 412 },
+		{ statusCode: 412 },
+		{ status: 412, code: 'stale_version' },
+		new PrefsConflictError(null)
+	]) {
 		const failing = createAccountPrefsStore({
 			read: async () => null,
 			write: async () => {

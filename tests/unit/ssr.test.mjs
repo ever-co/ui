@@ -33,7 +33,7 @@ test("the figure in the header is the current product's, at a fixed size, so not
 	const html = render({ current: 'gauzy', context: 'site', markSize: 28 });
 	assert.match(html, /data-app="gauzy"/);
 	assert.match(html, /width="28" height="28"/);
-	assert.match(html, /--em-lf:#FF5E95/);
+	assert.match(html, /--em-lf:#005DCA/);
 });
 
 test('the same props always give the same markup', () => {

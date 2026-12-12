@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.2.1 (2026-12-12)
+
+A site on 0.2.0 changes nothing in its code to take this version.
+
+- **Ever Gauzy's figure is blue.** It leaves the rose family for a slot of its own, `blue-1`: `#005DCA → #00367D`
+  on light headers (8.5:1 on white) and `#6FADFF → #278AFF` on dark ones (7.5:1 on black). Its tile stays
+  `#001F41`. `EVER_APPS`, `EVER_GAUZY`, `figureOfApp('gauzy')`, `<EverMark app="gauzy">`, the favicon and the
+  app icons in `dist/icons/gauzy` all carry it. The palette checker lets this one figure be blue, between 245°
+  and 270° of hue (clear of Ever Platform's cyan end and of the violets), and no other. The slot `rose-1` is
+  free again. A site that copied Gauzy's old colours or icons into its own files copies them again.
+- **The first-visit sequence waits for a cookie box.** While a consent box or a dialog covers the place where
+  the list opens, nothing runs and nothing is stored; the sequence runs when the box has been answered, on the
+  same page load. A visitor who goes on with the page instead sees nothing on that load and still has their
+  first showing. A box that comes up after the page counts until the pointer presses the figure, 1.5 s in. `role="dialog"`, `role="alertdialog"`, `aria-modal="true"`, an open `<dialog>` and
+  `data-ever-sw-defer` count without setup; the new prop `introDeferWhile` (attribute `intro-defer-while`, a
+  selector) names any other layer. A site whose cookie box has none of these marks adds one of the two.
+- **Tiles.** Two tiles moved, to open the three pairs that were closest: Ever One from `#110F17` to `#1E210F`
+  (the tint `ink` is now `moss`, so `TILE_TINTS.ink` is gone) and Ever Open from `#040A20` to `#090A19`. The
+  closest two tiles are now ΔE 6.15 apart (5.71 before) and the checker's floor is 6 (5.5 before).
+- **Preferences.** A write that fails with HTTP 412, or with the code `stale_version`, is a version conflict,
+  as 409 and `conflict` are: the session reads again and tries once more.
+- **Palette sheet** (`docs/palette-sheet.html`): every tile at 24, 32 and 48 px on black and on both lists, the
+  closest pairs of tiles, Gauzy's blue beside its neighbours; the list on the sheet is drawn with the tiles.
+- **Size.** The wait costs about 0.5 kB gzip. What a React site ships is 14.2 kB (budget 15). The custom-element
+  site entry is 15.5 kB, and its budget went from 15 to 15.5 kB for it.
+
 ## 0.2.0 (2026-12-12)
 
 The list after the owner's review, and milestone M2 of the Ever app switcher v2: everything an app needs.

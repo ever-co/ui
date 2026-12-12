@@ -242,6 +242,49 @@ test('one figure per page takes the sequence', () => {
 	assert.equal(gate.take(), false, 'the second copy of the header never runs it');
 });
 
+test('a layer over the list’s place: the flag is given back while nobody took the sequence, and the load can be first again', () => {
+	let seen = false;
+	const storage = {
+		get: () => seen,
+		set: () => {
+			seen = true;
+			return true;
+		},
+		clear: () => {
+			seen = false;
+		}
+	};
+	const gate = createIntroGate(storage);
+	assert.equal(gate.isOpen(), true, 'asking writes nothing');
+	assert.equal(seen, false);
+	assert.equal(gate.isFirstLoad(), true);
+	assert.equal(seen, true);
+	gate.giveBack();
+	assert.equal(seen, false, 'the visitor has not spent the one showing');
+	assert.equal(gate.take(), false, 'nothing to take until the load is decided again');
+	assert.equal(gate.isOpen(), true);
+	assert.equal(gate.isFirstLoad(), true, 'the same load, once the layer has gone');
+	assert.equal(gate.take(), true);
+	// The box came up while the pointer was on its way: the figure that took the sequence gives it back too.
+	gate.giveBack();
+	assert.equal(seen, false);
+	assert.equal(gate.take(), false, 'nothing to take until the load is decided again');
+	assert.equal(gate.isFirstLoad(), true);
+	assert.equal(gate.take(), true);
+	assert.equal(gate.take(), false, 'and still one figure only');
+
+	const later = createIntroGate(storage);
+	assert.equal(later.isOpen(), false, 'a visitor who has seen it has nothing to wait for');
+	later.giveBack();
+	assert.equal(seen, true, 'and a later load gives nothing back');
+	assert.equal(createIntroGate({ get: () => null, set: () => true }).isOpen(), false, 'unreadable storage: nothing will run');
+	// A storage that cannot take the flag away still works: the load is decided again, the flag stays.
+	const plain = createIntroGate(memoryStorage().storage);
+	plain.isFirstLoad();
+	plain.giveBack();
+	assert.equal(plain.isFirstLoad(), false, 'the flag is still there, so it is no first load any more');
+});
+
 test('no storage, no sequence: unreadable or unwritable storage never runs it', () => {
 	const unreadable = createIntroGate({ get: () => null, set: () => true });
 	assert.equal(unreadable.isFirstLoad(), false);

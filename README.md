@@ -34,10 +34,10 @@ The package is not on npm yet (no publish token). Until it is, install the relea
 
 ```sh
 # the tag as a tarball: works everywhere, also in a build image that has no git binary
-yarn add @ever-co/ui@https://github.com/ever-co/ui/archive/refs/tags/v0.2.0.tar.gz
+yarn add @ever-co/ui@https://github.com/ever-co/ui/archive/refs/tags/v0.2.1.tar.gz
 
 # the same tag through git (needs git on the machine that installs)
-yarn add @ever-co/ui@git+https://github.com/ever-co/ui.git#v0.2.0
+yarn add @ever-co/ui@git+https://github.com/ever-co/ui.git#v0.2.1
 ```
 
 Use the tarball line in a Dockerfile: Yarn 1 answers "Couldn't find the binary git" for the git line when the
@@ -97,6 +97,7 @@ renders the button only, so there is nothing to mismatch and nothing shifts.
 | `unlinked`                                  | `'soon'`            | In an app, an entry with no link: listed with a "Soon" chip and without a link, or `'hide'`.                                                                                                                                             |
 | `intro`                                     | on for sites        | `false` turns the first-visit sequence off.                                                                                                                                                                                              |
 | `cancelZone`                                | the header          | The area whose mouse movement ends the first-visit sequence: an element or a selector. Default: the closest ancestor with `data-ever-sw-cancel-zone`, else the `<header>` or `role="banner"` the figure is in, else the closest `<nav>`. |
+| `introDeferWhile`                           | none                | A selector for layers that may cover the place where the list opens (a cookie box): while one is on screen there, the first-visit sequence waits. Dialogs and anything marked `data-ever-sw-defer` count without it.                     |
 | `yourApps`, `prefs`                         | none                | In an app: the person's own apps, and what they hid, pinned and moved. See "Use it in an app".                                                                                                                                           |
 | `theme`                                     | follows the page    | `'light'` or `'dark'` pins the look. Otherwise a `.dark` or `[data-theme="dark"]` ancestor decides.                                                                                                                                      |
 | `markSize`, `mark`                          | `32`, the product's | The header figure's size, and its colours when the current app is not an Ever product.                                                                                                                                                   |
@@ -167,6 +168,15 @@ A site on Tailwind tokens can map them once:
   seen. To look at it again on any site, add `?ever-intro=1` to the address: it plays on that load and stores
   nothing. Any mouse move over the header (`cancelZone`), scroll, key or touch ends it. With reduced motion it is
   a still ring around the figure for three seconds. Only `transform` and `opacity` change.
+- **First visit and a cookie box**: while a consent box or a dialog covers the place where the list opens, the
+  sequence waits, and nothing is stored. It runs when the box has been answered, on the same page load. A box
+  that comes up after the page is waited for too, as long as it is there before the pointer presses the figure
+  (1.5 s after the figure is on the page); one that comes later finds the list open. A
+  visitor who goes on with the page instead (a press, a key or the wheel outside the box, or opening the list)
+  sees nothing on that load, and the next load is still their first. What counts without any setup:
+  `role="dialog"`, `role="alertdialog"`, `aria-modal="true"`, an open `<dialog>`, and any element marked
+  `data-ever-sw-defer`. Name another layer with `introDeferWhile` (a selector). A layer that is not on screen,
+  or that does not reach the 544 × 640 px under the figure, holds nothing back.
 
 ## Use it in an app (React)
 
@@ -290,8 +300,8 @@ interface LauncherPrefsStore {
 | `createBrowserPrefsStore()`             | signed out, or the backend cannot be read            | `localStorage`, under `ever-launcher:<userId>`; signed out, `ever-launcher:anon` |
 
 The package never calls a host. `transport` is two functions your app passes in: `read(userId)` and
-`write(userId, next, baseVersion)`. Answer a version conflict by rejecting with `status: 409` (an HTTP client's
-error already has it) or by throwing `PrefsConflictError`.
+`write(userId, next, baseVersion)`. Answer a version conflict by rejecting with `status: 409` or `412` (an HTTP
+client's error already has it; `code: 'stale_version'` counts too) or by throwing `PrefsConflictError`.
 
 `createPrefsSession({ userId, store })` is what the components use. It carries the rules, each one tested:
 
@@ -361,7 +371,7 @@ defineEverElements(); // <ever-mark>, <ever-app-switcher>, <ever-app-rail>; does
 
 - Text settings are attributes and properties: `current`, `context`, `environment`, `links`, `platform-url`,
   `organization-handle`, `settings-href`, `add-href`, `unlinked`, `exclude` (comma separated), `theme`; on the
-  switcher also `browse-href` (`"false"` leaves the link out), `intro`, `cancel-zone`, `mark-size`,
+  switcher also `browse-href` (`"false"` leaves the link out), `intro`, `cancel-zone`, `intro-defer-while`, `mark-size`,
   `trigger-class`, `panel-class`, `panel-style`. The property has the
   camelCase name (`platformUrl`).
 - Lists and objects are properties: `apps`, `yourApps`, `prefs`, `lines`, `strings`, `mark`, and `session`.
@@ -557,17 +567,19 @@ product. A unit test builds such a bundle and looks for the left-out products' n
 ## The palette
 
 Ever Platform keeps `#FF1CF7 → #00F0FF`. Every other product takes one slot from four families (violet, magenta,
-pink, rose) in five or six depths. `pnpm check:palette` enforces: no stop in the blue band (OKLCH hue 195° to
-285°), any two figures at least ΔE2000 10 apart at their mid-colour and 8 at their first stop, at least 3:1
+pink, rose) in five or six depths, but Ever Gauzy: its figure is the palette's one blue (`blue-1`, a deep blue
+on light headers and a brighter one on dark headers). `pnpm check:palette` enforces: no stop in the blue band
+(OKLCH hue 195° to 285°) except Platform's cyan and Gauzy's blue, which stays between 245° and 270°, any two
+figures at least ΔE2000 10 apart at their mid-colour and 8 at their first stop, at least 3:1
 contrast on white and on black (a figure too dark for a black header carries a paler `onDark` pair), unique slots.
-`docs/palette-sheet.html` shows every figure where it is seen (`pnpm sheet` rebuilds it).
+`docs/palette-sheet.html` shows every figure and every tile where it is seen (`pnpm sheet` rebuilds it).
 
 The figure colours are for the figure on its own: beside the wordmark in a header, in a favicon. In the list,
 the rail and the settings blocks a product is drawn as its **tile**: `tiles` in `tokens/palette.json` is one
 near-black tint for each product, with a 1 px border of white at 18% and the figure in white; Ever Platform's
 tile is pure black with its two-colour figure. The checker enforces: OKLCH lightness 0.14 to 0.25, chroma at
 most 0.09, no hue between 330° and 40° (no reds), none pure black but Platform's, any two tiles at least ΔE2000
-5.5 apart, white on each at 12:1 or more, and the border readable on the tile and around it on a dark surface.
+6 apart, white on each at 12:1 or more, and the border readable on the tile and around it on a dark surface.
 It prints the table and the pairs that are most alike. To draw a tile outside the switcher use `<EverAppTile>`,
 `<ever-app-tile>` or `tileSvg()`; none of them needs the switcher's CSS.
 
@@ -582,7 +594,7 @@ pnpm typecheck
 pnpm lint
 pnpm test               # build + unit tests (node --test)
 pnpm check:palette
-pnpm check:size         # after a build: the gzip budgets (15 kB for what a site ships)
+pnpm check:size         # after a build: the gzip budgets (15 kB for what a React site ships, 15.5 kB with the custom elements)
 pnpm playground:build && pnpm test:e2e   # Playwright in the installed Chrome: pictures, axe, keyboard, the sequence
 pnpm playground         # http://localhost:4319
 ```

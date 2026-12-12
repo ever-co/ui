@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { EverAppSwitcher } from '../../src/app-switcher/react.js';
 import { EVER_APPS } from '../../src/catalog/index.js';
 import { EverMark } from '../../src/mark/react.js';
@@ -34,7 +35,18 @@ export interface PageOptions {
 	header: 'header' | 'nav' | 'div';
 	/** A selector for the area whose mouse movement ends the first-visit sequence. */
 	zone?: string;
+	/**
+	 * A consent box on the page: `dialog` (a bar across the bottom with `role="dialog"`), `hook` (the same bar,
+	 * marked `data-ever-sw-defer`), `named` (the bar with a class only: the site names it in `introDeferWhile`),
+	 * `plain` (the bar with nothing that says what it is) or `aside` (a small dialog in the far corner).
+	 */
+	consent?: 'dialog' | 'hook' | 'named' | 'plain' | 'aside';
+	/** The box comes up this many milliseconds after the page, as one that waits for its script does. */
+	consentAfter: number;
 }
+
+type Consent = NonNullable<PageOptions['consent']>;
+const CONSENTS: ReadonlyArray<Consent> = ['dialog', 'hook', 'named', 'plain', 'aside'];
 
 export function readOptions(search: string): PageOptions {
 	const query = new URLSearchParams(search);
@@ -60,7 +72,9 @@ export function readOptions(search: string): PageOptions {
 		view: query.get('view') === 'settings' ? 'settings' : 'tasks',
 		hold: query.get('hold') === '1',
 		header: query.get('header') === 'nav' ? 'nav' : query.get('header') === 'div' ? 'div' : 'header',
-		...(query.get('zone') ? { zone: query.get('zone') as string } : {})
+		...(query.get('zone') ? { zone: query.get('zone') as string } : {}),
+		...(CONSENTS.includes(query.get('consent') as Consent) ? { consent: query.get('consent') as Consent } : {}),
+		consentAfter: Number(query.get('consentAfter') ?? 0) || 0
 	};
 }
 
@@ -85,6 +99,7 @@ function SiteHeader({ options }: { options: PageOptions }) {
 						environment={options.environment}
 						intro={options.intro}
 						cancelZone={options.zone === 'attribute' ? undefined : options.zone}
+						introDeferWhile={options.consent === 'named' ? '.pg-consent' : undefined}
 						exclude={options.exclude}
 						addHref={options.add}
 						browseHref={options.browse === 'off' ? false : options.browse}
@@ -148,6 +163,35 @@ function Marks() {
 	);
 }
 
+/** A cookie box as sites have them: over the lower part of the page until the visitor answers it. */
+function ConsentBox({ kind, after }: { kind: Consent; after: number }) {
+	const [isShown, setShown] = useState(after === 0);
+	useEffect(() => {
+		if (after === 0) {
+			return;
+		}
+		const timer = window.setTimeout(() => setShown(true), after);
+		return () => window.clearTimeout(timer);
+	}, [after]);
+	if (!isShown) {
+		return null;
+	}
+	// Only two of the kinds say what they are.
+	const said = kind === 'dialog' || kind === 'aside' ? { role: 'dialog', 'aria-label': 'Cookies' } : {};
+	return (
+		<div
+			className={kind === 'aside' ? 'pg-consent pg-consent-aside' : 'pg-consent'}
+			data-ever-sw-defer={kind === 'hook' ? '' : undefined}
+			{...said}
+		>
+			<p>This site uses cookies.</p>
+			<button type="button" onClick={() => setShown(false)}>
+				Accept
+			</button>
+		</div>
+	);
+}
+
 export function Page({ options }: { options: PageOptions }) {
 	if (options.page === 'marks') {
 		return <Marks />;
@@ -168,6 +212,7 @@ export function Page({ options }: { options: PageOptions }) {
 					<p key={index}>The page under the header, so there is something to scroll and something to press outside the list.</p>
 				))}
 			</main>
+			{options.consent ? <ConsentBox kind={options.consent} after={options.consentAfter} /> : null}
 		</>
 	);
 }
