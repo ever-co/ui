@@ -110,7 +110,8 @@ export function startIntro(host: IntroHost): IntroHandle {
 
 	let overlay: HTMLElement | null = null;
 	let hasTaken = false;
-	let startScrollY = 0;
+	/** Where the window and each container around the figure stood when the sequence began. */
+	const scrollStarts = new Map<EventTarget, number>();
 	let isListening = false;
 
 	const removePointer = () => {
@@ -218,10 +219,29 @@ export function startIntro(host: IntroHost): IntroHandle {
 			cancel('pointer');
 		}
 	};
-	const onScroll = () => {
-		if (Math.abs(window.scrollY - startScrollY) > INTRO_SCROLL_CANCEL_PX) {
-			cancel('scroll');
-		} else if (!isOnScreen(trigger)) {
+	// The page does not always scroll the window: on some sites <body> or a wrapper is the scroll container, and
+	// `window.scrollY` stays 0 there. So the distance is read from whatever scrolled, when the figure is inside it.
+	// A list scrolling elsewhere on the page (the popup's own rows too) does not count.
+	const scrollTopOf = (target: EventTarget | null): number | undefined => {
+		if (target === document || target === window) {
+			return window.scrollY;
+		}
+		return target instanceof Element && target.contains(trigger) ? target.scrollTop : undefined;
+	};
+	const onScroll = (event: Event) => {
+		const now = scrollTopOf(event.target);
+		if (now !== undefined) {
+			const key = event.target === window ? document : (event.target as EventTarget);
+			const start = scrollStarts.get(key);
+			if (start === undefined) {
+				// A container first seen now (it was added after the start): counted from here on.
+				scrollStarts.set(key, now);
+			} else if (Math.abs(now - start) > INTRO_SCROLL_CANCEL_PX) {
+				cancel('scroll');
+				return;
+			}
+		}
+		if (!isOnScreen(trigger)) {
 			cancel('offscreen');
 		}
 	};
@@ -239,7 +259,11 @@ export function startIntro(host: IntroHost): IntroHandle {
 
 	function listen() {
 		isListening = true;
-		startScrollY = window.scrollY;
+		scrollStarts.clear();
+		scrollStarts.set(document, window.scrollY);
+		for (let element = trigger.parentElement; element; element = element.parentElement) {
+			scrollStarts.set(element, element.scrollTop);
+		}
 		document.addEventListener('pointermove', onPointerMove, { passive: true });
 		window.addEventListener('scroll', onScroll, { passive: true, capture: true });
 		document.addEventListener('keydown', onKeyDown, true);

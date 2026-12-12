@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.2 (2026-12-12)
+
+- **Licence:** the code is under the Apache License 2.0 (`LICENSE`, `NOTICE`). Ever's brand assets (the figure,
+  each product's colours, the icons, the catalog's names and lines) are not: all rights reserved, terms in
+  `TRADEMARKS.md`. `package.json` says `Apache-2.0 AND LicenseRef-Ever-Brand`. Each folder that holds only brand
+  assets has a `BRAND-ASSETS.txt`, and each generated SVG starts with the same notice as an XML comment.
+- First-visit sequence: scrolling more than 40 px now stops it on pages where `<body>` or a wrapper scrolls and
+  the window does not (found on ever.co, where `window.scrollY` stays 0). The distance is read from whichever
+  container scrolled, when the figure is inside it; a list scrolling elsewhere on the page does not count.
+- README: the tarball install line comes first (a build image without git cannot use the git line).
+
 ## 0.1.1 (2026-12-12)
 
 - Catalog: Ever SI is not listed until it launches (19 products). Its slot, `magenta-4`, stays reserved in

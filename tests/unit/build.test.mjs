@@ -34,7 +34,7 @@ test('projects on the old TypeScript module resolution find the types', () => {
 test('the still figures are written for every product', () => {
 	for (const app of EVER_APPS) {
 		const svg = readFileSync(new URL(`dist/mark/svg/${app.id}.svg`, root), 'utf8');
-		assert.match(svg, /^<svg xmlns/);
+		assert.match(svg, /^<!-- Ever brand assets — not licensed under Apache-2\.0, see TRADEMARKS\.md -->\n<svg xmlns/);
 		assert.ok(svg.includes(app.figure.from));
 		assert.ok(existsSync(new URL(`dist/mark/svg/${app.id}-dark.svg`, root)));
 	}
@@ -64,6 +64,9 @@ test('icons: an .ico with 16, 32 and 48 px pictures and PNGs of the stated sizes
 		assert.deepEqual(pngSize(readFileSync(new URL('icon-192.png', dir))), [192, 192]);
 		assert.deepEqual(pngSize(readFileSync(new URL('icon-512.png', dir))), [512, 512]);
 		assert.deepEqual(pngSize(readFileSync(new URL('icon-maskable-512.png', dir))), [512, 512]);
-		assert.match(readFileSync(new URL('favicon.svg', dir), 'utf8'), /^<svg xmlns/);
+		assert.match(
+			readFileSync(new URL('favicon.svg', dir), 'utf8'),
+			/^<!-- Ever brand assets — not licensed under Apache-2\.0, see TRADEMARKS\.md -->\n<svg xmlns/
+		);
 	}
 });

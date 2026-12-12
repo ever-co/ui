@@ -1,5 +1,6 @@
 {
   "$comment": "Figure palette. Frozen values: tools/check-palette.mjs enforces the rules. One slot per product; platform is today's ever.co figure and is never reassigned.",
+  "$notice": "Ever brand assets — not licensed under Apache-2.0, see TRADEMARKS.md",
   "families": {
     "violet": "hue about 297 to 300",
     "magenta": "hue about 317 to 329",

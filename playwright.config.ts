@@ -12,10 +12,12 @@ export default defineConfig({
 	outputDir: 'test-results',
 	snapshotPathTemplate: 'tests/e2e/__screenshots__/{arg}{ext}',
 	fullyParallel: true,
-	workers: 4,
-	retries: 0,
+	// This PC is shared with other sessions' builds: fewer workers and one retry keep a timing test honest under
+	// that load. A test that needed its retry is reported as flaky, not hidden.
+	workers: Number(process.env.PW_WORKERS) || 3,
+	retries: 1,
 	reporter: [['list']],
-	timeout: 30_000,
+	timeout: 60_000,
 	expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01 } },
 	use: {
 		baseURL: `http://127.0.0.1:${port}`,

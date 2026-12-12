@@ -1,5 +1,6 @@
 {
   "$comment": "The Ever app catalog. Order = display order. 'slot' names a figure in tokens/palette.json. 'draft' lists the fields that still wait for the owner's yes. Ever Zero is never listed. Run `pnpm gen` after an edit. Hosts: docs/handoffs/switcher-v2/STATUS-P0.md in ever-co/homelab, probed 2026-12-12.",
+  "$notice": "Ever brand assets — not licensed under Apache-2.0, see TRADEMARKS.md",
   "apps": [
     {
       "id": "platform",
