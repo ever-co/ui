@@ -11,7 +11,8 @@ export interface IntroHost {
     open(): boolean;
     /** Closes the list unless the visitor took it over. */
     close(): void;
-    /** True once the list was opened by anything. */
+    /** True once the visitor opened the list. The sequence's own showing does not count: after a box sent it back
+     * to waiting with the list open, it runs again once the box is answered. */
     hasShown(): boolean;
     /**
      * The area whose mouse movement cancels the sequence: an element, or a selector (the figure's closest ancestor

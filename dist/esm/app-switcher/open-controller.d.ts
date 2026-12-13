@@ -11,6 +11,11 @@ export interface OpenController {
     state(): OpenState;
     /** True once the list has been shown for any reason on this controller. */
     hasShown(): boolean;
+    /**
+     * True once the visitor opened the list (hover, press, key) or took over the first-visit sequence's: the
+     * sequence's own showing does not count.
+     */
+    hasVisitorShown(): boolean;
     /** A pointer came over the figure or the list. Only a mouse opens on hover. */
     pointerEnter(pointerType: string): void;
     pointerLeave(pointerType: string): void;

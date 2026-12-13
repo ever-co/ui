@@ -73,9 +73,9 @@ function Cell({ entry, index, isActive, onPick, onFocusCell }) {
       " ",
       /* @__PURE__ */ jsx("span", { className: "ever-sw-line", title: entry.line || void 0, children: entry.line }),
       " ",
-      entry.chipLabel ? /* @__PURE__ */ jsx("span", { className: "ever-sw-chip", children: entry.chipLabel }) : null
-    ] }),
-    entry.isCurrent ? /* @__PURE__ */ jsx(CheckIcon, {}) : null
+      entry.chipLabel ? /* @__PURE__ */ jsx("span", { className: "ever-sw-chip", children: entry.chipLabel }) : null,
+      entry.isCurrent ? /* @__PURE__ */ jsx(CheckIcon, {}) : null
+    ] })
   ] });
   const shared = {
     className: "ever-sw-cell",
@@ -439,7 +439,7 @@ function EverAppSwitcher({
       panel: () => panelRef.current,
       open: () => controller.showIntro(),
       close: () => controller.endIntro(),
-      hasShown: () => controller.hasShown(),
+      hasShown: () => controller.hasVisitorShown(),
       // Read when the mouse moves, so a zone given later is the one that counts.
       get cancelZone() {
         return cancelZoneRef.current;

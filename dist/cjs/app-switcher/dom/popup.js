@@ -99,7 +99,7 @@ function cellHtml(entry, index, isActive, prefix) {
     tabindex: isActive ? 0 : -1
   });
   return `<li class="ever-sw-item"><a${link}>` + (0, import_html.tileHtml)("ever-sw-tile", entry, TILE_SIZE, TILE_MARK_WEIGHT, TILE_PICTURE_SIZE, `${prefix}-m-${entry.id}`) + // One line, whatever its length: every row is the same height. The whole line is in the title.
-  `<span class="ever-sw-text"><span class="ever-sw-name">${(0, import_html.esc)(entry.shortName)}</span> <span${(0, import_html.attrs)({ class: "ever-sw-line", title: entry.line || null })}>${(0, import_html.esc)(entry.line)}</span> ${entry.chipLabel ? `<span class="ever-sw-chip">${(0, import_html.esc)(entry.chipLabel)}</span>` : ""}</span>${entry.isCurrent ? import_html.ICON.check : ""}</a></li>`;
+  `<span class="ever-sw-text"><span class="ever-sw-name">${(0, import_html.esc)(entry.shortName)}</span> <span${(0, import_html.attrs)({ class: "ever-sw-line", title: entry.line || null })}>${(0, import_html.esc)(entry.line)}</span> ${entry.chipLabel ? `<span class="ever-sw-chip">${(0, import_html.esc)(entry.chipLabel)}</span>` : ""}${entry.isCurrent ? import_html.ICON.check : ""}</span></a></li>`;
 }
 function panelHtml(model, options, prefix, activeIndex) {
   const { strings } = model;
@@ -431,7 +431,7 @@ function mountSwitcher(host, initial) {
         panel: () => panel,
         open: () => controller.showIntro(),
         close: () => controller.endIntro(),
-        hasShown: () => controller.hasShown(),
+        hasShown: () => controller.hasVisitorShown(),
         get cancelZone() {
           return options.cancelZone;
         },

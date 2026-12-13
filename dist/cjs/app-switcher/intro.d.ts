@@ -63,7 +63,7 @@ export type IntroVariant = 'pointer' | 'touch' | 'ring';
  * Why a running sequence stops. `pointer`: the visitor moved the mouse over the header. `taken`: the visitor
  * hovered or pressed the open list, which is theirs from then on.
  */
-export type IntroCancelReason = 'pointer' | 'scroll' | 'key' | 'touch' | 'hidden' | 'offscreen' | 'taken' | 'dispose';
+export type IntroCancelReason = 'pointer' | 'scroll' | 'key' | 'touch' | 'hidden' | 'offscreen' | 'layer' | 'taken' | 'dispose';
 /** What the machine asks its host to do. Every call is transform or opacity only: nothing shifts. */
 export interface IntroEffects {
     /**

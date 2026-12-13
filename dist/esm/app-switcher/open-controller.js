@@ -5,12 +5,18 @@ function createOpenController(onChange, timers = systemTimers) {
   let open = false;
   let reason = "press";
   let shown = false;
+  let visitorShown = false;
   let timer;
   const clearTimer = () => {
     timers.clear(timer);
     timer = void 0;
   };
-  const emit = () => onChange({ open, reason });
+  const emit = () => {
+    if (open && reason !== "intro") {
+      visitorShown = true;
+    }
+    onChange({ open, reason });
+  };
   const show = (why) => {
     shown = true;
     reason = why;
@@ -28,6 +34,7 @@ function createOpenController(onChange, timers = systemTimers) {
   return {
     state: () => ({ open, reason }),
     hasShown: () => shown,
+    hasVisitorShown: () => visitorShown,
     pointerEnter(pointerType) {
       if (pointerType !== "mouse") {
         return;

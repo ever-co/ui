@@ -375,9 +375,17 @@
 	white-space: nowrap;
 }
 
+/* The current row's check takes the chip's place at the right of the name: the line under them keeps the row's
+   whole width. A row with a chip too (a person's own app) puts the check after it. */
 .ever-sw-panel .ever-sw-check {
-	flex: none;
+	grid-row: 1;
+	grid-column: 2;
+	justify-self: end;
 	color: var(--ever-sw-muted, var(--_muted));
+}
+
+.ever-sw-panel .ever-sw-chip ~ .ever-sw-check {
+	grid-column: 3;
 }
 
 /* The footer row never scrolls away: the add item on the left; on the right "Browse All Apps" (sites) or the

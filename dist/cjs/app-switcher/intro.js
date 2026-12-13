@@ -68,7 +68,7 @@ const INTRO_DEFER_POLL_MS = 400;
 const INTRO_DEFER_LIMIT_MS = 3e5;
 const INTRO_PANEL_ROOM = { width: 544, height: 640 };
 const INTRO_REPLAY_PARAM = "ever-intro";
-const CLOSING_REASONS = /* @__PURE__ */ new Set(["scroll", "key", "touch", "hidden", "offscreen", "dispose"]);
+const CLOSING_REASONS = /* @__PURE__ */ new Set(["scroll", "key", "touch", "hidden", "offscreen", "layer", "dispose"]);
 function createIntroMachine(options) {
   const { variant, effects } = options;
   const timers = options.timers ?? import_timers.systemTimers;

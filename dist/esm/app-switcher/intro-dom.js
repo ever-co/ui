@@ -134,7 +134,7 @@ function fixedLayer(host, left, top) {
   const seen = /* @__PURE__ */ new Set();
   for (const row of [0.08, 0.38, 0.68, 0.97]) {
     for (const column of [0.1, 0.5, 0.9]) {
-      let node = document.elementFromPoint(left + column * width, top + row * height);
+      let node = topmostBelowOurs(left + column * width, top + row * height);
       for (; node && !node.contains(host.trigger) && !zone?.contains(node); node = node.parentElement) {
         if (getComputedStyle(node).position === "fixed") {
           if (node.closest(".ever-sw-panel,[data-ever-sw-defer=false],[aria-hidden=true]")) {
@@ -150,6 +150,12 @@ function fixedLayer(host, left, top) {
     }
   }
   return void 0;
+}
+function topmostBelowOurs(x, y) {
+  if (typeof document.elementsFromPoint !== "function") {
+    return document.elementFromPoint(x, y);
+  }
+  return document.elementsFromPoint(x, y).find((element) => !element.closest(".ever-sw-panel,.ever-sw-intro")) ?? null;
 }
 function layerInTheWay(host) {
   const box = host.trigger.getBoundingClientRect();
@@ -180,8 +186,10 @@ function run(host, onLayer) {
     reducedMotion: matches("(prefers-reduced-motion: reduce)"),
     coarsePointer: matches("(pointer: coarse)")
   });
+  const timers = host.timers ?? systemTimers;
   let overlay = null;
   let hasTaken = false;
+  let watch;
   const scrollStarts = /* @__PURE__ */ new Map();
   let isListening = false;
   const removePointer = () => {
@@ -193,7 +201,11 @@ function run(host, onLayer) {
     timers: host.timers,
     onPhase(phase) {
       host.onPhase?.(phase);
+      if (phase === "hold") {
+        watchForLayer();
+      }
       if (phase === "done" || phase === "cancelled") {
+        timers.clear(watch);
         stopListening();
       }
     },
@@ -281,6 +293,21 @@ function run(host, onLayer) {
     }
   });
   const cancel = (reason) => machine.cancel(reason);
+  function watchForLayer() {
+    watch = timers.set(() => {
+      if (machine.phase() !== "hold") {
+        return;
+      }
+      if (layerInTheWay(host)) {
+        cancel("layer");
+        gate.giveBack?.();
+        hasTaken = false;
+        onLayer();
+        return;
+      }
+      watchForLayer();
+    }, INTRO_DEFER_POLL_MS);
+  }
   const onPointerMove = (event) => {
     const isMouseInZone = event.pointerType === "mouse" && event.target instanceof Node && zoneOf(host)?.contains(event.target);
     if (isMouseInZone) {
