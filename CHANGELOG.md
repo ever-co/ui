@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.3 (unreleased)
+## 0.2.3 (2026-12-13)
 
 A site on 0.2.2 changes nothing in its code to take this version.
 
