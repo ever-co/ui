@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.3 (unreleased)
+
+A site on 0.2.2 changes nothing in its code to take this version.
+
+- **The current row's line is no longer cut by its check.** The check sat at the right end of the row and took
+  the width the line needed: "Translation management for teams" ended in "…" on the Traduora site at 1470 px.
+  The check now takes the chip's place at the right of the name (the current row never has a "Soon" chip), and
+  the line under them keeps the row's whole width. The browser test that no line is cut now runs with a current
+  row.
+
 ## 0.2.2 (2026-12-12)
 
 A site on 0.2.1 changes nothing in its code to take this version.

@@ -157,8 +157,9 @@ function cellHtml(entry: SwitcherEntry, index: number, isActive: boolean, prefix
 		tileHtml('ever-sw-tile', entry, TILE_SIZE, TILE_MARK_WEIGHT, TILE_PICTURE_SIZE, `${prefix}-m-${entry.id}`) +
 		// One line, whatever its length: every row is the same height. The whole line is in the title.
 		`<span class="ever-sw-text"><span class="ever-sw-name">${esc(entry.shortName)}</span> <span${attrs({ class: 'ever-sw-line', title: entry.line || null })}>${esc(entry.line)}</span> ` +
-		`${entry.chipLabel ? `<span class="ever-sw-chip">${esc(entry.chipLabel)}</span>` : ''}</span>` +
-		`${entry.isCurrent ? ICON.check : ''}</a></li>`
+		`${entry.chipLabel ? `<span class="ever-sw-chip">${esc(entry.chipLabel)}</span>` : ''}` +
+		// The check sits where a chip goes, at the right of the name, so the line keeps the row's whole width.
+		`${entry.isCurrent ? ICON.check : ''}</span></a></li>`
 	);
 }
 

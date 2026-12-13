@@ -202,8 +202,9 @@ function Cell({ entry, index, isActive, onPick, onFocusCell }: CellProps) {
 					{entry.line}
 				</span>{' '}
 				{entry.chipLabel ? <span className="ever-sw-chip">{entry.chipLabel}</span> : null}
+				{/* The check sits where a chip goes, at the right of the name, so the line keeps the row's whole width. */}
+				{entry.isCurrent ? <CheckIcon /> : null}
 			</span>
-			{entry.isCurrent ? <CheckIcon /> : null}
 		</>
 	);
 	const shared = {
