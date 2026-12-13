@@ -246,6 +246,33 @@ test.describe('first-visit sequence', () => {
 		expect(await layoutShift(page)).toBe(0);
 	});
 
+	for (const [kind, isLow] of [
+		['region', false],
+		['region', true],
+		['dialog', true]
+	] as const) {
+		test(`a box that comes up while the list is open (${kind}${isLow ? ', under the list' : ''}): the list closes at once, the showing is given back, and the sequence runs after the answer`, async ({
+			page
+		}) => {
+			const seen = () => page.evaluate(() => localStorage.getItem('ever-switcher-intro-seen'));
+			await recordIntro(page);
+			// The list opens at 1.68 s and holds until 4.18 s: the box comes up in between, as a late cookie box does.
+			await page.goto(`/index.html?consent=${kind}&consentAfter=2400${isLow ? '&consentLow=1' : ''}`);
+			await expect(panel(page)).toBeVisible({ timeout: 3000 });
+			await expect(page.locator('.pg-consent')).toBeAttached({ timeout: 3000 });
+			// Closed long before its own end: the list and the box are never on screen together for more than a moment.
+			await expect(panel(page)).toHaveCount(0, { timeout: 1000 });
+			expect(await seen(), 'given back: the visitor keeps their one showing').toBeNull();
+			await page.waitForTimeout(1500);
+			expect(await introLog(page)).toEqual(SEQUENCE);
+			await page.getByRole('button', { name: 'Accept' }).click();
+			await expect(panel(page)).toBeVisible({ timeout: 5000 });
+			expect(await seen()).not.toBeNull();
+			await expect(panel(page)).toHaveCount(0, { timeout: 6000 });
+			expect(await introLog(page)).toEqual([...SEQUENCE, ...SEQUENCE]);
+		});
+	}
+
 	for (const act of ['press', 'key', 'wheel', 'open'] as const) {
 		test(`the visitor goes on with the page while the box is up (${act}): nothing runs on this load, and the showing is kept for the next`, async ({
 			page

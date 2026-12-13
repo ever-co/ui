@@ -186,6 +186,11 @@ html.pg-body-scroll body {
 	font: inherit;
 }
 
+/* Under the switcher's list, which is at 1000. */
+.pg-consent-low {
+	z-index: 1;
+}
+
 /* Found by its mark only: not a fixed layer. */
 .pg-consent-abs {
 	position: absolute;

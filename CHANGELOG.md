@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.3 (2026-12-13)
+
+A site on 0.2.2 changes nothing in its code to take this version.
+
+- **The current row's line is no longer cut by its check.** The check sat at the right end of the row and took
+  the width the line needed: "Translation management for teams" ended in "…" on the Traduora site at 1470 px.
+  The check now takes the chip's place at the right of the name (the current row never has a "Soon" chip), and
+  the line under them keeps the row's whole width. The browser test that no line is cut now runs with a current
+  row.
+- **A cookie box that comes up while the first-visit list is open closes the list.** 0.2.2 waited for a box that
+  was up before the press, but on some sites the box loads seconds after the page (3.5 to 9 s on one of them), so
+  the list and the box were on screen together. Now the sequence keeps looking while its list is open: a box in
+  the list's place, also one under the list, closes it at once, the visitor keeps their one showing, and the
+  sequence runs again once the box is answered, as before the press. The new `OpenController.hasVisitorShown()`
+  tells the visitor's own openings from the sequence's, so its rerun is not mistaken for a visitor who opened
+  the list. `IntroCancelReason` has a new value, `'layer'`.
+- **Size.** The custom-element site entry is 15.80 kB, and its budget went from 15.75 to 16 kB for it.
+
 ## 0.2.2 (2026-12-12)
 
 A site on 0.2.1 changes nothing in its code to take this version.

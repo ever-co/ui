@@ -16,6 +16,11 @@ export interface OpenController {
 	state(): OpenState;
 	/** True once the list has been shown for any reason on this controller. */
 	hasShown(): boolean;
+	/**
+	 * True once the visitor opened the list (hover, press, key) or took over the first-visit sequence's: the
+	 * sequence's own showing does not count.
+	 */
+	hasVisitorShown(): boolean;
 	/** A pointer came over the figure or the list. Only a mouse opens on hover. */
 	pointerEnter(pointerType: string): void;
 	pointerLeave(pointerType: string): void;
@@ -39,13 +44,19 @@ export function createOpenController(onChange: (state: OpenState) => void, timer
 	let open = false;
 	let reason: OpenReason = 'press';
 	let shown = false;
+	let visitorShown = false;
 	let timer: unknown;
 
 	const clearTimer = () => {
 		timers.clear(timer);
 		timer = undefined;
 	};
-	const emit = () => onChange({ open, reason });
+	const emit = () => {
+		if (open && reason !== 'intro') {
+			visitorShown = true;
+		}
+		onChange({ open, reason });
+	};
 	const show = (why: OpenReason) => {
 		shown = true;
 		reason = why;
@@ -64,6 +75,7 @@ export function createOpenController(onChange: (state: OpenState) => void, timer
 	return {
 		state: () => ({ open, reason }),
 		hasShown: () => shown,
+		hasVisitorShown: () => visitorShown,
 		pointerEnter(pointerType) {
 			if (pointerType !== 'mouse') {
 				return;

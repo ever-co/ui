@@ -68,7 +68,8 @@ test.describe('the list', () => {
 		const current = cell(page, 'Gauzy');
 		await expect(current).toHaveAttribute('aria-current', 'page');
 		await expect(current).not.toHaveAttribute('href', /.*/);
-		await expect(current.locator('.ever-sw-check')).toBeVisible();
+		// The check takes the chip's place beside the name, so the line under it keeps the row's whole width.
+		await expect(current.locator('.ever-sw-text > .ever-sw-check')).toBeVisible();
 		await expect(page.locator('.ever-sw-check')).toHaveCount(1);
 		await expect(cell(page, 'Works')).toHaveAttribute('href', 'https://ever.works');
 		await expect(page.locator('.ever-sw-panel a[target]')).toHaveCount(0);
@@ -158,7 +159,8 @@ test.describe('the list', () => {
 	]) {
 		test(`every row is the same height and no description is cut at ${size.width}x${size.height}`, async ({ page }) => {
 			await page.setViewportSize(size);
-			await openPage(page);
+			// Traduora is the current site: its row has the check, and its line is one of the longest.
+			await openPage(page, 'current=traduora');
 			await pressOpen(page);
 			const rows = await page.locator('.ever-sw-cell').evaluateAll((cells) =>
 				cells.map((item) => {
