@@ -47,6 +47,8 @@ export interface PageOptions {
 	consent?: 'dialog' | 'hook' | 'named' | 'region' | 'plain' | 'aside' | 'sticky' | 'chat' | 'off';
 	/** The box comes up this many milliseconds after the page, as one that waits for its script does. */
 	consentAfter: number;
+	/** The box sits under the list (a lower `z-index`): when it comes up with the list open, the list still covers it. */
+	consentLow?: boolean;
 }
 
 type Consent = NonNullable<PageOptions['consent']>;
@@ -78,7 +80,8 @@ export function readOptions(search: string): PageOptions {
 		header: query.get('header') === 'nav' ? 'nav' : query.get('header') === 'div' ? 'div' : 'header',
 		...(query.get('zone') ? { zone: query.get('zone') as string } : {}),
 		...(CONSENTS.includes(query.get('consent') as Consent) ? { consent: query.get('consent') as Consent } : {}),
-		consentAfter: Number(query.get('consentAfter') ?? 0) || 0
+		consentAfter: Number(query.get('consentAfter') ?? 0) || 0,
+		consentLow: query.get('consentLow') === '1'
 	};
 }
 
@@ -168,7 +171,7 @@ function Marks() {
 }
 
 /** A cookie box as sites have them: over the lower part of the page until the visitor answers it. */
-function ConsentBox({ kind, after }: { kind: Consent; after: number }) {
+function ConsentBox({ kind, after, isLow }: { kind: Consent; after: number; isLow?: boolean }) {
 	const [isShown, setShown] = useState(after === 0);
 	useEffect(() => {
 		if (after === 0) {
@@ -190,7 +193,7 @@ function ConsentBox({ kind, after }: { kind: Consent; after: number }) {
 	const shape = { aside: 'aside', hook: 'abs', named: 'abs', region: 'region', sticky: 'sticky', chat: 'chat' }[kind as string];
 	return (
 		<div
-			className={shape ? `pg-consent pg-consent-${shape}` : 'pg-consent'}
+			className={`${shape ? `pg-consent pg-consent-${shape}` : 'pg-consent'}${isLow ? ' pg-consent-low' : ''}`}
 			data-ever-sw-defer={kind === 'hook' ? '' : kind === 'off' ? 'false' : undefined}
 			{...said}
 		>
@@ -222,7 +225,7 @@ export function Page({ options }: { options: PageOptions }) {
 					<p key={index}>The page under the header, so there is something to scroll and something to press outside the list.</p>
 				))}
 			</main>
-			{options.consent ? <ConsentBox kind={options.consent} after={options.consentAfter} /> : null}
+			{options.consent ? <ConsentBox kind={options.consent} after={options.consentAfter} isLow={options.consentLow} /> : null}
 		</>
 	);
 }

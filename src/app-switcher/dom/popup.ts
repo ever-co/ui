@@ -558,7 +558,7 @@ export function mountSwitcher(host: HTMLElement, initial: SwitcherOptions): Swit
 				panel: () => panel,
 				open: () => controller.showIntro(),
 				close: () => controller.endIntro(),
-				hasShown: () => controller.hasShown(),
+				hasShown: () => controller.hasVisitorShown(),
 				get cancelZone() {
 					return options.cancelZone;
 				},

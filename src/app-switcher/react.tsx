@@ -656,7 +656,7 @@ export function EverAppSwitcher({
 			panel: () => panelRef.current,
 			open: () => controller.showIntro(),
 			close: () => controller.endIntro(),
-			hasShown: () => controller.hasShown(),
+			hasShown: () => controller.hasVisitorShown(),
 			// Read when the mouse moves, so a zone given later is the one that counts.
 			get cancelZone() {
 				return cancelZoneRef.current;

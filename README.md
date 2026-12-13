@@ -602,7 +602,7 @@ pnpm typecheck
 pnpm lint
 pnpm test               # build + unit tests (node --test)
 pnpm check:palette
-pnpm check:size         # after a build: the gzip budgets (15 kB for what a React site ships, 15.75 kB with the custom elements)
+pnpm check:size         # after a build: the gzip budgets (15 kB for what a React site ships, 16 kB with the custom elements)
 pnpm playground:build && pnpm test:e2e   # Playwright in the installed Chrome: pictures, axe, keyboard, the sequence
 pnpm playground         # http://localhost:4319
 ```

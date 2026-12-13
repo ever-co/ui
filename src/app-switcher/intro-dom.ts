@@ -34,7 +34,8 @@ export interface IntroHost {
 	open(): boolean;
 	/** Closes the list unless the visitor took it over. */
 	close(): void;
-	/** True once the list was opened by anything. */
+	/** True once the visitor opened the list. The sequence's own showing does not count: after a box sent it back
+	 * to waiting with the list open, it runs again once the box is answered. */
 	hasShown(): boolean;
 	/**
 	 * The area whose mouse movement cancels the sequence: an element, or a selector (the figure's closest ancestor
@@ -219,7 +220,7 @@ function fixedLayer(host: IntroHost, left: number, top: number): Element | undef
 	const seen = new Set<Element>();
 	for (const row of [0.08, 0.38, 0.68, 0.97]) {
 		for (const column of [0.1, 0.5, 0.9]) {
-			let node = document.elementFromPoint(left + column * width, top + row * height);
+			let node = topmostBelowOurs(left + column * width, top + row * height);
 			for (; node && !node.contains(host.trigger) && !zone?.contains(node); node = node.parentElement) {
 				if (getComputedStyle(node).position === 'fixed') {
 					// The drawn pointer takes no clicks, so it is never what is found at a point.
@@ -236,6 +237,17 @@ function fixedLayer(host: IntroHost, left: number, top: number): Element | undef
 		}
 	}
 	return undefined;
+}
+
+/**
+ * What is on top at a point once this package's own list and pointer are left out: a box that comes up under
+ * the open list is found too.
+ */
+function topmostBelowOurs(x: number, y: number): Element | null {
+	if (typeof document.elementsFromPoint !== 'function') {
+		return document.elementFromPoint(x, y);
+	}
+	return document.elementsFromPoint(x, y).find((element) => !element.closest('.ever-sw-panel,.ever-sw-intro')) ?? null;
 }
 
 /** A consent box or a dialog that is on screen where the list is about to open. */
@@ -283,8 +295,10 @@ function run(host: IntroHost, onLayer: () => void): IntroHandle {
 		coarsePointer: matches('(pointer: coarse)')
 	});
 
+	const timers = host.timers ?? systemTimers;
 	let overlay: HTMLElement | null = null;
 	let hasTaken = false;
+	let watch: unknown;
 	/** Where the window and each container around the figure stood when the sequence began. */
 	const scrollStarts = new Map<EventTarget, number>();
 	let isListening = false;
@@ -299,7 +313,11 @@ function run(host: IntroHost, onLayer: () => void): IntroHandle {
 		timers: host.timers,
 		onPhase(phase) {
 			host.onPhase?.(phase);
+			if (phase === 'hold') {
+				watchForLayer();
+			}
 			if (phase === 'done' || phase === 'cancelled') {
+				timers.clear(watch);
 				stopListening();
 			}
 		},
@@ -390,6 +408,24 @@ function run(host: IntroHost, onLayer: () => void): IntroHandle {
 	});
 
 	const cancel = (reason: IntroCancelReason) => machine.cancel(reason);
+
+	// A box that comes up while the list is open (a cookie box that loads late): the list closes at once, the
+	// visitor keeps their one showing, and the sequence waits for the box to be answered, as before the press.
+	function watchForLayer() {
+		watch = timers.set(() => {
+			if (machine.phase() !== 'hold') {
+				return;
+			}
+			if (layerInTheWay(host)) {
+				cancel('layer');
+				gate.giveBack?.();
+				hasTaken = false;
+				onLayer();
+				return;
+			}
+			watchForLayer();
+		}, INTRO_DEFER_POLL_MS);
+	}
 
 	const onPointerMove = (event: PointerEvent) => {
 		const isMouseInZone = event.pointerType === 'mouse' && event.target instanceof Node && zoneOf(host)?.contains(event.target);

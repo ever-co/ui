@@ -124,3 +124,21 @@ test('dispose drops a pending timer', () => {
 	clock.advance(1000);
 	assert.deepEqual(changes, []);
 });
+
+test('the sequence’s own showing is not the visitor’s: hasVisitorShown turns true only when the visitor opens or takes the list', () => {
+	const { clock, controller } = setup();
+	controller.showIntro();
+	controller.endIntro();
+	assert.equal(controller.hasShown(), true);
+	assert.equal(controller.hasVisitorShown(), false, 'a box that sends the sequence back to waiting does not stop its rerun');
+
+	controller.showIntro();
+	controller.pointerEnter('mouse');
+	assert.equal(controller.hasVisitorShown(), true, 'hovering the sequence’s list takes it over');
+
+	const fresh = setup();
+	fresh.controller.pointerEnter('mouse');
+	fresh.clock.advance(HOVER_OPEN_DELAY_MS);
+	assert.equal(fresh.controller.hasVisitorShown(), true);
+	clock.advance(1000);
+});
