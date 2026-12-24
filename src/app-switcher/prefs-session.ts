@@ -40,8 +40,9 @@ export interface PrefsSession {
 	snapshot(): PrefsSnapshot;
 	subscribe(listener: () => void): () => void;
 	/**
-	 * Reads the set, again on every call; calls made while a read is under way share it. Never rejects: a backend
-	 * that cannot be read gives the browser's copy and `offline`.
+	 * Reads the set, again on every call; calls made while a backend is being read share that read, also from a
+	 * listener. A backend that cannot be read is no rejection: it gives the browser's copy and `offline`. To try
+	 * again from a listener told of `offline`, wait a moment first (a timer).
 	 */
 	load(): Promise<LauncherPrefs>;
 	/** Makes a change, shows it at once and stores it. Rejects when it could not be stored; the change is then undone. */
@@ -115,71 +116,86 @@ export function createPrefsSession(options: PrefsSessionOptions = {}): PrefsSess
 		}
 	};
 
+	// Read at once, so there is nothing to wait for. Only a difference is told: a listener that loads in its turn,
+	// here or in another session on the page, comes to an end.
+	const readBrowser = () => {
+		// With nothing kept in the browser either, this page's own set is the only one there is.
+		const stored = browser ? (browser.peek(userId) ?? EMPTY_PREFS) : confirmed;
+		const isNew = status !== 'ready' || stored.version !== confirmed.version || says(stored) !== says(confirmed);
+		confirmed = stored;
+		status = 'ready';
+		if (isNew) {
+			publish();
+		}
+	};
+
+	const readBackend = async (store: LauncherPrefsStore) => {
+		try {
+			let stored = await store.read(userId);
+			isBackendRead = true;
+			if (!stored || stored.version === 0) {
+				stored = (await adoptAnonymous()) ?? stored;
+			}
+			confirmed = stored ?? EMPTY_PREFS;
+			browser?.put(userId, confirmed);
+			status = 'ready';
+		} catch (error) {
+			isBackendRead = false;
+			status = 'offline';
+			confirmed = browser?.peek(userId) ?? confirmed;
+			options.onError?.(error);
+		} finally {
+			// Over only once everybody was told, so a listener that loads at every notification does not start the next read.
+			try {
+				publish();
+			} finally {
+				loading = null;
+			}
+		}
+	};
+
 	const load = (): Promise<LauncherPrefs> => {
 		if (loading) {
 			return loading;
 		}
-		status = 'loading';
-		publish();
-		let isOver = false;
-		const run = async (): Promise<LauncherPrefs> => {
-			if (!backend) {
-				// With nothing kept in the browser either, this page's own set is the only one there is.
-				confirmed = browser ? (browser.peek(userId) ?? EMPTY_PREFS) : confirmed;
-				status = 'ready';
-			} else {
-				try {
-					let stored = await backend.read(userId);
-					isBackendRead = true;
-					if (!stored || stored.version === 0) {
-						stored = (await adoptAnonymous()) ?? stored;
-					}
-					confirmed = stored ?? EMPTY_PREFS;
-					browser?.put(userId, confirmed);
-					status = 'ready';
-				} catch (error) {
-					isBackendRead = false;
-					status = 'offline';
-					confirmed = browser?.peek(userId) ?? confirmed;
-					options.onError?.(error);
-				}
-			}
-			isOver = true;
-			loading = null;
-			publish();
-			return view();
-		};
-		const reading = run();
-		// Without a backend, or with one that throws at once, the read is over by now: kept, it would answer every later load.
-		if (!isOver) {
-			loading = reading;
+		if (!backend) {
+			return new Promise((resolve) => {
+				readBrowser();
+				resolve(view());
+			});
 		}
+		status = 'loading';
+		// Set before anybody is told, so a listener that loads gets this read, not another one.
+		const reading = Promise.resolve(backend).then(readBackend).then(view);
+		loading = reading;
+		publish();
 		return reading;
 	};
 
-	const store = async (change: PrefsChange): Promise<LauncherPrefs> => {
-		if (backend && isBackendRead) {
-			let base = confirmed;
-			for (let attempt = 0; ; attempt += 1) {
-				const next = apply(change, base);
-				// A change that changes nothing (the first row moved up, a reset of the default) is not a write.
-				if (says(next) === says(base)) {
-					return base;
+	const storeInBackend = async (store: LauncherPrefsStore, change: PrefsChange): Promise<LauncherPrefs> => {
+		let base = confirmed;
+		for (let attempt = 0; ; attempt += 1) {
+			const next = apply(change, base);
+			// A change that changes nothing (the first row moved up, a reset of the default) is not a write.
+			if (says(next) === says(base)) {
+				return base;
+			}
+			try {
+				const stored = await store.write(userId, next, base.version);
+				browser?.put(userId, stored);
+				return stored;
+			} catch (error) {
+				if (!(error instanceof PrefsConflictError) || attempt >= MAX_CONFLICT_RETRIES) {
+					throw error;
 				}
-				try {
-					const stored = await backend.write(userId, next, base.version);
-					browser?.put(userId, stored);
-					return stored;
-				} catch (error) {
-					if (!(error instanceof PrefsConflictError) || attempt >= MAX_CONFLICT_RETRIES) {
-						throw error;
-					}
-					// Changed elsewhere: what is stored now is the base, and the same change is made on top of it.
-					base = error.stored ?? (await backend.read(userId)) ?? EMPTY_PREFS;
-				}
+				// Changed elsewhere: what is stored now is the base, and the same change is made on top of it.
+				base = error.stored ?? (await store.read(userId)) ?? EMPTY_PREFS;
 			}
 		}
-		// Signed out, no backend, or a backend that could not be read: this browser, under this person's own key.
+	};
+
+	// Signed out, no backend, or a backend that could not be read: this browser, under this person's own key.
+	const storeInBrowser = (change: PrefsChange): LauncherPrefs => {
 		const base = browser?.peek(userId) ?? confirmed;
 		const changed = apply(change, base);
 		if (says(changed) === says(base)) {
@@ -198,7 +214,8 @@ export function createPrefsSession(options: PrefsSessionOptions = {}): PrefsSess
 				if (status === 'idle' || status === 'loading') {
 					await load();
 				}
-				confirmed = await store(change);
+				// In the browser it is stored at once: with a wait here, a load in between would show the change twice.
+				confirmed = backend && isBackendRead ? await storeInBackend(backend, change) : storeInBrowser(change);
 			} catch (error) {
 				options.onError?.(error);
 				throw error;
