@@ -265,6 +265,76 @@ test('a standalone store serves the session the same way; the snapshot keeps its
 	assert.equal(calls, counted);
 });
 
+test('no backend: every load reads the browser again, so a change made elsewhere shows', async () => {
+	const { storage, browser, signedOut } = world({}, { 'ever-launcher:anon': JSON.stringify(set({ version: 1, hidden: ['rec'] })) });
+	const elsewhere = (prefs) => storage.setItem('ever-launcher:anon', JSON.stringify(prefs));
+
+	const visitor = signedOut();
+	assert.deepEqual(await visitor.load(), set({ version: 1, hidden: ['rec'] }));
+	elsewhere(set({ version: 2, pinned: ['works'] }));
+	assert.deepEqual(await visitor.load(), set({ version: 2, pinned: ['works'] }));
+	assert.deepEqual(visitor.snapshot().prefs, set({ version: 2, pinned: ['works'] }));
+	assert.equal(visitor.snapshot().status, 'ready');
+
+	// Two changes in one turn of the event loop, each followed by a load that nobody waits for: the last one shows.
+	elsewhere(set({ version: 3, pinned: ['gauzy'] }));
+	void visitor.load();
+	elsewhere(set({ version: 4, pinned: ['teams'] }));
+	void visitor.load();
+	assert.deepEqual(visitor.snapshot().prefs, set({ version: 4, pinned: ['teams'] }));
+
+	// The set was removed elsewhere: back to the default.
+	storage.removeItem('ever-launcher:anon');
+	assert.deepEqual(await visitor.load(), set());
+
+	// A signed-in person whose site keeps preferences only in the browser.
+	const ada = createPrefsSession({ userId: 'ada', browser });
+	assert.deepEqual(await ada.load(), set());
+	storage.setItem('ever-launcher:ada', JSON.stringify(set({ version: 1, hidden: ['teams'] })));
+	assert.deepEqual(await ada.load(), set({ version: 1, hidden: ['teams'] }));
+});
+
+test('no backend and nothing kept in the browser: another load does not lose the changes made on this page', async () => {
+	const session = createPrefsSession({ browser: null });
+	await session.load();
+	await session.update(hide('rec'));
+	assert.deepEqual(await session.load(), set({ version: 1, hidden: ['rec'] }));
+});
+
+test('loads at the same time share one read of the backend, and a load after them reads again', async () => {
+	const { server, signIn } = world({ ada: set({ version: 1, hidden: ['rec'] }) });
+	const reads = () => server.log.filter(([kind]) => kind === 'read').length;
+	const ada = signIn('ada');
+	const [first, second] = await Promise.all([ada.load(), ada.load()]);
+	assert.deepEqual(first, set({ version: 1, hidden: ['rec'] }));
+	assert.deepEqual(second, first);
+	assert.equal(reads(), 1);
+
+	server.sets.set('ada', set({ version: 2, pinned: ['works'] }));
+	assert.deepEqual(await ada.load(), set({ version: 2, pinned: ['works'] }));
+	assert.equal(reads(), 2);
+});
+
+test('a store that throws at once, before it gives a promise: offline, and the next load tries it again', async () => {
+	let isDown = true;
+	const store = {
+		mode: 'account',
+		read: () => {
+			if (isDown) {
+				throw new Error('no transport yet');
+			}
+			return Promise.resolve(set({ version: 1, pinned: ['works'] }));
+		},
+		write: async (_userId, next) => next
+	};
+	const ada = createPrefsSession({ userId: 'ada', store, browser: createBrowserPrefsStore(fakeStorage()) });
+	await ada.load();
+	assert.equal(ada.snapshot().status, 'offline');
+	isDown = false;
+	assert.deepEqual(await ada.load(), set({ version: 1, pinned: ['works'] }));
+	assert.equal(ada.snapshot().status, 'ready');
+});
+
 test('a change that changes nothing is not written: not to the backend, not to the browser', async () => {
 	const { storage, server, signIn, signedOut } = world({ ada: set({ version: 4, hidden: ['rec'], placement: 'rail' }) });
 	const ada = signIn('ada');
