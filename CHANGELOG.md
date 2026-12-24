@@ -2,7 +2,8 @@
 
 ## 0.2.4 (unreleased)
 
-A site on 0.2.3 changes nothing in its code to take this version.
+A site on 0.2.3 changes nothing in its code to take this version, unless it calls `load()` again directly from an
+`offline` notification (second point).
 
 - **A preferences session without a backend reads the browser again on every `load()`.** For a signed-out visitor,
   or a site that keeps preferences only in the browser, the first `load()` was the only one that read: every later
