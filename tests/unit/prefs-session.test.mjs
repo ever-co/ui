@@ -315,6 +315,142 @@ test('loads at the same time share one read of the backend, and a load after the
 	assert.equal(reads(), 2);
 });
 
+test('no backend: a listener that loads in its turn comes to an end, and two sessions can follow each other', async () => {
+	const { storage, signedOut } = world();
+	const [one, two] = [signedOut(), signedOut()];
+	await one.load();
+	await two.load();
+	one.subscribe(() => void two.load());
+	two.subscribe(() => void one.load());
+	assert.deepEqual(await one.update(hide('rec')), set({ version: 1, hidden: ['rec'] }));
+	assert.deepEqual(two.snapshot().prefs, set({ version: 1, hidden: ['rec'] }));
+	assert.deepEqual(await two.update(pin('works')), set({ version: 2, hidden: ['rec'], pinned: ['works'] }));
+	assert.deepEqual(one.snapshot().prefs, set({ version: 2, hidden: ['rec'], pinned: ['works'] }));
+	assert.deepEqual(storage.json('ever-launcher:anon'), set({ version: 2, hidden: ['rec'], pinned: ['works'] }));
+	assert.equal(one.snapshot().status, 'ready');
+});
+
+test('no backend: a load that finds nothing new keeps the snapshot and tells nobody', async () => {
+	const { storage, signedOut } = world({}, { 'ever-launcher:anon': JSON.stringify(set({ version: 1, hidden: ['rec'] })) });
+	const visitor = signedOut();
+	await visitor.load();
+	const before = visitor.snapshot();
+	let calls = 0;
+	visitor.subscribe(() => {
+		calls += 1;
+	});
+	await visitor.load();
+	assert.equal(visitor.snapshot(), before);
+	assert.equal(calls, 0);
+	storage.setItem('ever-launcher:anon', JSON.stringify(set({ version: 2, hidden: ['rec'] })));
+	await visitor.load();
+	assert.equal(calls, 1, 'a newer version of the same set is told, once');
+	assert.equal(visitor.snapshot().prefs.version, 2);
+});
+
+test('no backend: a load beside a change that is being stored never shows the change twice', async () => {
+	const { signedOut } = world({}, { 'ever-launcher:anon': JSON.stringify(set({ version: 1, order: ['a', 'b', 'c'] })) });
+	const lastFirst = (prefs) => ({ ...prefs, order: [prefs.order.at(-1), ...prefs.order.slice(0, -1)] });
+	for (let turns = 0; turns < 6; turns += 1) {
+		const visitor = signedOut();
+		await visitor.load();
+		const expected = lastFirst(visitor.snapshot().prefs).order;
+		const seen = [];
+		visitor.subscribe(() => seen.push(visitor.snapshot().prefs.order));
+		const saving = visitor.update(lastFirst);
+		for (let turn = 0; turn < turns; turn += 1) {
+			await null;
+		}
+		assert.deepEqual((await visitor.load()).order, expected, `a load ${turns} turns after the change`);
+		await saving;
+		assert.ok(
+			seen.every((order) => order.join() === expected.join()),
+			`shown on the way, ${turns} turns: ${seen.join(' | ')}`
+		);
+		visitor.dispose();
+	}
+});
+
+test('a backend: a listener that loads at every notification shares the read that is under way', async () => {
+	const { server, signIn } = world({ ada: set({ version: 1, hidden: ['rec'] }) });
+	const ada = signIn('ada');
+	const seen = [];
+	ada.subscribe(() => {
+		seen.push(ada.snapshot().status);
+		void ada.load();
+	});
+	assert.deepEqual(await ada.load(), set({ version: 1, hidden: ['rec'] }));
+	assert.equal(server.log.filter(([kind]) => kind === 'read').length, 1);
+	assert.deepEqual(seen, ['loading', 'ready']);
+});
+
+test('a listener that throws when the set was read does not make the session offline', async () => {
+	const { server, signIn } = world({ ada: set({ version: 1 }) });
+	const ada = signIn('ada');
+	const stop = ada.subscribe(() => {
+		if (ada.snapshot().status === 'ready') {
+			throw new Error('the listener failed');
+		}
+	});
+	await ada.load().catch(() => undefined);
+	stop();
+	assert.equal(ada.snapshot().status, 'ready');
+	await ada.update(hide('rec'));
+	assert.deepEqual(server.sets.get('ada'), set({ version: 2, hidden: ['rec'] }), 'changes still go to the account');
+});
+
+test('a failed read: onError hears of it before the listeners do, and a load right after them reads again', async () => {
+	const { server, storage } = world({ ada: set({ version: 1, pinned: ['works'] }) });
+	server.failReads = true;
+	const told = [];
+	let retry;
+	const ada = createPrefsSession({
+		userId: 'ada',
+		store: createAccountPrefsStore(server.transport),
+		browser: createBrowserPrefsStore(storage),
+		onError: async () => {
+			told.push('onError');
+			await null;
+			server.failReads = false;
+			retry = ada.load();
+		}
+	});
+	ada.subscribe(() => told.push(ada.snapshot().status));
+	await ada.load();
+	assert.deepEqual(await retry, set({ version: 1, pinned: ['works'] }));
+	assert.deepEqual(told, ['loading', 'onError', 'offline', 'loading', 'ready']);
+});
+
+test('a browser store that throws: load rejects, it does not throw at its caller, and the next one reads again', async () => {
+	const browser = createBrowserPrefsStore(fakeStorage());
+	const session = createPrefsSession({ browser });
+	const { peek } = browser;
+	browser.peek = () => {
+		throw new Error('no storage');
+	};
+	await assert.rejects(session.load(), /no storage/);
+	browser.peek = peek;
+	assert.deepEqual(await session.load(), set());
+});
+
+test('an onError that throws: the session still says it is offline, and the next load reads again', async () => {
+	const { server, storage } = world({ ada: set({ version: 1, pinned: ['works'] }) });
+	server.failReads = true;
+	const ada = createPrefsSession({
+		userId: 'ada',
+		store: createAccountPrefsStore(server.transport),
+		browser: createBrowserPrefsStore(storage),
+		onError: () => {
+			throw new Error('the reporter failed');
+		}
+	});
+	await ada.load().catch(() => undefined);
+	assert.equal(ada.snapshot().status, 'offline');
+	server.failReads = false;
+	assert.deepEqual(await ada.load(), set({ version: 1, pinned: ['works'] }));
+	assert.equal(ada.snapshot().status, 'ready');
+});
+
 test('a store that throws at once, before it gives a promise: offline, and the next load tries it again', async () => {
 	let isDown = true;
 	const store = {

@@ -2,14 +2,19 @@
 
 ## 0.2.4 (unreleased)
 
-A site on 0.2.3 changes nothing in its code to take this version.
+A site on 0.2.3 changes nothing in its code to take this version, unless it calls `load()` again directly from an
+`offline` notification (second point).
 
 - **A preferences session without a backend reads the browser again on every `load()`.** For a signed-out visitor,
   or a site that keeps preferences only in the browser, the first `load()` was the only one that read: every later
-  one gave its answer again, so a change made elsewhere on the page was never seen. The same happened after a
-  store that threw at once instead of rejecting: the session stayed `offline`. Now each `load()` reads, and calls
-  made while a backend is being read still share that one read. With `browser: null` and no store, a further
-  `load()` keeps the changes made on the page.
+  one gave its answer again, so a `load()` after a change made elsewhere on the page did not show it. Now each one
+  reads. The first is told as `ready`, a later one only when it found a different set, and none as `loading`: the
+  read is over at once. So, without a backend, a listener may call `load()` itself and two sessions on a page may
+  follow each other. With `browser: null` and no store, a further `load()` keeps the changes made on the page.
+- **A backend's read is shared from its first notification to its last.** A listener that called `load()` when told
+  of `loading` started a second read, and one that did so when told of `ready` or `offline` started the next. To try
+  again after `offline`, a listener now waits a moment first (a timer). A store that throws at once, or an `onError`
+  that throws, no longer keeps later loads from reading.
 
 ## 0.2.3 (2026-12-13)
 
