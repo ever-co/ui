@@ -39,7 +39,10 @@ export interface PrefsSession {
 	/** The same object until something changes (fits React's `useSyncExternalStore`). */
 	snapshot(): PrefsSnapshot;
 	subscribe(listener: () => void): () => void;
-	/** Reads the set. Never rejects: a backend that cannot be read gives the browser's copy and `offline`. */
+	/**
+	 * Reads the set, again on every call; calls made while a read is under way share it. Never rejects: a backend
+	 * that cannot be read gives the browser's copy and `offline`.
+	 */
 	load(): Promise<LauncherPrefs>;
 	/** Makes a change, shows it at once and stores it. Rejects when it could not be stored; the change is then undone. */
 	update(change: PrefsChange): Promise<LauncherPrefs>;
@@ -118,9 +121,11 @@ export function createPrefsSession(options: PrefsSessionOptions = {}): PrefsSess
 		}
 		status = 'loading';
 		publish();
+		let isOver = false;
 		const run = async (): Promise<LauncherPrefs> => {
 			if (!backend) {
-				confirmed = browser?.peek(userId) ?? EMPTY_PREFS;
+				// With nothing kept in the browser either, this page's own set is the only one there is.
+				confirmed = browser ? (browser.peek(userId) ?? EMPTY_PREFS) : confirmed;
 				status = 'ready';
 			} else {
 				try {
@@ -139,12 +144,17 @@ export function createPrefsSession(options: PrefsSessionOptions = {}): PrefsSess
 					options.onError?.(error);
 				}
 			}
+			isOver = true;
 			loading = null;
 			publish();
 			return view();
 		};
-		loading = run();
-		return loading;
+		const reading = run();
+		// Without a backend, or with one that throws at once, the read is over by now: kept, it would answer every later load.
+		if (!isOver) {
+			loading = reading;
+		}
+		return reading;
 	};
 
 	const store = async (change: PrefsChange): Promise<LauncherPrefs> => {

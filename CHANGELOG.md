@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.4 (unreleased)
+
+A site on 0.2.3 changes nothing in its code to take this version.
+
+- **A preferences session without a backend reads the browser again on every `load()`.** For a signed-out visitor,
+  or a site that keeps preferences only in the browser, the first `load()` was the only one that read: every later
+  one gave its answer again, so a change made elsewhere on the page was never seen. The same happened after a
+  store that threw at once instead of rejecting: the session stayed `offline`. Now each `load()` reads, and calls
+  made while a backend is being read still share that one read. With `browser: null` and no store, a further
+  `load()` keeps the changes made on the page.
+
 ## 0.2.3 (2026-12-13)
 
 A site on 0.2.2 changes nothing in its code to take this version.
